@@ -3,10 +3,7 @@ name: "NetScaler 871004 - pylrk.cc DNS lookup from the appliance network (CVE-20
 # DNS over TCP/53 is used because the crafter builds TCP conversations. The rule
 # is protocol-level (alert dns) and matches UDP lookups the same way.
 rule: >-
-  alert dns $HOME_NET any -> any any (msg:"CITRIX NETSCALER Delivery and C2 Domain pylrk.cc DNS Lookup (CVE-2026-88771)";
-  dns.query; dotprefix; content:".pylrk.cc"; nocase; endswith;
-  reference:cve,2026-88771;
-  classtype:trojan-activity; priority:2; sid:1000871004; rev:1;)
+  alert dns $HOME_NET any -> any any (msg:"CYFAR C2 Citrix NetScaler delivery and C2 domain pylrk.cc DNS lookup"; dns.query; dotprefix; content:".pylrk.cc"; nocase; endswith; reference:cve,2026-88771; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/the-pitboss-pipeline-netscaler-log-poisoning-and-a-freebsd-sliver-implant.md; classtype:trojan-activity; priority:2; sid:1000871004; rev:2; metadata:created_at 2026_10_03, updated_at 2026_11_23;)
 
 tests:
   - name: "positive-delivery-host-f"

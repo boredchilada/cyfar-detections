@@ -5,15 +5,16 @@
 // The packed agent is UPX-compressed and garble-obfuscated. On-disk detection of
 // the packed form cannot be distinguished from any other UPX-packed Go binary, so
 // there is no packed-agent rule here. Detect packing generically, then unpack
-// (upx -d) and apply n4d_agent_unpacked, which keys on type metadata that survives
+// (upx -d) and apply CYFAR_MALWARE_n4d_Agent_Unpacked, which keys on type metadata that survives
 // garble's -literals pass.
 
-rule n4d_persistence_watchdog
+rule CYFAR_MALWARE_n4d_Persistence_Watchdog
 {
     meta:
         description = "n4d watchdog script - respawns agent every 25 seconds, re-downloads from C2"
-        author      = "boredchilada"
+        author      = "Cyfar"
         date        = "2026-07-15"
+        reference   = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/n4dnadmesh-c2-coordinated-propagation-system-weaponizes-mcp.md"
         tlp         = "CLEAR"
         hash_wd     = "dfe3ff4f58fbc1784858840858bb02fd88a9a003476c24a97e7604b9b9cb3fea"
 
@@ -27,12 +28,13 @@ rule n4d_persistence_watchdog
         $pgrep and $c2_dl and $sleep
 }
 
-rule n4d_persistence_updater
+rule CYFAR_MALWARE_n4d_Persistence_Updater
 {
     meta:
         description = "n4d cron updater script - fetches agent updates from cdnorigin.net"
-        author      = "boredchilada"
+        author      = "Cyfar"
         date        = "2026-07-15"
+        reference   = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/n4dnadmesh-c2-coordinated-propagation-system-weaponizes-mcp.md"
         tlp         = "CLEAR"
         hash_sm     = "001a23e4a0c7cbdc076db370cfcffbbbd7c86214040f339708ca9b818fba69ab"
 
@@ -46,12 +48,13 @@ rule n4d_persistence_updater
         $lock and $cdn and $agent_path
 }
 
-rule n4d_persistence_login_hook
+rule CYFAR_MALWARE_n4d_Persistence_Login_Hook
 {
     meta:
         description = "n4d shell login hook - respawns agent on user login via profile.d or bashrc"
-        author      = "boredchilada"
+        author      = "Cyfar"
         date        = "2026-07-15"
+        reference   = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/n4dnadmesh-c2-coordinated-propagation-system-weaponizes-mcp.md"
         tlp         = "CLEAR"
         hash_sh     = "806381665929b54b2079ed93b464ee660194bb20e294607bdc97ead27e48679e"
 
@@ -64,12 +67,13 @@ rule n4d_persistence_login_hook
         $hook and $wd
 }
 
-rule n4d_ssh_key
+rule CYFAR_MALWARE_n4d_SSH_Key
 {
     meta:
         description = "n4d SSH persistence key in authorized_keys"
-        author      = "boredchilada"
+        author      = "Cyfar"
         date        = "2026-07-15"
+        reference   = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/n4dnadmesh-c2-coordinated-propagation-system-weaponizes-mcp.md"
         tlp         = "CLEAR"
 
     strings:
@@ -79,12 +83,13 @@ rule n4d_ssh_key
         $key
 }
 
-rule n4d_agent_unpacked
+rule CYFAR_MALWARE_n4d_Agent_Unpacked
 {
     meta:
         description = "n4d MCP propagation agent (unpacked, garble-obfuscated)"
-        author      = "boredchilada"
+        author      = "Cyfar"
         date        = "2026-07-15"
+        reference   = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/n4dnadmesh-c2-coordinated-propagation-system-weaponizes-mcp.md"
         tlp         = "CLEAR"
         note        = "For use after UPX unpacking. Garble encrypts string literals but Go type metadata survives."
 

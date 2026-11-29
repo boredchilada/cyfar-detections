@@ -1,12 +1,7 @@
 name: "voidlink 1009 — VoidLink agent binary download (fleet-agent-linux)"
 
 rule: >-
-  alert http $HOME_NET any -> any 3100 (msg:"C2 VoidLink agent binary download (fleet-agent-linux)";
-  flow:to_server,established;
-  http.method; content:"GET";
-  http.uri; content:"/downloads/fleet-agent-linux-";
-  classtype:trojan-activity; sid:1000231009; rev:2;
-  metadata:created_at 2026-06-07;)
+  alert http $HOME_NET any -> any 3100 (msg:"CYFAR MALWARE VoidLink fleet-agent-linux binary download";  flow:to_server,established;  http.method; content:"GET";  http.uri; content:"/downloads/fleet-agent-linux-";  reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md;  classtype:trojan-activity; sid:1000231009; rev:3;  metadata:created_at 2026_06_07, updated_at 2026_11_23;)
 
 tests:
   - name: "positive-amd64-download"

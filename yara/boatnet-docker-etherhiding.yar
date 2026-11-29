@@ -2,12 +2,13 @@
 // Get Boated: Docker-Delivered Mirai-Linked Malware With EtherHiding C2
 // https://github.com/boredchilada/cyfar-detections
 
-rule Boatnet_Packed_Suffix
+rule CYFAR_MALWARE_Boatnet_Packed_Suffix
 {
     meta:
         description = "Boatnet UPX-packed ELF carrying the shared 16-byte trailing suffix that breaks stock UPX unpacking"
         author = "Cyfar"
         date = "2026-09-25"
+        reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/get-boated-docker-delivered-mirai-linked-malware-with-etherhiding-c2.md"
         sha256 = "132ce4e05bfb237b59417ef958ad0a4eb753a0084dc827f8d36eb57971b7707f"
 
     strings:
@@ -21,12 +22,13 @@ rule Boatnet_Packed_Suffix
         $suffix at (filesize - 16)
 }
 
-rule Boatnet_Unpacked_EtherHiding
+rule CYFAR_MALWARE_Boatnet_Unpacked_EtherHiding
 {
     meta:
         description = "Unpacked Boatnet ELF: family marker or embedded Polygon EtherHiding contract, selector, and RPC providers"
         author = "Cyfar"
         date = "2026-09-25"
+        reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/get-boated-docker-delivered-mirai-linked-malware-with-etherhiding-c2.md"
         sha256 = "9c47bda7b9ad9aaff10af520fbd2a6a0daa35368d5748d9a1fc3e02cf4efc300"
 
     strings:

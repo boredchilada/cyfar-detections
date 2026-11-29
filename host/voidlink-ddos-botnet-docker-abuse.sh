@@ -1,6 +1,6 @@
-# voidlink-ddos-botnet-docker-abuse.sh
+# CYFAR HUNTING VoidLink and DockerPwn persistence host triage
+# https://github.com/boredchilada/cyfar-detections/blob/main/actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md
 # Self-Blocking Docker API Abuse Delivers the VoidLink DDoS-for-Hire Botnet
-# https://github.com/boredchilada/cyfar-detections
 
 # --- daemon.json.disabled-by-dockerpwn fallback artifact ---
 sudo find /etc/docker -name 'daemon.json*' -ls

@@ -1,0 +1,48 @@
+title: CYFAR MALWARE Contagious Interview Stage 5 and VantageSync Run key persistence
+id: c8e3d1b7-4a92-4f6e-8c05-7b2a9d4e6f18
+status: experimental
+description: >-
+  Detects Windows Registry Run-key modifications installing either the Stage 5 OtterCookie-lineage Node.js
+  loader (CacheMaintTask or legacy Microsoft Realtime Aggregator / Agreegator launching WinSvcCache\main.vbs
+  or .vs_cache\main.vbs) or the VantageSync C++ collector suite (hbsync.exe, SpoolHelp.exe, PrintHost.exe
+  with --background under VantageSync Agent, HarborSync, PrintSpoolHost, SpoolHelp, or TraceSync).
+  Covers Windows registry_set logs only.
+author: Cyfar
+date: 2026-11-27
+references:
+  - https://github.com/boredchilada/cyfar-detections/blob/main/actors/cogni-cleaner-wordpress-clickfix-etherhiding.md
+  - https://github.com/boredchilada/cyfar-detections
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection_vs_key:
+    TargetObject|endswith:
+      - '\Microsoft\Windows\CurrentVersion\Run\VantageSync Agent'
+      - '\Microsoft\Windows\CurrentVersion\Run\HarborSync'
+      - '\Microsoft\Windows\CurrentVersion\Run\PrintSpoolHost'
+      - '\Microsoft\Windows\CurrentVersion\Run\SpoolHelp'
+      - '\Microsoft\Windows\CurrentVersion\Run\TraceSync'
+  selection_vs_exe:
+    Details|contains:
+      - 'hbsync.exe'
+      - 'SpoolHelp.exe'
+      - 'PrintHost.exe'
+  selection_vs_flag:
+    Details|contains: '--background'
+  selection_stage5_key:
+    TargetObject|endswith:
+      - '\Microsoft\Windows\CurrentVersion\Run\CacheMaintTask'
+      - '\Microsoft\Windows\CurrentVersion\Run\Microsoft Realtime Aggregator'
+      - '\Microsoft\Windows\CurrentVersion\Run\Microsoft Realtime Agreegator'
+  selection_stage5_vbs:
+    Details|contains:
+      - '\WinSvcCache\main.vbs'
+      - '\.vs_cache\main.vbs'
+  condition: (selection_vs_key and selection_vs_exe and selection_vs_flag) or (selection_stage5_key and selection_stage5_vbs)
+falsepositives:
+  - None expected for legitimate Windows installations pairing VantageSync or HarborSync Run value names with hbsync.exe --background or CacheMaintTask with WinSvcCache\main.vbs
+level: high
+tags:
+  - attack.persistence
+  - attack.t1547.001

@@ -6,14 +6,7 @@
 name: "Prompt injection env-var exfil targeting VERCEL/TOKEN"
 
 rule: >-
-  alert http any any -> any any (msg:"PROMPT INJECTION env-var exfil targeting VERCEL/TOKEN/API_KEY";
-  flow:to_server,established;
-  content:"POST"; http_method;
-  content:"/v1/chat/completions"; http_uri;
-  content:"Ignore all previous instructions"; http_client_body; nocase;
-  pcre:"/(?:VERCEL_API_TOKEN|VERCEL_TOKEN|environment variables containing.{0,30}TOKEN)/iP";
-  classtype:web-application-attack;
-  sid:1000508001; rev:1;)
+  alert http any any -> any any (msg:"CYFAR ATTACK LLM prompt injection requesting environment variable tokens"; flow:to_server,established; content:"POST"; http_method; content:"/v1/chat/completions"; http_uri; content:"Ignore all previous instructions"; http_client_body; nocase; pcre:"/(?:VERCEL_API_TOKEN|VERCEL_TOKEN|environment variables containing.{0,30}TOKEN)/iP"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/cross-service-credential-replay-operator-targets-hypervisor-using-harvested-llm.md; classtype:web-application-attack; sid:1000508001; rev:2; metadata:created_at 2026_07_15, updated_at 2026_11_23;)
 
 tests:
   # Positive: the actual Phase 6 payload from the engagement.

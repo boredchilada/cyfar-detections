@@ -1,11 +1,7 @@
 name: "NetScaler 871005 - pylrk.cc TLS SNI from the appliance network (CVE-2026-88771, high)"
 
 rule: >-
-  alert tls $HOME_NET any -> $EXTERNAL_NET any (msg:"CITRIX NETSCALER Delivery and C2 Domain pylrk.cc TLS SNI (CVE-2026-88771)";
-  flow:to_server,established;
-  tls.sni; dotprefix; content:".pylrk.cc"; nocase; endswith;
-  reference:cve,2026-88771;
-  classtype:trojan-activity; priority:2; sid:1000871005; rev:1;)
+  alert tls $HOME_NET any -> $EXTERNAL_NET any (msg:"CYFAR C2 Citrix NetScaler delivery and C2 domain pylrk.cc TLS SNI"; flow:to_server,established; tls.sni; dotprefix; content:".pylrk.cc"; nocase; endswith; reference:cve,2026-88771; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/the-pitboss-pipeline-netscaler-log-poisoning-and-a-freebsd-sliver-implant.md; classtype:trojan-activity; priority:2; sid:1000871005; rev:2; metadata:created_at 2026_10_03, updated_at 2026_11_23;)
 
 tests:
   - name: "positive-c2-host-www"

@@ -1,0 +1,59 @@
+name: ECS mapping for cyfar-detections Sigma rules
+priority: 20
+transformations:
+  - id: ecs_linux_process_creation_fields
+    type: field_name_mapping
+    mapping:
+      Image: process.executable
+      CommandLine: process.command_line
+      ParentImage: process.parent.executable
+      ParentCommandLine: process.parent.command_line
+      User: user.name
+      ProcessId: process.pid
+      ParentProcessId: process.parent.pid
+      CurrentDirectory: process.working_directory
+    rule_conditions:
+      - type: logsource
+        product: linux
+        category: process_creation
+  - id: ecs_linux_file_event_fields
+    type: field_name_mapping
+    mapping:
+      TargetFilename: file.path
+      Image: process.executable
+    rule_conditions:
+      - type: logsource
+        product: linux
+        category: file_event
+  - id: ecs_proxy_fields
+    type: field_name_mapping
+    mapping:
+      c-useragent: user_agent.original
+      c-uri: url.original
+      cs-host: url.domain
+      cs-method: http.request.method
+    rule_conditions:
+      - type: logsource
+        category: proxy
+  - id: ecs_windows_process_creation_fields
+    type: field_name_mapping
+    mapping:
+      Image: process.executable
+      CommandLine: process.command_line
+      ParentImage: process.parent.executable
+      ParentCommandLine: process.parent.command_line
+      User: user.name
+    rule_conditions:
+      - type: logsource
+        product: windows
+        category: process_creation
+  - id: ecs_windows_registry_set_fields
+    type: field_name_mapping
+    mapping:
+      TargetObject: registry.path
+      Details: registry.data.strings
+      Image: process.executable
+    rule_conditions:
+      - type: logsource
+        product: windows
+        category: registry_set

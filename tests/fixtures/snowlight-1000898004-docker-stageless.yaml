@@ -1,16 +1,7 @@
 name: "MALWARE Docker API Container Command Requesting VShell Stageless Payload"
 
 rule: >-
-  alert http any any -> $HOME_NET 2375
-  (msg:"MALWARE Docker API Container Command Requesting VShell Stageless Payload";
-  flow:to_server,established;
-  http.method; content:"POST";
-  http.uri; content:"/containers/";
-  http.request_body; content:"/api/download/stageless"; fast_pattern;
-  content:"Token:";
-  classtype:trojan-activity;
-  sid:1000898004; rev:1;
-  metadata:created_at 2026_10_21, deployment Internal;)
+  alert http any any -> $HOME_NET 2375 (msg:"CYFAR MALWARE VShell stageless payload request in Docker API container command"; flow:to_server,established; http.method; content:"POST"; http.uri; content:"/containers/"; http.request_body; content:"/api/download/stageless"; fast_pattern; content:"Token:"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/highway-to-vshell-cpanel-cron-jobs-a-docker-upload-and-snowlight.md; classtype:trojan-activity; sid:1000898004; rev:2; metadata:created_at 2026_10_21, updated_at 2026_11_23, deployment Internal;)
 
 tests:
   - name: "positive-docker-create-stageless-download"

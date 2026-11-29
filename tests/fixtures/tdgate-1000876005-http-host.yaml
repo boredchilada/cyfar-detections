@@ -1,11 +1,7 @@
 name: "TDGate 1000876005 - delivery-domain plain-HTTP request"
 
 rule: >-
-  alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"MALWARE-CNC TDGate delivery domain plain-HTTP request";
-  flow:to_server,established;
-  http.host.raw; content:"876553.xyz"; nocase; fast_pattern;
-  pcre:"/(?:^|\.)876553\.xyz\.?(?::[0-9]+)?$/i";
-  classtype:trojan-activity; priority:2; sid:1000876005; rev:1;)
+  alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"CYFAR MALWARE TDGate delivery domain plain-HTTP request"; flow:to_server,established; http.host.raw; content:"876553.xyz"; nocase; fast_pattern; pcre:"/(?:^|\.)876553\.xyz\.?(?::[0-9]+)?$/i"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/self-deleting-after-c2-check-in-tdgate-delivery-commands-targeting-ivanti.md; classtype:trojan-activity; priority:2; sid:1000876005; rev:2; metadata:created_at 2026_11_04, updated_at 2026_11_23;)
 
 tests:
   - name: "positive-miner-fetch"

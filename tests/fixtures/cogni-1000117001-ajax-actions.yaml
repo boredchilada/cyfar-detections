@@ -1,0 +1,89 @@
+name: "WordPress cogni-cleaner self-update and upload-lock AJAX actions"
+rule: >-
+  alert http any any -> $HOME_NET any (msg:"CYFAR ATTACK WordPress cogni-cleaner self-update or upload-lock AJAX request"; flow:established,to_server; http.method; content:"POST"; http.uri; content:"/wp-admin/admin-ajax.php"; fast_pattern; http.request_body; content:"lsc_cogni_"; pcre:"/(?:(?:^|&)action=|name=\x22action\x22[^\r\n]*(?:\r?\n[^\r\n]+)*\r?\n\r?\n)lsc_cogni_(?:self_update_(?:ping|push)|lock_uploads)(?:&|\r|\n|$)/"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/cogni-cleaner-wordpress-clickfix-etherhiding.md; classtype:attempted-admin; priority:1; sid:1000117001; rev:1; metadata:created_at 2026_11_24, updated_at 2026_11_24, deployment Ingress;)
+tests:
+  - name: "positive-self-update-ping-form"
+    expected_sids: [1000117001]
+    request:
+      method: POST
+      uri: /wp-admin/admin-ajax.php
+      host: example.com
+      client_ip: 198.51.100.10
+      server_ip: 10.0.0.2
+      headers:
+        Content-Type: application/x-www-form-urlencoded
+      body: "action=lsc_cogni_self_update_ping"
+  - name: "positive-self-update-push-form"
+    expected_sids: [1000117001]
+    request:
+      method: POST
+      uri: /wp-admin/admin-ajax.php
+      host: example.com
+      client_ip: 198.51.100.10
+      server_ip: 10.0.0.2
+      headers:
+        Content-Type: application/x-www-form-urlencoded
+      body: "ts=1763313465&action=lsc_cogni_self_update_push&sig=deadbeef&zip=UEs="
+  - name: "positive-lock-uploads-form"
+    expected_sids: [1000117001]
+    request:
+      method: POST
+      uri: /wp-admin/admin-ajax.php
+      host: example.com
+      client_ip: 198.51.100.10
+      server_ip: 10.0.0.2
+      headers:
+        Content-Type: application/x-www-form-urlencoded
+      body: "action=lsc_cogni_lock_uploads&nonce=abc123"
+  - name: "negative-benign-heartbeat"
+    expected_sids: []
+    request:
+      method: POST
+      uri: /wp-admin/admin-ajax.php
+      host: example.com
+      client_ip: 198.51.100.10
+      server_ip: 10.0.0.2
+      headers:
+        Content-Type: application/x-www-form-urlencoded
+      body: "action=heartbeat&_nonce=abc123"
+  - name: "negative-unrelated-body-substring"
+    expected_sids: []
+    request:
+      method: POST
+      uri: /wp-admin/admin-ajax.php
+      host: example.com
+      client_ip: 198.51.100.10
+      server_ip: 10.0.0.2
+      headers:
+        Content-Type: application/x-www-form-urlencoded
+      body: "action=save_post&comment=discussed+lsc_cogni_self_update_ping+in+post"
+  - name: "negative-report-get"
+    expected_sids: []
+    request:
+      method: GET
+      uri: /wp-content/uploads/cogni-cleaner-report.txt
+      host: example.com
+      client_ip: 198.51.100.10
+      server_ip: 10.0.0.2
+  - name: "positive-self-update-push-multipart-extra-header"
+    expected_sids: [1000117001]
+    request:
+      method: POST
+      uri: /wp-admin/admin-ajax.php
+      host: example.com
+      client_ip: 198.51.100.10
+      server_ip: 10.0.0.2
+      headers:
+        Content-Type: "multipart/form-data; boundary=----Boundary123"
+      body: "------Boundary123\r\nContent-Disposition: form-data; name=\"action\"\r\nContent-Type: text/plain\r\n\r\nlsc_cogni_self_update_push\r\n------Boundary123--"
+  - name: "negative-multipart-other-field-substring"
+    expected_sids: []
+    request:
+      method: POST
+      uri: /wp-admin/admin-ajax.php
+      host: example.com
+      client_ip: 198.51.100.10
+      server_ip: 10.0.0.2
+      headers:
+        Content-Type: "multipart/form-data; boundary=----Boundary123"
+      body: "------Boundary123\r\nContent-Disposition: form-data; name=\"action\"\r\n\r\nsave_post\r\n------Boundary123\r\nContent-Disposition: form-data; name=\"comment\"\r\n\r\nlsc_cogni_self_update_ping\r\n------Boundary123--"

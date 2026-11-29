@@ -1,6 +1,6 @@
-# boatnet-docker-etherhiding.sh
+# CYFAR HUNTING Boatnet filesystem and persistence host triage
+# https://github.com/boredchilada/cyfar-detections/blob/main/actors/get-boated-docker-delivered-mirai-linked-malware-with-etherhiding-c2.md
 # Get Boated: Docker-Delivered Mirai-Linked Malware With EtherHiding C2
-# https://github.com/boredchilada/cyfar-detections
 
 # --- Boatnet Filesystem and Process Artifacts ---
 # Boatnet drop, update, and lock paths

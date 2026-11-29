@@ -1,13 +1,7 @@
 name: "voidlink 1007 — VoidLink agent enrolment (POST /api/agents/enroll)"
 
 rule: >-
-  alert http $HOME_NET any -> any 3100 (msg:"C2 VoidLink agent enrolment (POST /api/agents/enroll)";
-  flow:to_server,established;
-  http.method; content:"POST";
-  http.uri; content:"/api/agents/enroll";
-  http.request_body; content:"\"mode\""; content:"\"token\""; distance:0; within:120;
-  classtype:trojan-activity; sid:1000231007; rev:2;
-  metadata:created_at 2026-06-07;)
+  alert http $HOME_NET any -> any 3100 (msg:"CYFAR C2 VoidLink agent enrollment";  flow:to_server,established;  http.method; content:"POST";  http.uri; content:"/api/agents/enroll";  http.request_body; content:"\"mode\""; content:"\"token\""; distance:0; within:120;  reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md;  classtype:trojan-activity; sid:1000231007; rev:3;  metadata:created_at 2026_06_07, updated_at 2026_11_23;)
 
 tests:
   - name: "positive-enrol-root"

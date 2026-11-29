@@ -1,6 +1,6 @@
-# snowlight-vshell-access-cluster.sh
+# CYFAR HUNTING SNOWLIGHT, VShell, and cPanel intrusion host triage
+# https://github.com/boredchilada/cyfar-detections/blob/main/actors/highway-to-vshell-cpanel-cron-jobs-a-docker-upload-and-snowlight.md
 # Highway to VShell: cPanel Cron Jobs, a Docker Upload, and SNOWLIGHT
-# https://github.com/boredchilada/cyfar-detections
 
 # --- SNOWLIGHT, VShell 4.9.3, and cPanel CVE-2026-41940 Host Hunt ---
 # 1. Check host PID namespace for user-space processes backed by /memfd:a (deleted)

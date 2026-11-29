@@ -1,9 +1,11 @@
-title: TDGate Delivery or Temporary-Path Launch
+title: CYFAR MALWARE TDGate delivery or temporary-path launch
 id: 9b4e2f1a-7c8d-4e3b-9a1f-6d5c4b3a2e10
 status: experimental
 description: Detects the observed TDGate delivery path or execution from temporary locations with its sandbox-skip switches.
 author: Cyfar
 date: 2026-11-02
+references:
+  - https://github.com/boredchilada/cyfar-detections/blob/main/actors/self-deleting-after-c2-check-in-tdgate-delivery-commands-targeting-ivanti.md
 logsource:
   product: linux
   category: process_creation

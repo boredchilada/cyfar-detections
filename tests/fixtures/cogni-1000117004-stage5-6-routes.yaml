@@ -1,0 +1,73 @@
+name: "cogni-cleaner Stage 6 module HTTP download routes across any port"
+rule: >-
+  alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"CYFAR MALWARE cogni-cleaner Stage 6 module HTTP download request"; flow:established,to_server; http.method; content:"GET"; http.uri; content:"/download-"; startswith; fast_pattern; pcre:"/^\/download-(?:abe-payload|collector|nsm|cam-grab|cam-list|win-key|mac-key|linux-key|mac-clipwatcher)(?:$|\?)/"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/cogni-cleaner-wordpress-clickfix-etherhiding.md; classtype:trojan-activity; priority:1; sid:1000117004; rev:1; metadata:created_at 2026_11_24, updated_at 2026_11_24, deployment Egress;)
+tests:
+  - name: "positive-download-collector-5000"
+    expected_sids: [1000117004]
+    request:
+      method: GET
+      uri: /download-collector
+      host: 198.51.100.60
+      port: 5000
+      client_ip: 10.0.0.1
+      server_ip: 198.51.100.60
+      headers:
+        User-Agent: Node.js Client
+  - name: "positive-win-key-5056"
+    expected_sids: [1000117004]
+    request:
+      method: GET
+      uri: /download-win-key
+      host: 198.51.100.60
+      port: 5056
+      client_ip: 10.0.0.1
+      server_ip: 198.51.100.60
+  - name: "positive-abe-payload-rotated-8080"
+    expected_sids: [1000117004]
+    request:
+      method: GET
+      uri: /download-abe-payload
+      host: 198.51.100.60
+      port: 8080
+      client_ip: 10.0.0.1
+      server_ip: 198.51.100.60
+  - name: "negative-post-download-collector"
+    expected_sids: []
+    request:
+      method: POST
+      uri: /download-collector
+      host: 198.51.100.60
+      port: 5000
+      client_ip: 10.0.0.1
+      server_ip: 198.51.100.60
+      body: '{"ok":1}'
+  - name: "negative-download-other"
+    expected_sids: []
+    request:
+      method: GET
+      uri: /download-other
+      host: example.com
+      port: 80
+      client_ip: 10.0.0.1
+      server_ip: 198.51.100.60
+  - name: "negative-generic-session-5000"
+    expected_sids: []
+    request:
+      method: GET
+      uri: /session/123456
+      host: 198.51.100.60
+      port: 5000
+      client_ip: 10.0.0.1
+      server_ip: 198.51.100.60
+  # Expected design collision: exact /download-collector slug on an unrelated external host alerts across any port
+  - name: "collision-unrelated-vendor-download-collector"
+    expected_sids: [1000117004]
+    request:
+      method: GET
+      uri: /download-collector
+      host: cdn.vendor-example.com
+      port: 80
+      client_ip: 10.0.0.1
+      server_ip: 198.51.100.80
+      headers:
+        User-Agent: VendorUpdater/2.1

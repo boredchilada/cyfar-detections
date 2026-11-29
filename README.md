@@ -4,12 +4,27 @@ Detection rules from [cyfar.ca](https://cyfar.ca) engagement reports. Suricata, 
 
 Each rule traces back to a specific engagement on the blog. The report has the context. The rules here are the deployable artifacts.
 
+## Actors
+
+- [Ten Operators, One Ivanti Sentry Command-Injection Endpoint](./actors/ten-operators-one-ivanti-sentry-command-injection-endpoint.md)
+- [Self-Deleting After C2 Check-In: TDGate Delivery Commands Targeting Ivanti Sentry CVE-2026-10520](./actors/self-deleting-after-c2-check-in-tdgate-delivery-commands-targeting-ivanti.md)
+- [Self-Blocking Docker API Abuse Delivers the VoidLink DDoS-for-Hire Botnet](./actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md)
+- [Cross-Service Credential Replay: Operator Targets Hypervisor Using Harvested LLM Endpoint Secrets](./actors/cross-service-credential-replay-operator-targets-hypervisor-using-harvested-llm.md)
+- [n4d/NadMesh: C2-Coordinated Propagation System Weaponizes MCP](./actors/n4dnadmesh-c2-coordinated-propagation-system-weaponizes-mcp.md)
+- [cPanel Exploit Attempt Uncovers Alfa Team Shell and AnonSec LPE Chain](./actors/cpanel-exploit-attempt-uncovers-alfa-team-shell-and-anonsec-lpe-chain.md)
+- [Get Boated: Docker-Delivered Mirai-Linked Malware With EtherHiding C2](./actors/get-boated-docker-delivered-mirai-linked-malware-with-etherhiding-c2.md)
+- [A Miner Was Only the First Clue: From Docker to Hermes and AdaptixC2](./actors/a-miner-was-only-the-first-clue-from-docker-to-hermes-and-adaptixc2.md)
+- [The Pitboss Pipeline: NetScaler Log Poisoning and a FreeBSD Sliver Implant](./actors/the-pitboss-pipeline-netscaler-log-poisoning-and-a-freebsd-sliver-implant.md)
+- [Scan, Exploit, Spread: Inside SafeNetv2](./actors/scan-exploit-spread-inside-safenetv2.md)
+- [Highway to VShell: cPanel Cron Jobs, a Docker Upload, and SNOWLIGHT](./actors/highway-to-vshell-cpanel-cron-jobs-a-docker-upload-and-snowlight.md)
+- [Before the Clipboard: A Self-Deleting WordPress Plugin Kit Behind Five Polygon Contracts](./actors/cogni-cleaner-wordpress-clickfix-etherhiding.md)
+
 ## What's in here
 
 ```
 suricata/          .rules files, one per engagement
 yara/              YARA rules for file-level detection
-sigma/             Sigma rules for Linux process-creation telemetry
+sigma/             Sigma rules for process-creation, registry-set, and file-creation logs
 host/              Shell hunt commands for post-compromise triage
 tests/
   fixtures/        YAML test cases (positive + negative) per Suricata rule
@@ -26,6 +41,8 @@ tests/
 
 [Ten Operators, One Ivanti Sentry Command-Injection Endpoint](https://cyfar.ca/engagements/ten-operators-one-ivanti-sentry-command-injection-endpoint)
 
+Actor page: [actors/ten-operators-one-ivanti-sentry-command-injection-endpoint.md](./actors/ten-operators-one-ivanti-sentry-command-injection-endpoint.md)
+
 | File | Type | Rules |
 |------|------|-------|
 | `suricata/ivanti-sentry-cve-2026-10520.rules` | Suricata | 1 (pre-auth MICS handleMessage POST) |
@@ -35,6 +52,8 @@ tests/
 ### TDGate delivered through Ivanti Sentry CVE-2026-10520
 
 [Self-Deleting After C2 Check-In: TDGate Delivery Commands Targeting Ivanti Sentry CVE-2026-10520](https://cyfar.ca/engagements/self-deleting-after-c2-check-in-tdgate-delivery-commands-targeting-ivanti)
+
+Actor page: [actors/self-deleting-after-c2-check-in-tdgate-delivery-commands-targeting-ivanti.md](./actors/self-deleting-after-c2-check-in-tdgate-delivery-commands-targeting-ivanti.md)
 
 | File | Type | Rules |
 |------|------|-------|
@@ -51,6 +70,8 @@ The shared MICS rule is counted under the earlier Ivanti Sentry report in the re
 
 [Self-Blocking Docker API Abuse Delivers the VoidLink DDoS-for-Hire Botnet](https://cyfar.ca/engagements/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet)
 
+Actor page: [actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md](./actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md)
+
 | File | Type | Rules |
 |------|------|-------|
 | `suricata/voidlink-ddos-botnet-docker-abuse.rules` | Suricata | 13 (Docker API abuse, host escape, C2 enrollment, binary download, bootstrap fetch) |
@@ -61,6 +82,8 @@ The shared MICS rule is counted under the earlier Ivanti Sentry report in the re
 
 [Cross-Service Credential Replay: Operator Targets Hypervisor Using Harvested LLM Endpoint Secrets](https://cyfar.ca/engagements/cross-service-credential-replay-operator-targets-hypervisor-using-harvested-llm)
 
+Actor page: [actors/cross-service-credential-replay-operator-targets-hypervisor-using-harvested-llm.md](./actors/cross-service-credential-replay-operator-targets-hypervisor-using-harvested-llm.md)
+
 | File | Type | Rules |
 |------|------|-------|
 | `suricata/cross-service-credential-replay.rules` | Suricata | 1 (prompt injection env-var exfil) |
@@ -69,17 +92,21 @@ The shared MICS rule is counted under the earlier Ivanti Sentry report in the re
 
 [n4d/NadMesh: C2-Coordinated Propagation System Weaponizes MCP](https://cyfar.ca/engagements/n4dnadmesh-c2-coordinated-propagation-system-weaponizes-mcp)
 
+Actor page: [actors/n4dnadmesh-c2-coordinated-propagation-system-weaponizes-mcp.md](./actors/n4dnadmesh-c2-coordinated-propagation-system-weaponizes-mcp.md)
+
 | File | Type | Rules |
 |------|------|-------|
 | `suricata/n4d-mcp-worm.rules` | Suricata | 3 (external MCP initialize, C2 + cdnorigin agent download) |
 | `yara/n4d-mcp-worm.yar` | YARA | 5 (unpacked agent, watchdog, updater, login hook, SSH key) |
 | `host/n4d-mcp-worm.sh` | Host | 4 (node-ID + binary self-copies, login hook, SSH key, cron updater) |
 
-The packed agent (UPX + garble) has no dedicated rule: on disk it is indistinguishable from any other UPX-packed Go binary. Detect packing generically, unpack with `upx -d`, then apply `n4d_agent_unpacked`.
+The packed agent (UPX + garble) has no dedicated rule: on disk it is indistinguishable from any other UPX-packed Go binary. Detect packing generically, unpack with `upx -d`, then apply `CYFAR_MALWARE_n4d_Agent_Unpacked`.
 
 ### cPanel/WHM Alfa Team Shell
 
 [cPanel Exploit Attempt Uncovers Alfa Team Shell and AnonSec LPE Chain](https://cyfar.ca/engagements/cpanel-exploit-attempt-uncovers-alfa-team-shell-and-anonsec-lpe-chain)
+
+Actor page: [actors/cpanel-exploit-attempt-uncovers-alfa-team-shell-and-anonsec-lpe-chain.md](./actors/cpanel-exploit-attempt-uncovers-alfa-team-shell-and-anonsec-lpe-chain.md)
 
 | File | Type | Rules |
 |------|------|-------|
@@ -88,6 +115,8 @@ The packed agent (UPX + garble) has no dedicated rule: on disk it is indistingui
 ### Boatnet Docker-delivered bot with EtherHiding C2
 
 [Get Boated: Docker-Delivered Mirai-Linked Malware With EtherHiding C2](https://cyfar.ca/engagements/get-boated-docker-delivered-mirai-linked-malware-with-etherhiding-c2)
+
+Actor page: [actors/get-boated-docker-delivered-mirai-linked-malware-with-etherhiding-c2.md](./actors/get-boated-docker-delivered-mirai-linked-malware-with-etherhiding-c2.md)
 
 | File | Type | Rules |
 |------|------|-------|
@@ -99,6 +128,8 @@ The packed agent (UPX + garble) has no dedicated rule: on disk it is indistingui
 
 [A Miner Was Only the First Clue: From Docker to Hermes and AdaptixC2](https://cyfar.ca/engagements/a-miner-was-only-the-first-clue-from-docker-to-hermes-and-adaptixc2)
 
+Actor page: [actors/a-miner-was-only-the-first-clue-from-docker-to-hermes-and-adaptixc2.md](./actors/a-miner-was-only-the-first-clue-from-docker-to-hermes-and-adaptixc2.md)
+
 | File | Type | Rules |
 |------|------|-------|
 | `host/docker-hermes-adaptixc2.sh` | Host | 1 (hermes-internal binary, unit and plugin directory, kworker miner masquerade, miner placements, credential stealer output, cron) |
@@ -108,6 +139,8 @@ The report's Suricata rule is SID 1000231001, listed in the VoidLink section abo
 ### Citrix NetScaler CVE-2026-88771
 
 [The Pitboss Pipeline: NetScaler Log Poisoning and a FreeBSD Sliver Implant](https://cyfar.ca/engagements/the-pitboss-pipeline-netscaler-log-poisoning-and-a-freebsd-sliver-implant)
+
+Actor page: [actors/the-pitboss-pipeline-netscaler-log-poisoning-and-a-freebsd-sliver-implant.md](./actors/the-pitboss-pipeline-netscaler-log-poisoning-and-a-freebsd-sliver-implant.md)
 
 | File | Type | Rules |
 |------|------|-------|
@@ -119,6 +152,8 @@ The report's Suricata rule is SID 1000231001, listed in the VoidLink section abo
 
 [Scan, Exploit, Spread: Inside SafeNetv2](https://cyfar.ca/engagements/scan-exploit-spread-inside-safenetv2)
 
+Actor page: [actors/scan-exploit-spread-inside-safenetv2.md](./actors/scan-exploit-spread-inside-safenetv2.md)
+
 | File | Type | Rules |
 |------|------|-------|
 | `suricata/safenet-multi-exploit-worm.rules` | Suricata | 3 (CVE-2025-55182 RCE oracle request, CVE-2025-55182 Node.js dropper deployment, forged JFrog Artifactory empty-hash-kid JOIN JWT) |
@@ -129,13 +164,52 @@ The report's Suricata rule is SID 1000231001, listed in the VoidLink section abo
 
 [Highway to VShell: cPanel Cron Jobs, a Docker Upload, and SNOWLIGHT](https://cyfar.ca/engagements/highway-to-vshell-cpanel-cron-jobs-a-docker-upload-and-snowlight)
 
+Actor page: [actors/highway-to-vshell-cpanel-cron-jobs-a-docker-upload-and-snowlight.md](./actors/highway-to-vshell-cpanel-cron-jobs-a-docker-upload-and-snowlight.md)
+
 | File | Type | Rules |
 |------|------|-------|
 | `suricata/snowlight-vshell-access-cluster.rules` | Suricata | 5 (cPanel CVE-2026-41940 Basic Auth CR/LF session injection, cPanel JSON-API Cron `add_line` stager persistence, `/slw` architecture selector request, SNOWLIGHT stage request, Docker API stageless download command) |
 | `yara/snowlight-vshell-access-cluster.yar` | YARA | 3 (`/slw` shell loader, SNOWLIGHT ELF loader across amd64/386/arm64/armv7, decoded VShell 4.9.3 builds sharing the 20,480-byte AES-128-CBC configuration blob) |
 | `host/snowlight-vshell-access-cluster.sh` | Host | 1 (`/memfd:a (deleted)` `[kworker/0:2]` process check, `/tmp/log_de.log` and `a19b30acws` file check, cPanel raw session and crontab checks) |
 
-**Totals:** 38 Suricata rules, 23 YARA rules, 2 Sigma rules, 19 host hunt commands. More rules land as new engagement reports publish.
+### WordPress cogni-cleaner ClickFix kit, Polygon EtherHiding, and VantageSync collector
+
+[Before the Clipboard: A Self-Deleting WordPress Plugin Kit Behind Five Polygon Contracts](https://cyfar.ca/engagements/before-the-clipboard-a-self-deleting-wordpress-plugin-kit-behind-five-polygon)
+
+Actor page: [actors/cogni-cleaner-wordpress-clickfix-etherhiding.md](./actors/cogni-cleaner-wordpress-clickfix-etherhiding.md)
+
+| File | Type | Rules |
+|------|------|-------|
+| `suricata/cogni-cleaner-wordpress-clickfix-etherhiding.rules` | Suricata | 6 (WordPress self-update/upload-lock AJAX, Polygon contract `eth_call` pairs, `VantageSync` HTTP check-in, Stage 6 `/download-*` module fetches, `/api/mmc/*` wallet patcher routes, and private QuikNode Polygon RPC TLS SNI) |
+| `yara/cogni-cleaner-wordpress-clickfix-etherhiding.yar` | YARA | 3 (unpacked `cogni-cleaner` WordPress plugin/JS files, native x64 `hbsync.exe`/`hbcore.dll`/`hbscan.dll` collector suite, `abe_payload.dll` COM helper) |
+| `sigma/cogni-cleaner-wordpress-clickfix-etherhiding-node-rt.yml` | Sigma | 1 (Windows `process_creation` for `\rt\w.cmd`, `\rt\h.vbs`, or `node.exe` running `\rt\d.js --source=`) |
+| `sigma/cogni-cleaner-wordpress-clickfix-etherhiding-vantagesync-run.yml` | Sigma | 1 (Windows `registry_set` Run key persistence for Stage 5 `CacheMaintTask`/`Agreegator` or `VantageSync` `--background`) |
+| `sigma/cogni-cleaner-wordpress-clickfix-etherhiding-linux-autostart.yml` | Sigma | 1 (Linux `file_event` for `unixkernalloader.desktop`, `unixkernalloader/`, `.vs_cache/{main,key-agent}.js`, or `fz-resume-*.json`) |
+| `host/cogni-cleaner-wordpress-clickfix-etherhiding.sh` | Host | 1 read-only POSIX shell WordPress root, MU-plugin, `wp-config.php` lock, SQL/HTTP log, and Linux/macOS `--endpoint-home` triage |
+
+**Totals:** 44 Suricata rules, 26 YARA rules, 5 Sigma rules, 20 host hunt commands. More rules land as new engagement reports publish.
+
+## Rule naming
+
+Every rule and host script uses the prefix `CYFAR`, a category, and a plain subject that names the malware family or product first and the detected behavior second. Keep CVE numbers out of names and place them in references. Every artifact links its engagement's actor page at `https://github.com/boredchilada/cyfar-detections/blob/main/actors/<slug>.md`.
+
+Categories:
+
+- `EXPLOIT`: exploit attempt against a named vulnerability.
+- `MALWARE`: malware delivery, download, execution, or files.
+- `C2`: command-and-control or tunnel traffic.
+- `ATTACK`: abuse of an exposed service or post-access activity not tied to a CVE.
+- `POLICY`: risky activity that can be legitimate, such as internal sources or borrowed mounts.
+- `HUNTING`: low-fidelity pivots and host triage scripts.
+
+Format by artifact type:
+
+- Suricata (`.rules`): `msg` uses `CYFAR <CATEGORY> <subject>` and is unique across the repository. Each rule carries a `reference:url` to its actor page and `metadata` dates `created_at` and `updated_at` in `YYYY_MM_DD` format. Example: `CYFAR C2 TDGate cleartext HELLO or TUNHELLO handshake`.
+- YARA (`.yar`): rule names use `CYFAR_<CATEGORY>_<Subject>` with letters, digits, and underscores. The `meta` block sets `author = "Cyfar"`, `date` in `YYYY-MM-DD` format, and `reference` to the actor page HTTPS URL. Example: `CYFAR_MALWARE_TDGate_High_Confidence`.
+- Sigma (`.yml`): `title` uses `CYFAR <CATEGORY> <subject>`. Each rule sets `author: Cyfar`, a UUID `id`, `date` in `YYYY-MM-DD` format, and includes the actor page HTTPS URL in `references`. Example: `CYFAR MALWARE TDGate delivery or temporary-path launch`.
+- Host script (`.sh`): the first comment line (after an optional `#!/bin/sh` shebang) is `# CYFAR HUNTING <subject>`, and the next line holds the actor page HTTPS URL. Example: `# CYFAR HUNTING TDGate host triage`.
+
+Running `docker compose run --rm naming-check` from `tests/` enforces this standard across all rules and host scripts.
 
 ## Using the rules
 
@@ -143,7 +217,7 @@ The report's Suricata rule is SID 1000231001, listed in the VoidLink section abo
 
 **YARA:** Point your scanner at `yara/`. The rules are self-contained, no imports or module dependencies.
 
-**Sigma:** The `.yml` rules target Linux `process_creation` events with complete `Image` and `CommandLine` values. Convert them with your SIEM's Sigma backend and map those two fields.
+**Sigma:** Each `.yml` rule names its log source: Linux or Windows `process_creation` (`Image`, `CommandLine`), Windows `registry_set` (`TargetObject`, `Details`), or Linux `file_event` (`TargetFilename`). Convert them with your SIEM's Sigma backend and map those fields, or use the queries `sigma-convert` writes for Splunk, Elastic and Microsoft.
 
 **Host:** The `.sh` files are collections of hunt commands, not scripts to execute blindly. Read them, understand what each command checks for, and run the relevant ones on hosts you suspect may be compromised.
 
@@ -166,8 +240,8 @@ Each YAML fixture is self-contained: it carries the rule text and one or more te
 ```yaml
 name: "Ivanti Sentry CVE-2026-10520 pre-auth command injection"
 rule: >-
-  alert http $EXTERNAL_NET any -> $HOME_NET 8443 (msg:"IVANTI SENTRY CVE-2026-10520
-  MICS handleMessage POST"; flow:to_server,established; http.method; content:"POST";
+  alert http $EXTERNAL_NET any -> $HOME_NET 8443 (msg:"CYFAR EXPLOIT Ivanti Sentry
+  MICS commandexec request"; flow:to_server,established; http.method; content:"POST";
   http.uri; content:"/mics/"; content:"/handleMessage"; sid:1000844001; rev:1;)
 tests:
   - name: "positive-handlemessage-external-post"
@@ -192,6 +266,42 @@ tests:
 Fixtures for protocols other than HTTP replace the request fields with raw client bytes: `raw` for text and `raw_hex` for binary payloads. The NetScaler DNS and TLS fixtures use `raw_hex` to send a DNS query over TCP and a TLS ClientHello.
 
 If you write your own Suricata rules, you can add a fixture and run the same validator to test them.
+
+## Running the Sigma tests
+
+The Sigma tests run in their own container (Python 3.12 with pinned pySigma 1.5.1 and backends), separate from the Suricata image. Each rule is converted to SQL with the pySigma SQLite backend and evaluated against events in an in-memory table. Matching follows Sigma's defaults: string matches ignore case, and `|re` is unanchored and case-sensitive.
+
+```bash
+cd tests
+docker compose build sigma-validator
+docker compose run --rm sigma-validator   # fixtures: every rule must fire or stay silent as expected
+docker compose run --rm sigma-benign      # benign command corpus: any hit fails
+docker compose run --rm sigma-convert     # converts every rule to Splunk, Elastic and Microsoft queries
+docker compose run --rm naming-check      # rule names, metadata and actor page links across the repo
+```
+
+`sigma-convert` writes each rule's queries to `tests/output/sigma/converted/<rule>/`: Splunk CIM, Elastic Lucene, EQL and ES|QL (with the ECS mapping in `tests/sigma/pipelines/ecs_linux.yml`), Microsoft Defender XDR and Sentinel ASIM. A converted query is only as good as its field mapping; check field names against your own data before deploying it.
+
+### Sigma fixture format
+
+Each fixture names a rule file in `sigma/` and lists events with the expected result. A case may carry a `note`, such as a documented false positive or blind spot, so a change in behavior shows up as a failure.
+
+```yaml
+rule: tdgate-ivanti-sentry-rust-agent-delivery.yml
+cases:
+  - name: agent started from /tmp/.ia with --bypass
+    expect: true
+    event:
+      Image: /tmp/.ia
+      CommandLine: /tmp/.ia --bypass
+  - name: /tmp/.ia without the agent flags
+    expect: false
+    event:
+      Image: /tmp/.ia
+      CommandLine: /tmp/.ia --help
+```
+
+`docker compose run --rm sigma-replay` runs every rule over your own JSON-lines events placed in `tests/sigma/replay/` (git-ignored) and reports hits per rule.
 
 ## Provenance
 

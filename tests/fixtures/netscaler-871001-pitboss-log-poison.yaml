@@ -1,16 +1,7 @@
 name: "NetScaler 871001 — Pre-Auth Pitboss Log Poisoning Exploit (CVE-2026-88771, critical)"
 
 rule: >-
-  alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"CITRIX NETSCALER Pre-Auth Pitboss Log Poisoning Exploit Attempt (CVE-2026-88771)";
-  flow:to_server,established;
-  http.method; content:"POST";
-  http.request_body; content:"pitboss"; nocase;
-  content:"PPE"; distance:0; nocase;
-  content:"NSPPE"; distance:0; nocase;
-  pcre:"/(unexpectedly(?:\s+|\+|%0[9ad]|%20)died|missed(?:\s+|\+|%0[9ad]|%20)too(?:\s+|\+|%0[9ad]|%20)many(?:\s+|\+|%0[9ad]|%20)heartbeats).*?NSPPE(?:[\x3b\x7c\x60\x24\x0a\x0d]|%3b|%0[ad]|%26|%7c|%60|%24)/iP";
-  reference:cve,2026-88771;
-  reference:url,labs.watchtowr.com/oh-look-the-foot-gun-went-off-again-citrix-netscaler-preauth-command-injection-cve-2026-88771/;
-  classtype:attempted-admin; priority:1; sid:1000871001; rev:3;)
+  alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"CYFAR EXPLOIT Citrix NetScaler Pitboss log poisoning in POST body"; flow:to_server,established; http.method; content:"POST"; http.request_body; content:"pitboss"; nocase; content:"PPE"; distance:0; nocase; content:"NSPPE"; distance:0; nocase; pcre:"/(unexpectedly(?:\s+|\+|%0[9ad]|%20)died|missed(?:\s+|\+|%0[9ad]|%20)too(?:\s+|\+|%0[9ad]|%20)many(?:\s+|\+|%0[9ad]|%20)heartbeats).*?NSPPE(?:[\x3b\x7c\x60\x24\x0a\x0d]|%3b|%0[ad]|%26|%7c|%60|%24)/iP"; reference:cve,2026-88771; reference:url,labs.watchtowr.com/oh-look-the-foot-gun-went-off-again-citrix-netscaler-preauth-command-injection-cve-2026-88771/; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/the-pitboss-pipeline-netscaler-log-poisoning-and-a-freebsd-sliver-implant.md; classtype:attempted-admin; priority:1; sid:1000871001; rev:4; metadata:created_at 2026_10_03, updated_at 2026_11_23;)
 
 tests:
   - name: "positive-captured-auth-died-trigger"

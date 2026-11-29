@@ -1,5 +1,7 @@
 #!/bin/sh
-# TDGate and Zenbox-miner host triage: 0 clean, 1 findings, 2 incomplete with no finding.
+# CYFAR HUNTING TDGate and Zenbox-miner host triage
+# https://github.com/boredchilada/cyfar-detections/blob/main/actors/self-deleting-after-c2-check-in-tdgate-delivery-commands-targeting-ivanti.md
+# Exit codes: 0 clean, 1 findings, 2 incomplete with no finding.
 
 [ "$(id -u)" -eq 0 ] || { echo "ERROR: run as root on the host" >&2; exit 2; }
 for marker in /.dockerenv /run/.containerenv; do

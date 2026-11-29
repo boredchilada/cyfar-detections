@@ -1,0 +1,42 @@
+rule: cogni-cleaner-wordpress-clickfix-etherhiding-vantagesync-run.yml
+cases:
+  - name: VantageSync Agent HKCU Run key set to hbsync.exe --background
+    expect: true
+    event:
+      TargetObject: HKU\S-1-5-21-1000\Software\Microsoft\Windows\CurrentVersion\Run\VantageSync Agent
+      Details: '"C:\Users\victim\AppData\Local\Vantage\VantageSync\{6f6eb883-458c-4201-8b4e-e397cbee286b}\hbsync.exe" --background'
+  - name: predecessor HarborSync Run key set to hbsync.exe --background
+    expect: true
+    event:
+      TargetObject: HKU\S-1-5-21-1000\Software\Microsoft\Windows\CurrentVersion\Run\HarborSync
+      Details: '"C:\Users\victim\AppData\Local\Harborline\HarborSync\hbsync.exe" --background'
+  - name: predecessor PrintSpoolHost Run key set to PrintHost.exe --background
+    expect: true
+    event:
+      TargetObject: HKU\S-1-5-21-1000\Software\Microsoft\Windows\CurrentVersion\Run\PrintSpoolHost
+      Details: '"C:\Users\victim\AppData\Local\Microsoft\Windows\PrintHost\PrintHost.exe" --background'
+  - name: Stage 5 CacheMaintTask Run key set to WinSvcCache main.vbs
+    expect: true
+    event:
+      TargetObject: HKU\S-1-5-21-1000\Software\Microsoft\Windows\CurrentVersion\Run\CacheMaintTask
+      Details: 'wscript.exe //B "C:\Users\victim\AppData\Local\WinSvcCache\main.vbs"'
+  - name: legacy OtterCookie Microsoft Realtime Agreegator Run key set to .vs_cache main.vbs
+    expect: true
+    event:
+      TargetObject: HKU\S-1-5-21-1000\Software\Microsoft\Windows\CurrentVersion\Run\Microsoft Realtime Agreegator
+      Details: 'wscript.exe "C:\Users\victim\.vs_cache\main.vbs"'
+  - name: unrelated OneDrive Run key modification
+    expect: false
+    event:
+      TargetObject: HKU\S-1-5-21-1000\Software\Microsoft\Windows\CurrentVersion\Run\OneDrive
+      Details: '"C:\Program Files\Microsoft OneDrive\OneDrive.exe" /background'
+  - name: VantageSync value name without hbsync.exe --background payload
+    expect: false
+    event:
+      TargetObject: HKU\S-1-5-21-1000\Software\Microsoft\Windows\CurrentVersion\Run\VantageSync Agent
+      Details: '"C:\Program Files\Vantage\sync.exe" --tray'
+  - name: CacheMaintTask Run key without WinSvcCache or .vs_cache main.vbs
+    expect: false
+    event:
+      TargetObject: HKU\S-1-5-21-1000\Software\Microsoft\Windows\CurrentVersion\Run\CacheMaintTask
+      Details: '"C:\Program Files\Maintenance\cachemaint.exe" --quiet'

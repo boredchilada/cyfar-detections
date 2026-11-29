@@ -3,7 +3,7 @@ name: "voidlink 1013: bootstrap fetch with a 54-character token-shape key (exper
 # The client defaults to a host inside HOME_NET. The server is an external documentation
 # address. Keys are synthetic: the redacted shape from the report and a mixed-alphabet key.
 rule: |-
-  alert http $HOME_NET any -> any 3100 (msg:"C2 VoidLink bootstrap fetch, token-shape key (EXPERIMENTAL)";  flow:to_server,established;  http.method; content:"GET";  http.uri; content:"/api/bootstrap-install-script?key="; pcre:"/[?&]key=[A-Za-z0-9_-]{54}(?:&|$)/";  classtype:trojan-activity; sid:1000231013; rev:2;  metadata:created_at 2026-06-08, confidence Medium;)
+  alert http $HOME_NET any -> any 3100 (msg:"CYFAR MALWARE VoidLink bootstrap fetch with 54-character token key";  flow:to_server,established;  http.method; content:"GET";  http.uri; content:"/api/bootstrap-install-script?key="; pcre:"/[?&]key=[A-Za-z0-9_-]{54}(?:&|$)/";  reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md;  classtype:trojan-activity; sid:1000231013; rev:3;  metadata:created_at 2026_06_08, updated_at 2026_11_23, confidence Medium;)
 
 tests:
   - name: "positive-54-char-key-redacted-shape"

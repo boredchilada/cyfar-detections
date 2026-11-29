@@ -2,11 +2,12 @@
 // Highway to VShell: cPanel Cron Jobs, a Docker Upload, and SNOWLIGHT
 // https://github.com/boredchilada/cyfar-detections
 
-rule SNOWLIGHT_Shell_Loader {
+rule CYFAR_MALWARE_SNOWLIGHT_Shell_Loader {
     meta:
         description = "Detects VShell-generated /slw or /slt (linux.sh) multi-architecture SNOWLIGHT shell loader"
         author = "Cyfar"
         date = "2026-10-21"
+        reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/highway-to-vshell-cpanel-cron-jobs-a-docker-upload-and-snowlight.md"
     strings:
         $w = "writeablex" ascii
         $v = /v="[0-9a-f]{8}(ws|tcp)"/ ascii
@@ -18,11 +19,12 @@ rule SNOWLIGHT_Shell_Loader {
         filesize < 5KB and $w and $v and ($s1 or $s2) and $g and $u
 }
 
-rule SNOWLIGHT_Loader_ELF {
+rule CYFAR_MALWARE_SNOWLIGHT_Loader_ELF {
     meta:
         description = "Detects SNOWLIGHT in-memory ELF loaders across x86-64, x86, ARM64, and ARMv7"
         author = "Cyfar"
         date = "2026-10-21"
+        reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/highway-to-vshell-cpanel-cron-jobs-a-docker-upload-and-snowlight.md"
     strings:
         $guard = "/tmp/log_de.log" ascii
         $proc  = "[kworker/0:2]" ascii
@@ -32,11 +34,12 @@ rule SNOWLIGHT_Loader_ELF {
         uint32(0) == 0x464c457f and filesize < 25KB and all of them
 }
 
-rule VShell_4_9_3_Served_ELF {
+rule CYFAR_MALWARE_VShell_4_9_3_Served_ELF {
     meta:
         description = "Detects decoded VShell 4.9.3 ELF builds sharing the 82e64f09... AES-128-CBC configuration blob"
         author = "Cyfar"
         date = "2026-10-21"
+        reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/highway-to-vshell-cpanel-cron-jobs-a-docker-upload-and-snowlight.md"
     strings:
         $cfg_blob_32 = {
             82 e6 4f 09 30 70 4a bb 57 00 12 fc 70 22 52 2f

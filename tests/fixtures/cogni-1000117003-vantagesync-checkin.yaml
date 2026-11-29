@@ -1,0 +1,114 @@
+name: "VantageSync collector HTTP check-in"
+rule: >-
+  alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"CYFAR C2 VantageSync collector HTTP check-in"; flow:established,to_server; http.method; pcre:"/^(?:GET|POST)$/"; http.uri; content:"/api/client/"; startswith; pcre:"/^\/api\/client\/(?:identify|heartbeat|wallets|upload(?:-screenshot)?|command-(?:ack|result)|collect-progress|latest-version|download-update|update-progress)(?:$|\?)/"; http.user_agent; content:"VantageSync/1.0"; fast_pattern; http.header_names; content:"x-collector-token"; nocase; pcre:"/(?:^|\r\n)x-collector-token\r\n/i"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/cogni-cleaner-wordpress-clickfix-etherhiding.md; classtype:trojan-activity; priority:1; sid:1000117003; rev:1; metadata:created_at 2026_11_24, updated_at 2026_11_25, deployment Egress;)
+tests:
+  - name: "positive-identify"
+    expected_sids: [1000117003]
+    request:
+      method: POST
+      uri: /api/client/identify
+      host: 198.51.100.50
+      port: 7200
+      client_ip: 10.0.0.1
+      server_ip: 198.51.100.50
+      headers:
+        User-Agent: VantageSync/1.0
+        Content-Type: application/json
+        X-Version: "1.0.8"
+        X-Collector-Token: synthetic-test-token-value
+      body: '{"machineId":"synthetic"}'
+  - name: "positive-heartbeat"
+    expected_sids: [1000117003]
+    request:
+      method: POST
+      uri: /api/client/heartbeat
+      host: 198.51.100.50
+      port: 7200
+      client_ip: 10.0.0.1
+      server_ip: 198.51.100.50
+      headers:
+        User-Agent: VantageSync/1.0
+        Content-Type: application/json
+        X-Collector-Token: synthetic-test-token-value
+      body: '{"ok":true}'
+  - name: "positive-wallets"
+    expected_sids: [1000117003]
+    request:
+      method: POST
+      uri: /api/client/wallets
+      host: 198.51.100.50
+      port: 7200
+      client_ip: 10.0.0.1
+      server_ip: 198.51.100.50
+      headers:
+        User-Agent: VantageSync/1.0
+        Content-Type: application/json
+        X-Collector-Token: synthetic-test-token-value
+      body: '{"none":true,"wallets":[]}'
+  - name: "positive-upload-buffer"
+    expected_sids: [1000117003]
+    request:
+      method: POST
+      uri: /api/client/upload
+      host: 198.51.100.50
+      port: 7200
+      client_ip: 10.0.0.1
+      server_ip: 198.51.100.50
+      headers:
+        User-Agent: VantageSync/1.0
+        Content-Type: "text/plain; charset=utf-8"
+        X-Data-Type: keylog
+        X-Collector-Token: synthetic-test-token-value
+      body: "synthetic-buffer"
+  - name: "positive-command-result"
+    expected_sids: [1000117003]
+    request:
+      method: POST
+      uri: /api/client/command-result
+      host: 198.51.100.50
+      port: 7200
+      client_ip: 10.0.0.1
+      server_ip: 198.51.100.50
+      headers:
+        User-Agent: VantageSync/1.0
+        Content-Type: application/json
+        X-Collector-Token: synthetic-test-token-value
+      body: '{"machineId":"synthetic","exitCode":0}'
+  - name: "positive-latest-version-get"
+    expected_sids: [1000117003]
+    request:
+      method: GET
+      uri: /api/client/latest-version
+      host: 198.51.100.50
+      port: 7200
+      client_ip: 10.0.0.1
+      server_ip: 198.51.100.50
+      headers:
+        User-Agent: VantageSync/1.0
+        X-Collector-Token: synthetic-test-token-value
+  - name: "negative-missing-collector-token-header"
+    expected_sids: []
+    request:
+      method: POST
+      uri: /api/client/identify
+      host: 198.51.100.50
+      port: 7200
+      client_ip: 10.0.0.1
+      server_ip: 198.51.100.50
+      headers:
+        User-Agent: VantageSync/1.0
+        Content-Type: application/json
+      body: '{"machineId":"synthetic"}'
+  - name: "negative-benign-api-post"
+    expected_sids: []
+    request:
+      method: POST
+      uri: /api/client/identify
+      host: example.com
+      port: 80
+      client_ip: 10.0.0.1
+      server_ip: 198.51.100.50
+      headers:
+        User-Agent: Mozilla/5.0
+        Content-Type: application/json
+      body: '{"status":"ok"}'

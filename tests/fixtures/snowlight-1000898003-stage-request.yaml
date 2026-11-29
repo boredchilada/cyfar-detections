@@ -1,16 +1,7 @@
 name: "MALWARE SNOWLIGHT Downloader Encoded Payload Request"
 
 rule: >-
-  alert http $HOME_NET any -> $EXTERNAL_NET any
-  (msg:"MALWARE SNOWLIGHT Downloader Encoded Payload Request";
-  flow:to_server,established;
-  http.method; content:"GET";
-  http.uri; content:"/?a="; startswith;
-  content:"&t=ws_&p="; distance:0;
-  http.user_agent; content:"Mozilla/5.0 (Windows NT 6.1|3b| rv:48.0) Gecko/20100101 Firefox/48.0"; fast_pattern;
-  classtype:trojan-activity;
-  sid:1000898003; rev:1;
-  metadata:created_at 2026_10_21, deployment Egress;)
+  alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"CYFAR MALWARE SNOWLIGHT downloader encoded payload request"; flow:to_server,established; http.method; content:"GET"; http.uri; content:"/?a="; startswith; content:"&t=ws_&p="; distance:0; http.user_agent; content:"Mozilla/5.0 (Windows NT 6.1|3b| rv:48.0) Gecko/20100101 Firefox/48.0"; fast_pattern; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/highway-to-vshell-cpanel-cron-jobs-a-docker-upload-and-snowlight.md; classtype:trojan-activity; sid:1000898003; rev:2; metadata:created_at 2026_10_21, updated_at 2026_11_23, deployment Egress;)
 
 tests:
   - name: "positive-snowlight-l64-payload-request"

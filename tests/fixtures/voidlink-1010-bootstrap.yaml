@@ -1,12 +1,7 @@
 name: "voidlink 1010 — VoidLink bootstrap install script fetch"
 
 rule: >-
-  alert http $HOME_NET any -> any 3100 (msg:"C2 VoidLink bootstrap install script fetch";
-  flow:to_server,established;
-  http.method; content:"GET";
-  http.uri; content:"/api/bootstrap-install-script?key=";
-  classtype:trojan-activity; sid:1000231010; rev:1;
-  metadata:created_at 2026-06-07;)
+  alert http $HOME_NET any -> any 3100 (msg:"CYFAR MALWARE VoidLink bootstrap install script fetch";  flow:to_server,established;  http.method; content:"GET";  http.uri; content:"/api/bootstrap-install-script?key=";  reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md;  classtype:trojan-activity; sid:1000231010; rev:2;  metadata:created_at 2026_06_07, updated_at 2026_11_23;)
 
 tests:
   - name: "positive-bootstrap-fetch"

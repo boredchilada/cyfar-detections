@@ -1,0 +1,40 @@
+{"Image": "/usr/bin/grep", "CommandLine": "grep -rn TODO src/"}
+{"Image": "/usr/bin/grep", "CommandLine": "grep -i error /var/log/syslog"}
+{"Image": "/usr/bin/grep", "CommandLine": "grep -c processor /proc/cpuinfo"}
+{"Image": "/usr/bin/grep", "CommandLine": "grep -E ^(root|admin): /etc/passwd"}
+{"Image": "/usr/bin/grep", "CommandLine": "grep -rl import requests ."}
+{"Image": "/usr/bin/grep", "CommandLine": "grep -n region /root/.aws/config"}
+{"Image": "/usr/bin/grep", "CommandLine": "grep -r ASIA_PACIFIC /srv/app"}
+{"Image": "/usr/bin/grep", "CommandLine": "grep -rn Asia/Tokyo /etc"}
+{"Image": "/usr/bin/grep", "CommandLine": "grep -q docker /proc/1/cgroup"}
+{"Image": "/usr/bin/grep", "CommandLine": "grep -r private_key /host"}
+{"Image": "/usr/bin/grep", "CommandLine": "grep -rn client_email ./terraform"}
+{"Image": "/usr/bin/rg", "CommandLine": "rg --files -g *.py"}
+{"Image": "/usr/bin/rg", "CommandLine": "rg -n bedrock_model_id config/"}
+{"Image": "/usr/bin/git", "CommandLine": "git grep -n FIXME"}
+{"Image": "/bin/busybox", "CommandLine": "grep -q ready /tmp/health"}
+{"Image": "/usr/bin/egrep", "CommandLine": "egrep -v ^# /etc/fstab"}
+{"Image": "/usr/bin/aws", "CommandLine": "aws sts get-caller-identity"}
+{"Image": "/usr/bin/aws", "CommandLine": "aws s3 ls s3://backups --region ap-southeast-1"}
+{"Image": "/usr/bin/gcloud", "CommandLine": "gcloud auth activate-service-account --key-file=/secrets/sa.json"}
+{"Image": "/usr/bin/curl", "CommandLine": "curl -fsSL https://get.docker.com -o get-docker.sh"}
+{"Image": "/usr/bin/curl", "CommandLine": "curl -s http://169.254.169.254/latest/meta-data/instance-id"}
+{"Image": "/usr/bin/curl", "CommandLine": "curl -s https://cdn.example.com/assets/app.js"}
+{"Image": "/usr/bin/docker", "CommandLine": "docker run --rm -v /:/host:ro gcr.io/cadvisor/cadvisor"}
+{"Image": "/usr/bin/docker", "CommandLine": "docker exec -it web sh"}
+{"Image": "/usr/bin/docker", "CommandLine": "docker ps -a"}
+{"Image": "/usr/bin/python3", "CommandLine": "python3 -m pip install -r requirements.txt"}
+{"Image": "/usr/bin/python3", "CommandLine": "python3 manage.py migrate"}
+{"Image": "/usr/bin/make", "CommandLine": "make TD_PROJ=web build"}
+{"Image": "/usr/bin/ps", "CommandLine": "ps -ef"}
+{"Image": "/usr/bin/ps", "CommandLine": "ps aux --sort=-%cpu"}
+{"Image": "/usr/lib/systemd/systemd-resolved", "CommandLine": "/usr/lib/systemd/systemd-resolved"}
+{"Image": "/usr/bin/cat", "CommandLine": "cat /etc/cron.d/0hourly"}
+{"Image": "/usr/bin/crontab", "CommandLine": "crontab -l"}
+{"Image": "/usr/bin/systemctl", "CommandLine": "systemctl restart nginx"}
+{"Image": "/usr/bin/find", "CommandLine": "find /tmp -name *.log -mtime +7 -delete"}
+{"Image": "/usr/bin/tar", "CommandLine": "tar czf /backup/etc.tgz /etc"}
+{"Image": "/usr/bin/rsync", "CommandLine": "rsync -a /srv/www/ backup:/srv/www/"}
+{"Image": "/usr/bin/kubectl", "CommandLine": "kubectl get pods -A"}
+{"Image": "/usr/bin/openssl", "CommandLine": "openssl x509 -in /etc/ssl/certs/site.pem -noout -dates"}
+{"Image": "/usr/bin/ssh", "CommandLine": "ssh -i /root/.ssh/id_ed25519 deploy@10.0.0.5 uptime"}

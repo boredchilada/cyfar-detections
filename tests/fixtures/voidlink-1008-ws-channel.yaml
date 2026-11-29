@@ -1,13 +1,7 @@
 name: "voidlink 1008 — VoidLink agent WebSocket channel (GET /ws/agent?token=)"
 
 rule: >-
-  alert http $HOME_NET any -> any 3100 (msg:"C2 VoidLink agent WebSocket channel (GET /ws/agent)";
-  flow:to_server,established;
-  http.method; content:"GET";
-  http.uri; content:"/ws/agent?token=";
-  http.header; content:"Upgrade"; content:"websocket"; distance:0; within:30;
-  classtype:trojan-activity; sid:1000231008; rev:2;
-  metadata:created_at 2026-06-07;)
+  alert http $HOME_NET any -> any 3100 (msg:"CYFAR C2 VoidLink agent WebSocket channel";  flow:to_server,established;  http.method; content:"GET";  http.uri; content:"/ws/agent?token=";  http.header; content:"Upgrade"; content:"websocket"; distance:0; within:30;  reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md;  classtype:trojan-activity; sid:1000231008; rev:3;  metadata:created_at 2026_06_07, updated_at 2026_11_23;)
 
 tests:
   - name: "positive-ws-upgrade-with-token"

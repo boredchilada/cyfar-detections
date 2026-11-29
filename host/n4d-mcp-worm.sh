@@ -1,7 +1,7 @@
 #!/bin/sh
-# n4d-mcp-worm.sh
+# CYFAR HUNTING n4d MCP worm host triage
+# https://github.com/boredchilada/cyfar-detections/blob/main/actors/n4dnadmesh-c2-coordinated-propagation-system-weaponizes-mcp.md
 # n4d/NadMesh: C2-Coordinated Propagation System Weaponizes MCP
-# https://github.com/boredchilada/cyfar-detections
 #
 # These are hunt commands, not a script to run blindly. Read each one, understand
 # what it checks, and run the relevant ones on hosts you suspect are compromised.

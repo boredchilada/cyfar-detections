@@ -1,0 +1,32 @@
+rule: cogni-cleaner-wordpress-clickfix-etherhiding-node-rt.yml
+cases:
+  - name: cmd.exe launching Stage 3 w.cmd stager under rt folder
+    expect: true
+    event:
+      Image: C:\Windows\System32\cmd.exe
+      CommandLine: cmd.exe /d /c "C:\Users\victim\AppData\Local\rt\w.cmd" bg
+  - name: wscript.exe launching hidden VBScript h.vbs under rt folder
+    expect: true
+    event:
+      Image: C:\Windows\System32\wscript.exe
+      CommandLine: wscript //B "C:\Users\victim\AppData\Local\rt\h.vbs"
+  - name: existing installed node.exe launching rt\d.js with --source=LK
+    expect: true
+    event:
+      Image: C:\Program Files\nodejs\node.exe
+      CommandLine: '"C:\Program Files\nodejs\node.exe" "C:\Users\victim\AppData\Local\rt\d.js" --source=LK'
+  - name: portable rt\n\node.exe launching unquoted d.js with --source=W-123
+    expect: true
+    event:
+      Image: C:\Users\victim\AppData\Local\rt\n\node.exe
+      CommandLine: C:\Users\victim\AppData\Local\rt\n\node.exe C:\Users\victim\AppData\Local\rt\d.js --source=W-123
+  - name: benign corporate node.exe script outside rt path using --source=
+    expect: false
+    event:
+      Image: C:\Program Files\nodejs\node.exe
+      CommandLine: '"C:\Program Files\nodejs\node.exe" "C:\builds\ci\sync.js" --source=prod'
+  - name: benign wscript.exe logon script outside rt path
+    expect: false
+    event:
+      Image: C:\Windows\System32\wscript.exe
+      CommandLine: wscript //B "C:\Scripts\drive-map.vbs"

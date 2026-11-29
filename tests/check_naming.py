@@ -1,0 +1,132 @@
+"""Check every rule and script in this repository against README.md -> Rule naming.
+
+One pattern for every artifact: CYFAR, a category from CATEGORIES, then the subject.
+Every artifact links its engagement's actor page (actors/<slug>.md, which must exist).
+
+Suricata: msg "CYFAR <CATEGORY> <subject>"; reference:url to the actor page;
+          metadata created_at and updated_at as YYYY_MM_DD; msg unique.
+YARA:     rule name CYFAR_<CATEGORY>_<Subject>; meta author "Cyfar", date YYYY-MM-DD,
+          reference https URL of the actor page.
+Sigma:    title "CYFAR <CATEGORY> <subject>"; author Cyfar; id UUID; date YYYY-MM-DD;
+          references include the actor page.
+Host:     first comment line (after an optional shebang) "# CYFAR HUNTING <subject>", next line the actor page URL.
+
+Exit 1 on any violation.
+"""
+
+import glob
+import os
+import re
+import sys
+
+import yaml
+
+ROOT = os.environ.get("RULES_ROOT", os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+CATEGORIES = ("EXPLOIT", "MALWARE", "C2", "ATTACK", "POLICY", "HUNTING")
+CAT = "|".join(CATEGORIES)
+ACTOR_URL = re.compile(r"github\.com/boredchilada/cyfar-detections/blob/main/actors/([a-z0-9-]+)\.md")
+PRIVATE = re.compile(r"code\.cyfar\.ca|\b10\.\d+\.\d+\.\d+\b|\b192\.168\.\d+\.\d+\b|\b172\.(?:1[6-9]|2\d|3[01])\.\d+\.\d+\b")
+UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
+
+errors = []
+
+
+def fail(path, message):
+    errors.append(f"{os.path.relpath(path, ROOT)}: {message}")
+
+
+def check_actor(path, label, text):
+    match = ACTOR_URL.search(text or "")
+    if not match:
+        fail(path, f"{label}: must link its actor page (github.com/boredchilada/cyfar-detections/blob/main/actors/<slug>.md)")
+    elif not os.path.exists(os.path.join(ROOT, "actors", match.group(1) + ".md")):
+        fail(path, f"{label}: actor page actors/{match.group(1)}.md does not exist")
+    if PRIVATE.search(text or ""):
+        fail(path, f"{label}: private host or address")
+
+
+def check_suricata():
+    seen = {}
+    for path in sorted(glob.glob(os.path.join(ROOT, "suricata", "*.rules"))):
+        with open(path, encoding="utf-8") as handle:
+            for line in handle:
+                line = line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                sid = re.search(r"\bsid:(\d+);", line)
+                msg = re.search(r'\bmsg:"([^"]*)";', line)
+                label = f"sid {sid.group(1)}" if sid else "rule without sid"
+                if not sid or not msg:
+                    fail(path, f"{label}: missing sid or msg")
+                    continue
+                name = msg.group(1)
+                if not re.match(rf"CYFAR (?:{CAT}) \S", name):
+                    fail(path, f"{label}: msg must start 'CYFAR <{CAT}> ': {name}")
+                if name in seen:
+                    fail(path, f"{label}: msg duplicates sid {seen[name]}: {name}")
+                seen[name] = sid.group(1)
+                meta = re.search(r"\bmetadata:([^;]*);", line)
+                fields = {}
+                for item in (meta.group(1).split(",") if meta else []):
+                    key, _, value = item.strip().partition(" ")
+                    fields[key] = value.strip()
+                for key in ("created_at", "updated_at"):
+                    if not re.fullmatch(r"\d{4}_\d{2}_\d{2}", fields.get(key, "")):
+                        fail(path, f"{label}: metadata {key} must be YYYY_MM_DD")
+                refs = " ".join(re.findall(r"\breference:url,([^;]*);", line))
+                check_actor(path, label, refs + " " + name + " " + (meta.group(1) if meta else ""))
+
+
+def check_yara():
+    for path in sorted(glob.glob(os.path.join(ROOT, "yara", "*.yar"))):
+        with open(path, encoding="utf-8") as handle:
+            text = handle.read()
+        blocks = re.split(r"^rule\s+", text, flags=re.M)[1:]
+        for block in blocks:
+            name = re.match(r"([A-Za-z0-9_]+)", block).group(1)
+            meta = block.split("strings:")[0].split("condition:")[0]
+            if not re.fullmatch(rf"CYFAR_(?:{CAT})_[A-Za-z0-9]+(?:_[A-Za-z0-9]+)*", name):
+                fail(path, f"rule {name}: name must be CYFAR_<{CAT}>_<Subject>")
+            values = dict(re.findall(r'^\s*(\w+)\s*=\s*"([^"]*)"', meta, re.M))
+            if values.get("author") != "Cyfar":
+                fail(path, f"rule {name}: meta author must be \"Cyfar\"")
+            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", values.get("date", "")):
+                fail(path, f"rule {name}: meta date must be YYYY-MM-DD")
+            check_actor(path, f"rule {name}", values.get("reference", "") + " " + meta)
+
+
+def check_sigma():
+    for path in sorted(glob.glob(os.path.join(ROOT, "sigma", "*.yml"))):
+        with open(path, encoding="utf-8") as handle:
+            rule = yaml.safe_load(handle)
+        title = rule.get("title", "")
+        if not re.match(rf"CYFAR (?:{CAT}) \S", title):
+            fail(path, f"title must start 'CYFAR <{CAT}> ': {title}")
+        if rule.get("author") != "Cyfar":
+            fail(path, "author must be Cyfar")
+        if not UUID.match(str(rule.get("id", ""))):
+            fail(path, "id must be a UUID")
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(rule.get("date", ""))):
+            fail(path, "date must be YYYY-MM-DD")
+        check_actor(path, "references", " ".join(str(r) for r in rule.get("references") or []))
+
+
+def check_host():
+    for path in sorted(glob.glob(os.path.join(ROOT, "host", "*.sh"))):
+        with open(path, encoding="utf-8") as handle:
+            head = [handle.readline().rstrip("\r\n") for _ in range(3)]
+        if head[0].startswith("#!"):
+            head = head[1:]
+        if not re.match(r"# CYFAR HUNTING \S", head[0]):
+            fail(path, f"first comment line must be '# CYFAR HUNTING <subject>': {head[0]}")
+        check_actor(path, "line after the name", head[1])
+
+
+check_suricata()
+check_yara()
+check_sigma()
+check_host()
+for error in errors:
+    print(f"FAIL {error}")
+print(f"\nRESULT: {len(errors)} naming violations")
+sys.exit(1 if errors else 0)

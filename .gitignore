@@ -2,6 +2,8 @@ __pycache__/
 *.pyc
 tests/output/
 *.pcap
+# Local Sigma replay exports (real attacker commands); never commit or bake into an image
+tests/sigma/replay/
 
 # Internal agent context — never publish
 AGENTS.md

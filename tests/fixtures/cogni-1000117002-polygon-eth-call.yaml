@@ -1,0 +1,92 @@
+name: "Polygon EtherHiding cogni-cleaner contract eth_call query"
+rule: >-
+  alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"CYFAR C2 Polygon EtherHiding cogni-cleaner or ErrTraffic contract eth_call query"; flow:established,to_server; http.method; content:"POST"; http.request_body; content:"eth_call"; nocase; fast_pattern; pcre:"/\x22method\x22\s*:\s*\x22eth_call\x22/i"; pcre:"/\{[^{}]*(?:\x22to\x22\s*:\s*\x220x(?:f70730a4e5b89b6c6e02edaed582badf6465e9d9\x22[^{}]*\x22(?:data|input)\x22\s*:\s*\x220x(?:4e58e2f7|badd62db|0d8e6e2c)|289fd372fc932a5c68846b97e249a4e4299f4f48\x22[^{}]*\x22(?:data|input)\x22\s*:\s*\x220x(?:5a8f3371|24d6b85c|e721c7fb)|b6bc9e1d0b2fb96ab7c47e04cb0be477410bc1f2\x22[^{}]*\x22(?:data|input)\x22\s*:\s*\x220xb68d1809|4917f0f44be927e6e8b5e4c904a9dd98bfae8b76\x22[^{}]*\x22(?:data|input)\x22\s*:\s*\x220x8eaa6ac0|b5a3db644aad5124b17bf96c3782d5d7623b89fd\x22[^{}]*\x22(?:data|input)\x22\s*:\s*\x220x8eaa6ac0)|\x22(?:data|input)\x22\s*:\s*\x220x(?:(?:4e58e2f7|badd62db|0d8e6e2c)[0-9a-f]*\x22[^{}]*\x22to\x22\s*:\s*\x220xf70730a4e5b89b6c6e02edaed582badf6465e9d9|(?:5a8f3371|24d6b85c|e721c7fb)[0-9a-f]*\x22[^{}]*\x22to\x22\s*:\s*\x220x289fd372fc932a5c68846b97e249a4e4299f4f48|b68d1809[0-9a-f]*\x22[^{}]*\x22to\x22\s*:\s*\x220xb6bc9e1d0b2fb96ab7c47e04cb0be477410bc1f2|8eaa6ac0[0-9a-f]*\x22[^{}]*\x22to\x22\s*:\s*\x220x(?:4917f0f44be927e6e8b5e4c904a9dd98bfae8b76|b5a3db644aad5124b17bf96c3782d5d7623b89fd)))/i"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/cogni-cleaner-wordpress-clickfix-etherhiding.md; classtype:trojan-activity; priority:1; sid:1000117002; rev:2; metadata:created_at 2026_11_24, updated_at 2026_11_27, deployment Egress;)
+tests:
+  - name: "positive-wave1-contract-0xf70730a4"
+    expected_sids: [1000117002]
+    request:
+      method: POST
+      uri: /
+      host: polygon.drpc.org
+      client_ip: 10.0.0.1
+      server_ip: 198.51.100.20
+      headers:
+        Content-Type: application/json
+      body: '{"jsonrpc":"2.0","id":1,"method":"eth_call","params":[{"to":"0xf70730A4E5b89B6C6E02EdaeD582badf6465e9D9","data":"0x4e58e2f7"},"latest"]}'
+  - name: "positive-wave2-contract-0x289fd372"
+    expected_sids: [1000117002]
+    request:
+      method: POST
+      uri: /polygon
+      host: rpc.ankr.com
+      client_ip: 10.0.0.1
+      server_ip: 198.51.100.20
+      headers:
+        Content-Type: application/json
+      body: '{"jsonrpc":"2.0","id":1,"method":"eth_call","params":[{"to":"0x289FD372FC932A5C68846b97E249A4e4299f4f48","data":"0x24d6b85c"},"latest"]}'
+  - name: "positive-tracking-contract-reversed-keys"
+    expected_sids: [1000117002]
+    request:
+      method: POST
+      uri: /matic
+      host: 1rpc.io
+      client_ip: 10.0.0.1
+      server_ip: 198.51.100.20
+      headers:
+        Content-Type: application/json
+      body: '{"jsonrpc":"2.0","id":2,"method":"eth_call","params":[{"input":"0xb68d1809","to":"0xB6bC9e1D0b2fB96Ab7C47E04Cb0BE477410bC1f2"},"latest"]}'
+  - name: "positive-stage4-contract-0x4917f0f4"
+    expected_sids: [1000117002]
+    request:
+      method: POST
+      uri: /
+      host: polygon-bor-rpc.publicnode.com
+      client_ip: 10.0.0.1
+      server_ip: 198.51.100.20
+      headers:
+        Content-Type: application/json
+      body: '{"jsonrpc":"2.0","id":1,"method":"eth_call","params":[{"to":"0x4917f0F44bE927E6E8B5e4c904a9Dd98BFaE8b76","data":"0x8eaa6ac06239663439346433363537323032663137343835616665373239326532616100"},"latest"]}'
+  - name: "positive-vantagesync-contract-0xb5a3db644aad"
+    expected_sids: [1000117002]
+    request:
+      method: POST
+      uri: /
+      host: polygon-bor-rpc.publicnode.com
+      client_ip: 10.0.0.1
+      server_ip: 198.51.100.20
+      headers:
+        Content-Type: application/json
+      body: '{"jsonrpc":"2.0","id":1,"method":"eth_call","params":[{"to":"0xb5a3db644aad5124b17BF96c3782D5d7623b89fD","data":"0x8eaa6ac0636f6c6c6563746f720000000000000000000000000000000000000000000000"},"latest"]}'
+  - name: "negative-mismatched-selector-cross-contract"
+    expected_sids: []
+    request:
+      method: POST
+      uri: /
+      host: polygon.drpc.org
+      client_ip: 10.0.0.1
+      server_ip: 198.51.100.20
+      headers:
+        Content-Type: application/json
+      body: '{"jsonrpc":"2.0","id":1,"method":"eth_call","params":[{"to":"0xB6bC9e1D0b2fB96Ab7C47E04Cb0BE477410bC1f2","data":"0x8eaa6ac0"},"latest"]}'
+  - name: "negative-split-jsonrpc-batch"
+    expected_sids: []
+    request:
+      method: POST
+      uri: /
+      host: polygon.drpc.org
+      client_ip: 10.0.0.1
+      server_ip: 198.51.100.20
+      headers:
+        Content-Type: application/json
+      body: '[{"jsonrpc":"2.0","id":1,"method":"eth_call","params":[{"to":"0xB6bC9e1D0b2fB96Ab7C47E04Cb0BE477410bC1f2","data":"0x70a08231"},"latest"]},{"jsonrpc":"2.0","id":2,"method":"eth_call","params":[{"to":"0x0000000000000000000000000000000000000001","data":"0xb68d1809"},"latest"]}]'
+  - name: "negative-benign-erc20-eth-call"
+    expected_sids: []
+    request:
+      method: POST
+      uri: /
+      host: polygon.drpc.org
+      client_ip: 10.0.0.1
+      server_ip: 198.51.100.20
+      headers:
+        Content-Type: application/json
+      body: '{"jsonrpc":"2.0","id":1,"method":"eth_call","params":[{"to":"0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174","data":"0x70a08231"},"latest"]}'

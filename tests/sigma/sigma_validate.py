@@ -1,0 +1,236 @@
+"""Sigma rule validator, benign check, replay and conversion check.
+
+Rules are converted to SQL with the pySigma SQLite backend and evaluated
+against events loaded into an in-memory SQLite table named ``logs``:
+
+- ``LIKE`` is case-insensitive for ASCII, which matches Sigma's default
+  string matching (``contains``, ``startswith``, ``endswith``).
+- Columns use ``COLLATE NOCASE`` so plain equality is case-insensitive too.
+- ``REGEXP`` is registered with Python ``re.search``: unanchored and
+  case-sensitive, which matches Sigma's default ``|re`` semantics. A missing
+  field never matches.
+
+Modes:
+  validate   run tests/sigma/fixtures/*.yml (default); fails on any mismatch
+  benign     run every rule over benign-corpus/*.jsonl; fails on any hit
+  replay     run every rule over /replay/*.jsonl; prints counts, never fails
+  convert    convert every rule to each target in TARGETS; fails on errors
+"""
+
+import glob
+import json
+import os
+import re
+import sqlite3
+import subprocess
+import sys
+
+import yaml
+from sigma.backends.sqlite import sqliteBackend
+from sigma.collection import SigmaCollection
+
+RULES_DIR = os.environ.get("SIGMA_RULES_DIR", "/rules")
+FIXTURES_DIR = os.environ.get("SIGMA_FIXTURES_DIR", "/sigma/fixtures")
+BENIGN_DIR = os.environ.get("SIGMA_BENIGN_DIR", "/sigma/benign-corpus")
+REPLAY_DIR = os.environ.get("SIGMA_REPLAY_DIR", "/replay")
+PIPELINES_DIR = os.environ.get("SIGMA_PIPELINES_DIR", "/sigma/pipelines")
+OUTPUT_DIR = os.environ.get("SIGMA_OUTPUT_DIR", "/sigma/output")
+
+# (name, sigma-cli target, pipelines). A pipeline ending in .yml is a file in PIPELINES_DIR.
+TARGETS = [
+    ("splunk-cim", "splunk", ["splunk_cim"]),
+    ("elastic-lucene", "lucene", ["ecs_linux.yml"]),
+    ("elastic-eql", "eql", ["ecs_linux.yml"]),
+    ("elastic-esql", "esql", ["ecs_linux.yml"]),
+    ("microsoft-xdr-kql", "kusto", ["microsoft_xdr"]),
+    ("sentinel-asim-kql", "kusto", ["sentinel_asim"]),
+]
+
+_REGEX_CACHE = {}
+
+
+def _regexp(pattern, value):
+    if value is None:
+        return False
+    rx = _REGEX_CACHE.get(pattern)
+    if rx is None:
+        rx = _REGEX_CACHE[pattern] = re.compile(pattern)
+    return rx.search(str(value)) is not None
+
+
+def rule_files():
+    return sorted(glob.glob(os.path.join(RULES_DIR, "*.yml")))
+
+
+def rule_sql(path):
+    collection = SigmaCollection.load_ruleset([path])
+    queries = sqliteBackend().convert(collection)
+    if len(queries) != 1:
+        raise ValueError(f"{path}: expected one query, got {len(queries)}")
+    return queries[0]
+
+
+def load_events(events):
+    """Load event dicts into a fresh in-memory table; returns the connection."""
+    columns = sorted({key for event in events for key in event})
+    if not columns:
+        columns = ["CommandLine"]
+    conn = sqlite3.connect(":memory:")
+    conn.create_function("REGEXP", 2, _regexp, deterministic=True)
+    cols_sql = ", ".join(f'"{c}" TEXT COLLATE NOCASE' for c in columns)
+    conn.execute(f"CREATE TABLE logs (row_id INTEGER, {cols_sql})")
+    placeholders = ", ".join("?" for _ in range(len(columns) + 1))
+    conn.executemany(
+        f"INSERT INTO logs VALUES ({placeholders})",
+        [[i] + [None if e.get(c) is None else str(e.get(c)) for c in columns] for i, e in enumerate(events)],
+    )
+    return conn
+
+
+def matching_rows(conn, sql):
+    """Row ids matched by a converted rule; a column the events lack matches nothing."""
+    existing = {r[1] for r in conn.execute("PRAGMA table_info(logs)")}
+    for field in set(re.findall(r'(?:`([^`]+)`|\b([A-Za-z_][A-Za-z0-9_.]*))\s+(?:LIKE|REGEXP|=|IN)\b', sql)):
+        field = field[0] or field[1]
+        if field not in existing and field.upper() not in {"AND", "OR", "NOT"}:
+            conn.execute(f'ALTER TABLE logs ADD COLUMN "{field}" TEXT COLLATE NOCASE')
+            existing.add(field)
+    query = sql.replace("SELECT * FROM logs", "SELECT row_id FROM logs", 1)
+    return {row[0] for row in conn.execute(query)}
+
+
+def read_jsonl(paths):
+    events = []
+    for path in paths:
+        with open(path, encoding="utf-8") as handle:
+            for line in handle:
+                line = line.strip()
+                if line:
+                    events.append(json.loads(line))
+    return events
+
+
+def mode_validate():
+    fixtures = sorted(glob.glob(os.path.join(FIXTURES_DIR, "*.yml")))
+    if not fixtures:
+        print(f"no fixtures in {FIXTURES_DIR}")
+        return 1
+    rules = {os.path.basename(p): p for p in rule_files()}
+    covered, passed, failed = set(), 0, 0
+    for fixture_path in fixtures:
+        with open(fixture_path, encoding="utf-8") as handle:
+            fixture = yaml.safe_load(handle)
+        rule_name = fixture["rule"]
+        if rule_name not in rules:
+            print(f"FAIL {os.path.basename(fixture_path)}: rule {rule_name} not found in {RULES_DIR}")
+            failed += 1
+            continue
+        covered.add(rule_name)
+        sql = rule_sql(rules[rule_name])
+        cases = fixture["cases"]
+        conn = load_events([case["event"] for case in cases])
+        hits = matching_rows(conn, sql)
+        print(f"== {rule_name} ({os.path.basename(fixture_path)})")
+        for i, case in enumerate(cases):
+            fired = i in hits
+            ok = fired == bool(case["expect"])
+            label = "PASS" if ok else "FAIL"
+            note = f" [{case['note']}]" if case.get("note") else ""
+            print(f"  {label} {'fires' if fired else 'silent'}: {case['name']}{note}")
+            passed += ok
+            failed += not ok
+    uncovered = sorted(set(rules) - covered)
+    for name in uncovered:
+        print(f"FAIL no fixture for rule {name}")
+    failed += len(uncovered)
+    print(f"\nRESULT: {passed} passed, {failed} failed")
+    return 1 if failed else 0
+
+
+def mode_benign():
+    paths = sorted(glob.glob(os.path.join(BENIGN_DIR, "*.jsonl")))
+    events = read_jsonl(paths)
+    print(f"benign corpus: {len(events)} events from {len(paths)} files")
+    failures = 0
+    for path in rule_files():
+        conn = load_events(events)
+        hits = sorted(matching_rows(conn, rule_sql(path)))
+        print(f"  {os.path.basename(path)}: {len(hits)} hits")
+        for i in hits:
+            print(f"    FP: {json.dumps(events[i])[:300]}")
+        failures += len(hits)
+    print(f"\nRESULT: {failures} false positives")
+    return 1 if failures else 0
+
+
+def mode_replay():
+    paths = sorted(glob.glob(os.path.join(REPLAY_DIR, "*.jsonl")))
+    events = read_jsonl(paths)
+    print(f"replay corpus: {len(events)} events from {len(paths)} files")
+    summary = {"events": len(events), "rules": {}}
+    os.makedirs(OUTPUT_DIR, exist_ok=True)
+    hits_file = open(os.path.join(OUTPUT_DIR, "replay-hits.jsonl"), "w", encoding="utf-8")
+    for path in rule_files():
+        conn = load_events(events)
+        hits = sorted(matching_rows(conn, rule_sql(path)))
+        sources = sorted({events[i].get("source") for i in hits if events[i].get("source")})
+        apps = {}
+        for i in hits:
+            app = events[i].get("app", "unknown")
+            apps[app] = apps.get(app, 0) + 1
+        name = os.path.basename(path)
+        summary["rules"][name] = {"hits": len(hits), "sources": len(sources), "apps": apps}
+        print(f"  {name}: {len(hits)} hits from {len(sources)} sources {apps}")
+        for i in hits:
+            hits_file.write(json.dumps({"rule": name, **events[i]}) + "\n")
+    hits_file.close()
+    # The summary and hits stay in the git-ignored output folder; they hold replayed attacker data.
+    with open(os.path.join(OUTPUT_DIR, "replay-summary.json"), "w", encoding="utf-8") as handle:
+        json.dump(summary, handle, indent=2)
+    return 0
+
+
+# A target that has no table or data model for a rule's log source is reported, not failed:
+# the rule cannot run there at all (for example Defender XDR has no proxy logs).
+UNSUPPORTED_LOGSOURCE = re.compile(
+    r"Rule type not yet supported by the Splunk data model CIM pipeline"
+    r"|Unable to determine table name"
+    r"|category_to_table_mappings"
+)
+
+
+def mode_convert():
+    failures = skipped = 0
+    for path in rule_files():
+        name = os.path.splitext(os.path.basename(path))[0]
+        out_dir = os.path.join(OUTPUT_DIR, "converted", name)
+        os.makedirs(out_dir, exist_ok=True)
+        for label, target, pipelines in TARGETS:
+            cmd = ["sigma", "convert", "-t", target]
+            for pipeline in pipelines:
+                cmd += ["-p", os.path.join(PIPELINES_DIR, pipeline) if pipeline.endswith(".yml") else pipeline]
+            cmd.append(path)
+            result = subprocess.run(cmd, capture_output=True, text=True)
+            ok = result.returncode == 0 and result.stdout.strip()
+            output = result.stdout if ok else result.stdout + result.stderr
+            unsupported = not ok and UNSUPPORTED_LOGSOURCE.search(output)
+            with open(os.path.join(out_dir, f"{label}.txt"), "w", encoding="utf-8") as handle:
+                handle.write(output)
+            status = "PASS" if ok else ("SKIP" if unsupported else "FAIL")
+            print(f"  {status} {name} -> {label}{' (target has no mapping for this log source)' if unsupported else ''}")
+            if status == "FAIL":
+                print("    " + (result.stderr.strip().splitlines() or ["no output"])[-1])
+                failures += 1
+            skipped += status == "SKIP"
+    print(f"\nRESULT: {failures} conversion failures, {skipped} unsupported log sources")
+    return 1 if failures else 0
+
+
+MODES = {"validate": mode_validate, "benign": mode_benign, "replay": mode_replay, "convert": mode_convert}
+
+if __name__ == "__main__":
+    mode = sys.argv[1] if len(sys.argv) > 1 else "validate"
+    if mode not in MODES:
+        print(f"usage: sigma_validate.py [{'|'.join(MODES)}]")
+        sys.exit(2)
+    sys.exit(MODES[mode]())

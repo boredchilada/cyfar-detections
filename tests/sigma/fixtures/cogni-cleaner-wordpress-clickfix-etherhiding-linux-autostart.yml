@@ -1,0 +1,32 @@
+rule: cogni-cleaner-wordpress-clickfix-etherhiding-linux-autostart.yml
+cases:
+  - name: Stage 5 RAT writes XDG autostart unixkernalloader.desktop
+    expect: true
+    event:
+      Image: /home/user/.cache/rt/n/bin/node
+      TargetFilename: /home/user/.config/autostart/unixkernalloader.desktop
+  - name: Stage 5 RAT creates unixkernalloader local share agent path
+    expect: true
+    event:
+      Image: /home/user/.cache/rt/n/bin/node
+      TargetFilename: /home/user/.local/share/unixkernalloader/agent
+  - name: Stage 4 d.js writes inner loader to .vs_cache/main.js
+    expect: true
+    event:
+      Image: /home/user/.cache/rt/n/bin/node
+      TargetFilename: /home/user/.vs_cache/main.js
+  - name: Stage 5 RAT writes port 3011 upload resume ledger fz-resume-host.json
+    expect: true
+    event:
+      Image: /home/user/.cache/rt/n/bin/node
+      TargetFilename: /home/user/.vs_cache/fz-resume-workstation01.json
+  - name: benign Linux desktop application XDG autostart entry
+    expect: false
+    event:
+      Image: /usr/bin/gnome-Tweaks
+      TargetFilename: /home/user/.config/autostart/nm-applet.desktop
+  - name: benign VS Code extension file under .vscode
+    expect: false
+    event:
+      Image: /usr/share/code/code
+      TargetFilename: /home/user/.vscode/extensions/ms-python.python/out/client/main.js

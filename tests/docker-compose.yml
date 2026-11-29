@@ -10,3 +10,42 @@ services:
     volumes:
       - ./benign-corpus:/validator/benign-corpus:ro
       - ../suricata:/validator/suricata:ro
+  sigma-validator:
+    build: ./sigma
+    image: cyfar-detections-sigma
+    command: ["validate"]
+    volumes:
+      - ../sigma:/rules:ro
+      - ./sigma/fixtures:/sigma/fixtures:ro
+  sigma-benign:
+    build: ./sigma
+    image: cyfar-detections-sigma
+    command: ["benign"]
+    volumes:
+      - ../sigma:/rules:ro
+      - ./sigma/benign-corpus:/sigma/benign-corpus:ro
+  sigma-convert:
+    build: ./sigma
+    image: cyfar-detections-sigma
+    command: ["convert"]
+    volumes:
+      - ../sigma:/rules:ro
+      - ./sigma/pipelines:/sigma/pipelines:ro
+      - ./output/sigma:/sigma/output
+  # Local replay data only: tests/sigma/replay/ is git-ignored and never baked into the image.
+  sigma-replay:
+    build: ./sigma
+    image: cyfar-detections-sigma
+    command: ["replay"]
+    volumes:
+      - ../sigma:/rules:ro
+      - ./sigma/replay:/replay:ro
+      - ./output/sigma:/sigma/output
+  naming-check:
+    build: ./sigma
+    image: cyfar-detections-sigma
+    entrypoint: ["python3", "/repo/tests/check_naming.py"]
+    environment:
+      RULES_ROOT: /repo
+    volumes:
+      - ..:/repo:ro

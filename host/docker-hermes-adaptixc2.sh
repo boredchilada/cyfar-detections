@@ -1,6 +1,6 @@
-# docker-hermes-adaptixc2.sh
+# CYFAR HUNTING Hermes and AdaptixC2 Docker compromise host triage
+# https://github.com/boredchilada/cyfar-detections/blob/main/actors/a-miner-was-only-the-first-clue-from-docker-to-hermes-and-adaptixc2.md
 # A Miner Was Only the First Clue: From Docker to Hermes and AdaptixC2
-# https://github.com/boredchilada/cyfar-detections
 
 # --- hermes-internal and kworker masquerade hunt ---
 #!/bin/sh

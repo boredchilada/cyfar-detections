@@ -1,8 +1,9 @@
-rule TDGate_High_Confidence {
+rule CYFAR_MALWARE_TDGate_High_Confidence {
     meta:
         description = "TDGate Rust C2, reverse proxy, and relay (configured build)"
         author = "Cyfar"
         date = "2026-11-02"
+        reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/self-deleting-after-c2-check-in-tdgate-delivery-commands-targeting-ivanti.md"
         sha256 = "f65b95003379ee8e8a6eaeef1405af5d5d7282ab93567b4622d917a5d9f1335d"
         severity = "critical"
         tlp = "clear"
@@ -19,11 +20,12 @@ rule TDGate_High_Confidence {
         3 of them
 }
 
-rule TDGate_Family_Behavior {
+rule CYFAR_MALWARE_TDGate_Family_Behavior {
     meta:
         description = "TDGate family protocol, runtime, file, and operator strings"
         author = "Cyfar"
         date = "2026-11-02"
+        reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/self-deleting-after-c2-check-in-tdgate-delivery-commands-targeting-ivanti.md"
         sha256 = "f65b95003379ee8e8a6eaeef1405af5d5d7282ab93567b4622d917a5d9f1335d"
         severity = "high"
         tlp = "clear"
@@ -58,11 +60,12 @@ rule TDGate_Family_Behavior {
         10 of them
 }
 
-rule TDGate_Build_Environment {
+rule CYFAR_HUNTING_TDGate_Build_Environment {
     meta:
         description = "TDGate inspected-build compiler path and crate fingerprint"
         author = "Cyfar"
         date = "2026-11-02"
+        reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/self-deleting-after-c2-check-in-tdgate-delivery-commands-targeting-ivanti.md"
         sha256 = "f65b95003379ee8e8a6eaeef1405af5d5d7282ab93567b4622d917a5d9f1335d"
         severity = "informational"
         tlp = "clear"

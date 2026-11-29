@@ -1,0 +1,44 @@
+name: "Contagious Interview private QuikNode Polygon RPC TLS SNI"
+rule: >-
+  alert tls $HOME_NET any -> $EXTERNAL_NET any (msg:"CYFAR C2 Contagious Interview private QuikNode Polygon RPC TLS SNI"; flow:established,to_server; tls.sni; content:"summer-bitter-slug.matic.quiknode.pro"; nocase; bsize:37; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/cogni-cleaner-wordpress-clickfix-etherhiding.md; classtype:trojan-activity; priority:1; sid:1000117006; rev:1; metadata:created_at 2026_11_27, updated_at 2026_11_27, deployment Egress;)
+tests:
+  - name: "positive-quiknode-private-sni-lowercase"
+    expected_sids: [1000117006]
+    request:
+      client_ip: 10.0.0.15
+      server_ip: 198.51.100.44
+      port: 443
+      raw_hex: "16030100680100006403030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f200000041301c02f010000370000002a002800002573756d6d65722d6269747465722d736c75672e6d617469632e7175696b6e6f64652e70726f002b00050403040303"
+      server_response: ""
+  - name: "positive-quiknode-private-sni-mixedcase"
+    expected_sids: [1000117006]
+    request:
+      client_ip: 10.0.0.15
+      server_ip: 198.51.100.44
+      port: 443
+      raw_hex: "16030100680100006403030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f200000041301c02f010000370000002a002800002553756d6d65722d4269747465722d536c75672e4d617469632e5175696b4e6f64652e50726f002b00050403040303"
+      server_response: ""
+  - name: "negative-public-quiknode-matic-sni"
+    expected_sids: []
+    request:
+      client_ip: 10.0.0.15
+      server_ip: 198.51.100.45
+      port: 443
+      raw_hex: "16030100610100005d03030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f200000041301c02f0100003000000023002100001e7270632d6d61696e6e65742e6d617469632e7175696b6e6f64652e70726f002b00050403040303"
+      server_response: ""
+  - name: "negative-lookalike-prefix-sni-bsize-guard"
+    expected_sids: []
+    request:
+      client_ip: 10.0.0.15
+      server_ip: 198.51.100.46
+      port: 443
+      raw_hex: "160301006c0100006803030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f200000041301c02f0100003b0000002e002c0000297375622e73756d6d65722d6269747465722d736c75672e6d617469632e7175696b6e6f64652e70726f002b00050403040303"
+      server_response: ""
+  - name: "negative-public-polygon-drpc-sni"
+    expected_sids: []
+    request:
+      client_ip: 10.0.0.15
+      server_ip: 198.51.100.47
+      port: 443
+      raw_hex: "16030100530100004f03030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f200000041301c02f01000022000000150013000010706f6c79676f6e2e647270632e6f7267002b00050403040303"
+      server_response: ""

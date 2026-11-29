@@ -4,12 +4,13 @@
 
 import "hash"
 
-rule DockerPwn_v2_Universal_Persistence_Script
+rule CYFAR_MALWARE_DockerPwn_v2_Universal_Persistence_Script
 {
     meta:
         description = "Universal Docker Pwn Script v2 - SSH-key implant + 2375/2376 closure (both builds)"
-        author      = "Cyfar / boredchilada"
+        author      = "Cyfar"
         date        = "2026-05-28"
+        reference   = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md"
         ref         = "Engagement 45.92.1[.]231 against Docker Engine API"
         sha256_v1   = "ae93e852a0a7aba60258582806c4f36885609016954a31ff6ce4fefcbbb14e17"
         sha256_v2   = "a6e8eca1a19d804836968dea1e4e30f9abbc455be7751d10e2b066fc146c7e39"
@@ -30,16 +31,16 @@ rule DockerPwn_v2_Universal_Persistence_Script
         or 2 of ($marker*)
 }
 
-rule VoidLink_FleetAgent
+rule CYFAR_MALWARE_VoidLink_FleetAgent
 {
     meta:
-        author = "cyfar / boredchilada"
+        author = "Cyfar"
         date = "2026-06-10"
         description = "VoidLink (aka Fleet) DDoS-for-hire botnet agent - Go binary, all builds"
-        reference = "https://code.cyfar.ca/cyfar/detonation-lab (private)"
+        reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md"
         hash_abe412b = "e2f064892cfe10b5856bbf4285de9248d2f8d7e1b6ea21d6db943ade8b20d0ad"
         hash_ad9ce0f = "31f48c774b15"
-        tlp = "amber"
+        tlp = "clear"
         family = "VoidLink"
         actor = "Polly"
 
@@ -112,12 +113,13 @@ rule VoidLink_FleetAgent
         )
 }
 
-rule VoidLink_FleetAgent_Bootstrap
+rule CYFAR_MALWARE_VoidLink_FleetAgent_Bootstrap
 {
     meta:
-        author = "cyfar / boredchilada"
+        author = "Cyfar"
         date = "2026-06-10"
         description = "VoidLink bootstrap/dropper script (installs fleet-agent + libhide rootkit)"
+        reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md"
         family = "VoidLink"
 
     strings:
@@ -136,12 +138,13 @@ rule VoidLink_FleetAgent_Bootstrap
         and 4 of them
 }
 
-rule VoidLink_LibHide_Rootkit
+rule CYFAR_MALWARE_VoidLink_LibHide_Rootkit
 {
     meta:
-        author = "cyfar / boredchilada"
+        author = "Cyfar"
         date = "2026-06-10"
         description = "VoidLink libhide.so LD_PRELOAD rootkit (hides agent PIDs)"
+        reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md"
         family = "VoidLink"
 
     strings:

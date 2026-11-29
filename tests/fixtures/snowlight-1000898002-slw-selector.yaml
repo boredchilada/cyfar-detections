@@ -1,15 +1,7 @@
 name: "MALWARE SNOWLIGHT /slw Architecture Selector Stage Request"
 
 rule: >-
-  alert http $HOME_NET any -> $EXTERNAL_NET any
-  (msg:"MALWARE SNOWLIGHT /slw Architecture Selector Stage Request";
-  flow:to_server,established;
-  http.method; content:"GET";
-  http.uri; content:"&t=ws&a="; fast_pattern;
-  http.uri; content:"&stage=true";
-  classtype:trojan-activity;
-  sid:1000898002; rev:1;
-  metadata:created_at 2026_10_21, deployment Egress;)
+  alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"CYFAR MALWARE SNOWLIGHT /slw architecture selector stage request"; flow:to_server,established; http.method; content:"GET"; http.uri; content:"&t=ws&a="; fast_pattern; http.uri; content:"&stage=true"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/highway-to-vshell-cpanel-cron-jobs-a-docker-upload-and-snowlight.md; classtype:trojan-activity; sid:1000898002; rev:2; metadata:created_at 2026_10_21, updated_at 2026_11_23, deployment Egress;)
 
 tests:
   - name: "positive-slw-l64-stage-request"

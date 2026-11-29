@@ -1,0 +1,47 @@
+rule: tdgate-ivanti-sentry-rust-agent-miner.yml
+cases:
+  - name: python masquerade launcher with the miner name and config
+    expect: true
+    event:
+      Image: /usr/bin/python3
+      CommandLine: python3 -c import ctypes;ctypes.CDLL(None).prctl(15,b"[kworker/u8:2]",0,0,0);import os;os.execv("/tmp/systemd-resolved-helper",["x","-c","/tmp/.nm.conf"])
+  - name: miner binary name
+    expect: true
+    event:
+      Image: /usr/local/bin/systemd-resolved-helper
+      CommandLine: systemd-resolved-helper -c /tmp/.nm.conf
+  - name: kernel-thread name as argv[0]
+    expect: true
+    event:
+      Image: /tmp/systemd-resolved-helper
+      CommandLine: '[kworker/u8:2]'
+  - name: cron persistence copy
+    expect: true
+    event:
+      Image: /bin/cp
+      CommandLine: cp /tmp/.nm.cron /etc/cron.d/0hourly-sysstat
+  - name: exact security-tool survey string
+    expect: true
+    event:
+      Image: /bin/sh
+      CommandLine: sh -c ps aux | grep -E falcon|crowdstrike|sentinel|mdatp|osquery|wazuh|auditd|sophos|clamd|tripwire
+  - name: real systemd-resolved
+    expect: false
+    event:
+      Image: /usr/lib/systemd/systemd-resolved
+      CommandLine: /usr/lib/systemd/systemd-resolved
+  - name: listing kernel threads
+    expect: false
+    event:
+      Image: /usr/bin/ps
+      CommandLine: ps -ef
+  - name: reading a stock cron file
+    expect: false
+    event:
+      Image: /usr/bin/cat
+      CommandLine: cat /etc/cron.d/0hourly
+  - name: partial security-tool grep
+    expect: false
+    event:
+      Image: /usr/bin/grep
+      CommandLine: grep -E falcon|crowdstrike /var/log/syslog

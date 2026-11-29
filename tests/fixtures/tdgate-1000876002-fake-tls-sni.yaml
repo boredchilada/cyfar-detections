@@ -1,11 +1,7 @@
 name: "TDGate 1000876002 - direct-mode fake TLS SNI"
 
 rule: >-
-  alert tls $HOME_NET any -> any any (msg:"MALWARE-CNC TDGate direct-mode fake TLS SNI";
-  flow:to_server,established;
-  tls.sni; content:"td-"; startswith; nocase; content:".local"; distance:0; nocase; endswith; fast_pattern;
-  pcre:"/^td-(gate|tun)\.local$/i";
-  classtype:trojan-activity; priority:1; sid:1000876002; rev:3;)
+  alert tls $HOME_NET any -> any any (msg:"CYFAR C2 TDGate direct-mode fake TLS SNI"; flow:to_server,established; tls.sni; content:"td-"; startswith; nocase; content:".local"; distance:0; nocase; endswith; fast_pattern; pcre:"/^td-(gate|tun)\.local$/i"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/self-deleting-after-c2-check-in-tdgate-delivery-commands-targeting-ivanti.md; classtype:trojan-activity; priority:1; sid:1000876002; rev:4; metadata:created_at 2026_11_04, updated_at 2026_11_23;)
 
 tests:
   - name: "positive-td-gate-local-port-443"

@@ -1,10 +1,12 @@
-title: TDGate Miner Launch, Installer and Masquerade Commands
+title: CYFAR MALWARE TDGate miner launch, installer and masquerade commands
 id: 5286bce1-ea20-4cf9-908b-e42d46ebc2d7
 status: experimental
 description: Detects the miner launch and installer commands recorded in the October 14th VirusTotal Zenbox run of a TDGate loader.
 author: Cyfar
 date: 2026-11-02
 modified: 2026-11-11
+references:
+  - https://github.com/boredchilada/cyfar-detections/blob/main/actors/self-deleting-after-c2-check-in-tdgate-delivery-commands-targeting-ivanti.md
 logsource:
   product: linux
   category: process_creation
