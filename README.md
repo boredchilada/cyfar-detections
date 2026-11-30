@@ -181,13 +181,13 @@ Actor page: [actors/cogni-cleaner-wordpress-clickfix-etherhiding.md](./actors/co
 | File | Type | Rules |
 |------|------|-------|
 | `suricata/cogni-cleaner-wordpress-clickfix-etherhiding.rules` | Suricata | 6 (WordPress self-update/upload-lock AJAX, Polygon contract `eth_call` pairs, `VantageSync` HTTP check-in, Stage 6 `/download-*` module fetches, `/api/mmc/*` wallet patcher routes, and private QuikNode Polygon RPC TLS SNI) |
-| `yara/cogni-cleaner-wordpress-clickfix-etherhiding.yar` | YARA | 3 (unpacked `cogni-cleaner` WordPress plugin/JS files, native x64 `hbsync.exe`/`hbcore.dll`/`hbscan.dll` collector suite, `abe_payload.dll` COM helper) |
+| `yara/cogni-cleaner-wordpress-clickfix-etherhiding.yar` | YARA | 5 (unpacked `cogni-cleaner` WordPress plugin/MU/JS files across contract rotations, native x64 `HarborSync`/`VantageSync` `hbsync.exe`/`hbcore.dll`/`hbscan.dll` collector suite, `abe_payload.dll` COM helper, macOS Swift `mac-clipwatcher`, and forged VS Code `package.json` `"sessions"` Stage 5 C2 responses) |
 | `sigma/cogni-cleaner-wordpress-clickfix-etherhiding-node-rt.yml` | Sigma | 1 (Windows `process_creation` for `\rt\w.cmd`, `\rt\h.vbs`, or `node.exe` running `\rt\d.js --source=`) |
 | `sigma/cogni-cleaner-wordpress-clickfix-etherhiding-vantagesync-run.yml` | Sigma | 1 (Windows `registry_set` Run key persistence for Stage 5 `CacheMaintTask`/`Agreegator` or `VantageSync` `--background`) |
 | `sigma/cogni-cleaner-wordpress-clickfix-etherhiding-linux-autostart.yml` | Sigma | 1 (Linux `file_event` for `unixkernalloader.desktop`, `unixkernalloader/`, `.vs_cache/{main,key-agent}.js`, or `fz-resume-*.json`) |
 | `host/cogni-cleaner-wordpress-clickfix-etherhiding.sh` | Host | 1 read-only POSIX shell WordPress root, MU-plugin, `wp-config.php` lock, SQL/HTTP log, and Linux/macOS `--endpoint-home` triage |
 
-**Totals:** 44 Suricata rules, 26 YARA rules, 5 Sigma rules, 20 host hunt commands. More rules land as new engagement reports publish.
+**Totals:** 44 Suricata rules, 28 YARA rules, 5 Sigma rules, 20 host hunt commands. More rules land as new engagement reports publish.
 
 ## Rule naming
 
