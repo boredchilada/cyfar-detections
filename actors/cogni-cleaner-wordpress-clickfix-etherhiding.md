@@ -1,6 +1,6 @@
-# Before the Clipboard: A Self-Deleting WordPress Plugin Kit Behind Five Polygon Contracts
+# Before the Clipboard: A cogni WordPress Kit Feeding DPRK's Contagious Interview
 
-Report: [Before the Clipboard: A Self-Deleting WordPress Plugin Kit Behind Five Polygon Contracts](https://cyfar.ca/engagements/before-the-clipboard-a-self-deleting-wordpress-plugin-kit-behind-five-polygon)
+Report: [Before the Clipboard: A cogni WordPress Kit Feeding DPRK's Contagious Interview](https://cyfar.ca/engagements/before-the-clipboard-a-cogni-wordpress-kit-feeding-dprks-contagious-interview)
 
 Four external sources authenticated to an internet-facing WordPress administration panel and uploaded seven ZIP archives of the self-deleting `cogni-cleaner` ClickFix plugin kit across four waves. The kit removes rival plugins, stores ClickFix JavaScript behind database options and a small MU-plugin that withholds the script from logged-in administrators, locks future plugin uploads, queries five Polygon EtherHiding contracts across its browser and host stages, and leads downstream to Contagious Interview's `OtterCookie`-lineage Node.js RAT (`v1.5.13`, persisting via `~/.config/autostart/unixkernalloader.desktop`, `HKCU\...\Run\CacheMaintTask`, or `~/Library/LaunchAgents/com.AppleAccountSync.plist` and uploading `~/.aws` and `~/.ssh` files to `:3011/upload` on Linux), cross-platform `:5056` clipboard/keylogger agents, App-Bound Encryption COM helper (`abe_payload.dll`), portable NetSupport files, and the native C++ `VantageSync` collector (`hbsync.exe`).
 

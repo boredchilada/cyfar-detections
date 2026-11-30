@@ -17,7 +17,7 @@ Each rule traces back to a specific engagement on the blog. The report has the c
 - [The Pitboss Pipeline: NetScaler Log Poisoning and a FreeBSD Sliver Implant](./actors/the-pitboss-pipeline-netscaler-log-poisoning-and-a-freebsd-sliver-implant.md)
 - [Scan, Exploit, Spread: Inside SafeNetv2](./actors/scan-exploit-spread-inside-safenetv2.md)
 - [Highway to VShell: cPanel Cron Jobs, a Docker Upload, and SNOWLIGHT](./actors/highway-to-vshell-cpanel-cron-jobs-a-docker-upload-and-snowlight.md)
-- [Before the Clipboard: A Self-Deleting WordPress Plugin Kit Behind Five Polygon Contracts](./actors/cogni-cleaner-wordpress-clickfix-etherhiding.md)
+- [Before the Clipboard: A cogni WordPress Kit Feeding DPRK's Contagious Interview](./actors/cogni-cleaner-wordpress-clickfix-etherhiding.md)
 
 ## What's in here
 
@@ -174,7 +174,7 @@ Actor page: [actors/highway-to-vshell-cpanel-cron-jobs-a-docker-upload-and-snowl
 
 ### WordPress cogni-cleaner ClickFix kit, Polygon EtherHiding, and VantageSync collector
 
-[Before the Clipboard: A Self-Deleting WordPress Plugin Kit Behind Five Polygon Contracts](https://cyfar.ca/engagements/before-the-clipboard-a-self-deleting-wordpress-plugin-kit-behind-five-polygon)
+[Before the Clipboard: A cogni WordPress Kit Feeding DPRK's Contagious Interview](https://cyfar.ca/engagements/before-the-clipboard-a-cogni-wordpress-kit-feeding-dprks-contagious-interview)
 
 Actor page: [actors/cogni-cleaner-wordpress-clickfix-etherhiding.md](./actors/cogni-cleaner-wordpress-clickfix-etherhiding.md)
 
