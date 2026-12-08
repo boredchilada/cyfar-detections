@@ -6,6 +6,7 @@ rule CYFAR_MALWARE_SNOWLIGHT_Shell_Loader {
     meta:
         description = "Detects VShell-generated /slw or /slt (linux.sh) multi-architecture SNOWLIGHT shell loader"
         author = "Cyfar"
+        category = "malware"
         date = "2026-10-21"
         reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/highway-to-vshell-cpanel-cron-jobs-a-docker-upload-and-snowlight.md"
     strings:
@@ -23,6 +24,7 @@ rule CYFAR_MALWARE_SNOWLIGHT_Loader_ELF {
     meta:
         description = "Detects SNOWLIGHT in-memory ELF loaders across x86-64, x86, ARM64, and ARMv7"
         author = "Cyfar"
+        category = "malware"
         date = "2026-10-21"
         reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/highway-to-vshell-cpanel-cron-jobs-a-docker-upload-and-snowlight.md"
     strings:
@@ -38,6 +40,7 @@ rule CYFAR_MALWARE_VShell_4_9_3_Served_ELF {
     meta:
         description = "Detects decoded VShell 4.9.3 ELF builds sharing the 82e64f09... AES-128-CBC configuration blob"
         author = "Cyfar"
+        category = "malware"
         date = "2026-10-21"
         reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/highway-to-vshell-cpanel-cron-jobs-a-docker-upload-and-snowlight.md"
     strings:

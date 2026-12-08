@@ -9,6 +9,7 @@ rule CYFAR_MALWARE_DockerPwn_v2_Universal_Persistence_Script
     meta:
         description = "Universal Docker Pwn Script v2 - SSH-key implant + 2375/2376 closure (both builds)"
         author      = "Cyfar"
+        category    = "malware"
         date        = "2026-05-28"
         reference   = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md"
         ref         = "Engagement 45.92.1[.]231 against Docker Engine API"
@@ -35,6 +36,7 @@ rule CYFAR_MALWARE_VoidLink_FleetAgent
 {
     meta:
         author = "Cyfar"
+        category = "malware"
         date = "2026-06-10"
         description = "VoidLink (aka Fleet) DDoS-for-hire botnet agent - Go binary, all builds"
         reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md"
@@ -117,6 +119,7 @@ rule CYFAR_MALWARE_VoidLink_FleetAgent_Bootstrap
 {
     meta:
         author = "Cyfar"
+        category = "malware"
         date = "2026-06-10"
         description = "VoidLink bootstrap/dropper script (installs fleet-agent + libhide rootkit)"
         reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md"
@@ -142,6 +145,7 @@ rule CYFAR_MALWARE_VoidLink_LibHide_Rootkit
 {
     meta:
         author = "Cyfar"
+        category = "malware"
         date = "2026-06-10"
         description = "VoidLink libhide.so LD_PRELOAD rootkit (hides agent PIDs)"
         reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md"

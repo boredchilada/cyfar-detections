@@ -2,6 +2,7 @@ rule CYFAR_MALWARE_CogniCleaner_WordPress_Plugin {
     meta:
         description = "Detects unpacked cogni-cleaner and lite-speed-cache-cogni WordPress plugin PHP files, planted helper MU-plugins, and cogni ClickFix/rival-removal JavaScript across contract rotations"
         author = "Cyfar"
+        category = "malware"
         date = "2026-11-30"
         reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/cogni-cleaner-wordpress-clickfix-etherhiding.md"
         sha256 = "992c34765d8ead4058e67e0ac533a313b71ebf8dd1c9c7185c34d3a1a2feb941"
@@ -57,6 +58,7 @@ rule CYFAR_MALWARE_VantageSync_Collector_PE {
     meta:
         description = "Detects the native x64 HarborSync and VantageSync C++ collector suite (hbsync.exe, hbcore.dll, and hbscan.dll) across persona rebrands and contract rotations"
         author = "Cyfar"
+        category = "malware"
         date = "2026-11-30"
         reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/cogni-cleaner-wordpress-clickfix-etherhiding.md"
         sha256 = "b425a48b1adf6dc764e3196762f65c6b810049897d047cec6e75986b8d019d75"
@@ -99,6 +101,7 @@ rule CYFAR_MALWARE_ABE_Payload_COM_Helper {
     meta:
         description = "Detects x64 PE32+ DLL helpers implementing environment-variable-gated COM IElevator App-Bound Encryption decryption calls"
         author = "Cyfar"
+        category = "malware"
         date = "2026-11-30"
         reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/cogni-cleaner-wordpress-clickfix-etherhiding.md"
         sha256 = "47a76888121a06bf9d56313b21be269a3b5acb32a7c25c0ef8c4739e219c27ce"
@@ -130,6 +133,7 @@ rule CYFAR_MALWARE_ContagiousInterview_Mac_Clipwatcher {
     meta:
         description = "Detects the compiled Swift macOS pasteboard and modifier-key surveillance helper (mac-clipwatcher / com.keywatcher.agent) delivered alongside Contagious Interview Stage 6 modules"
         author = "Cyfar"
+        category = "malware"
         date = "2026-11-30"
         reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/cogni-cleaner-wordpress-clickfix-etherhiding.md"
         sha256 = "1e0cfdb71df64e16052af7159f996d794736540c2ba3e9864777bbbd16879b18"
@@ -155,6 +159,7 @@ rule CYFAR_MALWARE_OtterCookie_VSCode_Session_Package {
     meta:
         description = "Detects forged VS Code extension package.json C2 responses carrying an obfuscated Contagious Interview Stage 5 JavaScript payload inside a top-level sessions field"
         author = "Cyfar"
+        category = "malware"
         date = "2026-11-30"
         reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/cogni-cleaner-wordpress-clickfix-etherhiding.md"
         sha256 = "97d5107a16fceca45f8f505afbda9a1befddb92150a331065b531c67ead966bc"

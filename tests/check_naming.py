@@ -5,8 +5,8 @@ Every artifact links its engagement's actor page (actors/<slug>.md, which must e
 
 Suricata: msg "CYFAR <CATEGORY> <subject>"; reference:url to the actor page;
           metadata created_at and updated_at as YYYY_MM_DD; msg unique.
-YARA:     rule name CYFAR_<CATEGORY>_<Subject>; meta author "Cyfar", date YYYY-MM-DD,
-          reference https URL of the actor page.
+YARA:     rule name CYFAR_<CATEGORY>_<Subject>; meta author "Cyfar", category from YARA_CATEGORIES,
+          date YYYY-MM-DD, reference https URL of the actor page (yara/misc/: the yara/misc/README.md URL).
 Sigma:    title "CYFAR <CATEGORY> <subject>"; author Cyfar; id UUID; date YYYY-MM-DD;
           references include the actor page.
 Host:     first comment line (after an optional shebang) "# CYFAR HUNTING <subject>", next line the actor page URL.
@@ -25,6 +25,8 @@ ROOT = os.environ.get("RULES_ROOT", os.path.join(os.path.dirname(os.path.abspath
 CATEGORIES = ("EXPLOIT", "MALWARE", "C2", "ATTACK", "POLICY", "HUNTING")
 CAT = "|".join(CATEGORIES)
 ACTOR_URL = re.compile(r"github\.com/boredchilada/cyfar-detections/blob/main/actors/([a-z0-9-]+)\.md")
+MISC_URL = "https://github.com/boredchilada/cyfar-detections/blob/main/yara/misc/README.md"
+YARA_CATEGORIES = ("info", "technique", "exploit", "tool", "malware")
 PRIVATE = re.compile(r"code\.cyfar\.ca|\b10\.\d+\.\d+\.\d+\b|\b192\.168\.\d+\.\d+\b|\b172\.(?:1[6-9]|2\d|3[01])\.\d+\.\d+\b")
 UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
 
@@ -78,7 +80,21 @@ def check_suricata():
 
 
 def check_yara():
-    for path in sorted(glob.glob(os.path.join(ROOT, "yara", "*.yar"))):
+    yara_root = os.path.join(ROOT, "yara")
+    paths = sorted(
+        glob.glob(os.path.join(yara_root, "**", "*.yar"), recursive=True)
+        + glob.glob(os.path.join(yara_root, "**", "*.yara"), recursive=True)
+    )
+    misc_dir = os.path.join(yara_root, "misc")
+    misc_readme = ""
+    if os.path.exists(os.path.join(misc_dir, "README.md")):
+        with open(os.path.join(misc_dir, "README.md"), encoding="utf-8") as handle:
+            misc_readme = handle.read()
+    for path in paths:
+        folder = os.path.dirname(path)
+        if folder not in (yara_root, misc_dir):
+            fail(path, "YARA files belong in yara/ or yara/misc/")
+        in_misc = folder == misc_dir
         with open(path, encoding="utf-8") as handle:
             text = handle.read()
         blocks = re.split(r"^rule\s+", text, flags=re.M)[1:]
@@ -92,7 +108,18 @@ def check_yara():
                 fail(path, f"rule {name}: meta author must be \"Cyfar\"")
             if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", values.get("date", "")):
                 fail(path, f"rule {name}: meta date must be YYYY-MM-DD")
-            check_actor(path, f"rule {name}", values.get("reference", "") + " " + meta)
+            # AssemblyLine weights a YARA hit by this meta; without it a hit may count as info (1 point)
+            if values.get("category") not in YARA_CATEGORIES:
+                fail(path, f"rule {name}: meta category must be one of {', '.join(YARA_CATEGORIES)}")
+            if PRIVATE.search(block):
+                fail(path, f"rule {name}: private host or address")
+            if in_misc:
+                if values.get("reference") != MISC_URL:
+                    fail(path, f"rule {name}: meta reference must be {MISC_URL}")
+                if f"### {name}\n" not in misc_readme:
+                    fail(path, f"rule {name}: yara/misc/README.md needs a '### {name}' section")
+            else:
+                check_actor(path, f"rule {name}", values.get("reference", "") + " " + meta)
 
 
 def check_sigma():

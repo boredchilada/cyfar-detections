@@ -13,6 +13,7 @@ rule CYFAR_MALWARE_n4d_Persistence_Watchdog
     meta:
         description = "n4d watchdog script - respawns agent every 25 seconds, re-downloads from C2"
         author      = "Cyfar"
+        category    = "malware"
         date        = "2026-07-15"
         reference   = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/n4dnadmesh-c2-coordinated-propagation-system-weaponizes-mcp.md"
         tlp         = "CLEAR"
@@ -33,6 +34,7 @@ rule CYFAR_MALWARE_n4d_Persistence_Updater
     meta:
         description = "n4d cron updater script - fetches agent updates from cdnorigin.net"
         author      = "Cyfar"
+        category    = "malware"
         date        = "2026-07-15"
         reference   = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/n4dnadmesh-c2-coordinated-propagation-system-weaponizes-mcp.md"
         tlp         = "CLEAR"
@@ -53,6 +55,7 @@ rule CYFAR_MALWARE_n4d_Persistence_Login_Hook
     meta:
         description = "n4d shell login hook - respawns agent on user login via profile.d or bashrc"
         author      = "Cyfar"
+        category    = "malware"
         date        = "2026-07-15"
         reference   = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/n4dnadmesh-c2-coordinated-propagation-system-weaponizes-mcp.md"
         tlp         = "CLEAR"
@@ -72,6 +75,7 @@ rule CYFAR_MALWARE_n4d_SSH_Key
     meta:
         description = "n4d SSH persistence key in authorized_keys"
         author      = "Cyfar"
+        category    = "malware"
         date        = "2026-07-15"
         reference   = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/n4dnadmesh-c2-coordinated-propagation-system-weaponizes-mcp.md"
         tlp         = "CLEAR"
@@ -88,6 +92,7 @@ rule CYFAR_MALWARE_n4d_Agent_Unpacked
     meta:
         description = "n4d MCP propagation agent (unpacked, garble-obfuscated)"
         author      = "Cyfar"
+        category    = "malware"
         date        = "2026-07-15"
         reference   = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/n4dnadmesh-c2-coordinated-propagation-system-weaponizes-mcp.md"
         tlp         = "CLEAR"
