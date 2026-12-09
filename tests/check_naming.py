@@ -9,6 +9,8 @@ YARA:     rule name CYFAR_<CATEGORY>_<Subject>; meta author "Cyfar", category fr
           date YYYY-MM-DD, reference https URL of the actor page (yara/misc/: the yara/misc/README.md URL).
 Sigma:    title "CYFAR <CATEGORY> <subject>"; author Cyfar; id UUID; date YYYY-MM-DD;
           references include the actor page.
+Semgrep:  .yml in semgrep/ or semgrep/misc/; id CYFAR_<CATEGORY>_<Subject>, unique; severity ERROR, WARNING or INFO; metadata author Cyfar,
+          date YYYY-MM-DD, reference the actor page (semgrep/misc/: the semgrep/misc/README.md URL).
 Host:     first comment line (after an optional shebang) "# CYFAR HUNTING <subject>", next line the actor page URL.
 
 Exit 1 on any violation.
@@ -26,6 +28,7 @@ CATEGORIES = ("EXPLOIT", "MALWARE", "C2", "ATTACK", "POLICY", "HUNTING")
 CAT = "|".join(CATEGORIES)
 ACTOR_URL = re.compile(r"github\.com/boredchilada/cyfar-detections/blob/main/actors/([a-z0-9-]+)\.md")
 MISC_URL = "https://github.com/boredchilada/cyfar-detections/blob/main/yara/misc/README.md"
+SEMGREP_MISC_URL = "https://github.com/boredchilada/cyfar-detections/blob/main/semgrep/misc/README.md"
 YARA_CATEGORIES = ("info", "technique", "exploit", "tool", "malware")
 PRIVATE = re.compile(r"code\.cyfar\.ca|\b10\.\d+\.\d+\.\d+\b|\b192\.168\.\d+\.\d+\b|\b172\.(?:1[6-9]|2\d|3[01])\.\d+\.\d+\b")
 UUID = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
@@ -138,6 +141,55 @@ def check_sigma():
         check_actor(path, "references", " ".join(str(r) for r in rule.get("references") or []))
 
 
+def check_semgrep():
+    semgrep_root = os.path.join(ROOT, "semgrep")
+    misc_root = os.path.join(semgrep_root, "misc")
+    misc_readme_path = os.path.join(misc_root, "README.md")
+    misc_readme = open(misc_readme_path, encoding="utf-8").read() if os.path.exists(misc_readme_path) else ""
+    seen = {}
+    paths = sorted(
+        glob.glob(os.path.join(semgrep_root, "**", "*.yml"), recursive=True)
+        + glob.glob(os.path.join(semgrep_root, "**", "*.yaml"), recursive=True)
+    )
+    for path in paths:
+        if path.endswith(".yaml"):
+            fail(path, "Semgrep rule files use the .yml extension")
+        if os.path.dirname(path) not in (semgrep_root, misc_root):
+            fail(path, "Semgrep rules belong in semgrep/ or semgrep/misc/")
+        with open(path, encoding="utf-8") as handle:
+            document = yaml.safe_load(handle) or {}
+        if not isinstance(document, dict):
+            fail(path, "top level must be a mapping with a rules list")
+            continue
+        rules = document.get("rules") or []
+        if not rules:
+            fail(path, "no rules")
+        for rule in rules:
+            name = str(rule.get("id", ""))
+            label = f"rule {name}"
+            if not re.fullmatch(rf"CYFAR_(?:{CAT})_[A-Za-z0-9_]+", name):
+                fail(path, f"{label}: id must be CYFAR_<{CAT}>_<Subject>")
+            if name in seen:
+                fail(path, f"{label}: id also used in {seen[name]}")
+            seen[name] = os.path.relpath(path, ROOT)
+            if rule.get("severity") not in ("ERROR", "WARNING", "INFO"):
+                fail(path, f"{label}: severity must be ERROR, WARNING or INFO")
+            meta = rule.get("metadata") or {}
+            if meta.get("author") != "Cyfar":
+                fail(path, f"{label}: metadata author must be Cyfar")
+            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(meta.get("date", ""))):
+                fail(path, f"{label}: metadata date must be YYYY-MM-DD")
+            if PRIVATE.search(yaml.safe_dump(rule)):
+                fail(path, f"{label}: private host or address")
+            if os.path.dirname(path) == misc_root:
+                if meta.get("reference") != SEMGREP_MISC_URL:
+                    fail(path, f"{label}: metadata reference must be {SEMGREP_MISC_URL}")
+                if f"### {name}\n" not in misc_readme:
+                    fail(path, f"{label}: semgrep/misc/README.md needs a '### {name}' section")
+            else:
+                check_actor(path, label, str(meta.get("reference", "")))
+
+
 def check_host():
     for path in sorted(glob.glob(os.path.join(ROOT, "host", "*.sh"))):
         with open(path, encoding="utf-8") as handle:
@@ -152,6 +204,7 @@ def check_host():
 check_suricata()
 check_yara()
 check_sigma()
+check_semgrep()
 check_host()
 for error in errors:
     print(f"FAIL {error}")

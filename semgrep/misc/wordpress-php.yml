@@ -1,0 +1,172 @@
+# CYFAR Semgrep/Opengrep rules for PHP and WordPress files caught by Cyfar honeypots.
+# Context for each rule: semgrep/misc/README.md. Severity: ERROR = malicious on its own, WARNING = suspicious, INFO = context.
+
+rules:
+  - id: CYFAR_MALWARE_PHP_Request_Input_Code_Execution
+    languages: [php]
+    severity: ERROR
+    message: Request input reaches eval, assert, create_function or a shell function
+    metadata:
+      title: Request input runs as code or a command
+      author: Cyfar
+      date: "2026-12-09"
+      reference: https://github.com/boredchilada/cyfar-detections/blob/main/semgrep/misc/README.md
+      attack_id: T1505.003
+    mode: taint
+    pattern-sources:
+      - pattern-either:
+          - pattern: $_GET
+          - pattern: $_POST
+          - pattern: $_REQUEST
+          - pattern: $_COOKIE
+          - pattern: $_FILES
+          - pattern: $_SERVER["HTTP_USER_AGENT"]
+          - pattern: $_SERVER["HTTP_REFERER"]
+          - pattern: getallheaders()
+          - pattern: file_get_contents("php://input")
+          - pattern: $REQ->get_param(...)
+          - pattern: $REQ->get_body()
+          - pattern: $REQ->get_json_params()
+    pattern-sinks:
+      - pattern-either:
+          - pattern: eval(...)
+          - pattern: assert(...)
+          - pattern: system(...)
+          - pattern: exec(...)
+          - pattern: shell_exec(...)
+          - pattern: passthru(...)
+          - pattern: popen(...)
+          - pattern: proc_open(...)
+          - pattern: pcntl_exec(...)
+          - pattern: create_function(...)
+
+  - id: CYFAR_HUNTING_PHP_Disable_Functions_Exec_Probe
+    languages: [php]
+    # INFO: legitimate fallback libraries (exec-with-fallback, bundled in WP-Optimize and
+    # File Manager Advanced) probe the same way; the match is context, not a verdict.
+    severity: INFO
+    message: Reads disable_functions next to a list of command functions to try
+    metadata:
+      title: Probes disable_functions for a working command function
+      author: Cyfar
+      date: "2026-12-09"
+      reference: https://github.com/boredchilada/cyfar-detections/blob/main/semgrep/misc/README.md
+      attack_id: T1059.004
+    # A list of three or more command functions within 2,000 characters of the
+    # disable_functions read, in either order. Regex, not AST: webshells build this
+    # in many shapes, and an AST pattern across a whole function was slow and loose.
+    pattern-either:
+      - pattern-regex: (?is)ini_get\(\s*["']disable_functions["']\s*\).{0,2000}?(?:["'](?:system|exec|shell_exec|passthru|popen|proc_open|pcntl_exec)["']\s*,\s*){2}["'](?:system|exec|shell_exec|passthru|popen|proc_open|pcntl_exec)["']
+      - pattern-regex: (?is)(?:["'](?:system|exec|shell_exec|passthru|popen|proc_open|pcntl_exec)["']\s*,\s*){2}["'](?:system|exec|shell_exec|passthru|popen|proc_open|pcntl_exec)["'].{0,2000}?ini_get\(\s*["']disable_functions["']\s*\)
+
+  - id: CYFAR_MALWARE_WordPress_Backdated_File_Times
+    languages: [php]
+    severity: ERROR
+    message: Sets a file's times into the past with touch() (timestomping)
+    metadata:
+      title: Backdates file times with touch()
+      author: Cyfar
+      date: "2026-12-09"
+      reference: https://github.com/boredchilada/cyfar-detections/blob/main/semgrep/misc/README.md
+      attack_id: T1070.006
+    pattern-either:
+      - patterns:
+          - pattern: touch($PATH, strtotime($S), ...)
+          - metavariable-regex:
+              metavariable: $S
+              regex: ^["']\s*-
+      - patterns:
+          - pattern-inside: |
+              $T = strtotime($S);
+              ...
+          - pattern: touch($PATH, $T, ...)
+          - metavariable-regex:
+              metavariable: $S
+              regex: ^["']\s*-
+
+  - id: CYFAR_MALWARE_WordPress_Decoded_Payload_Autoload_Write
+    languages: [php]
+    severity: ERROR
+    message: Writes decoded data into a file WordPress loads on every request
+    metadata:
+      title: Writes a decoded payload into mu-plugins, a drop-in or the theme
+      author: Cyfar
+      date: "2026-12-09"
+      reference: https://github.com/boredchilada/cyfar-detections/blob/main/semgrep/misc/README.md
+      attack_id: T1505.003
+    mode: taint
+    pattern-sources:
+      - pattern-either:
+          - pattern: base64_decode(...)
+          - pattern: gzinflate(...)
+          - pattern: gzuncompress(...)
+          - pattern: str_rot13(...)
+          - pattern: hex2bin(...)
+    pattern-sinks:
+      - patterns:
+          - pattern: file_put_contents($PATH, $DATA, ...)
+          - focus-metavariable: $DATA
+          - metavariable-pattern:
+              metavariable: $PATH
+              pattern-either:
+                - pattern-regex: WPMU_PLUGIN_DIR|mu-plugins|object-cache\.php|advanced-cache\.php|functions\.php|\$mu_
+                - pattern: <... WPMU_PLUGIN_DIR ...>
+
+  - id: CYFAR_HUNTING_WordPress_User_List_Hiding
+    languages: [php]
+    severity: WARNING
+    message: Hides one fixed account from the admin user list, the user counts or REST user queries
+    metadata:
+      title: Hides user accounts from administrators
+      author: Cyfar
+      date: "2026-12-09"
+      reference: https://github.com/boredchilada/cyfar-detections/blob/main/semgrep/misc/README.md
+      attack_id: T1564.002
+    pattern-either:
+      - patterns:
+          - pattern: $Q->query_where .= $X;
+          - metavariable-regex:
+              metavariable: $X
+              regex: (?is).*user_login\s*(?:!=|<>)
+      - patterns:
+          - pattern: $ARGS["login__not_in"] = [$V];
+          - metavariable-regex:
+              metavariable: $V
+              regex: ^(?:[A-Z][A-Z0-9_]*|["'][^"']+["'])$
+      - patterns:
+          - pattern-inside: |
+              $C = count_users();
+              ...
+          - pattern: $VIEWS[$K] = preg_replace(...);
+
+  - id: CYFAR_HUNTING_WordPress_Code_Created_Administrator
+    languages: [php]
+    severity: WARNING
+    message: Creates a user and gives it the administrator role in code
+    metadata:
+      title: Creates an administrator account in code
+      author: Cyfar
+      date: "2026-12-09"
+      reference: https://github.com/boredchilada/cyfar-detections/blob/main/semgrep/misc/README.md
+      attack_id: T1136.001
+    pattern-either:
+      - pattern: |
+          wp_insert_user([..., "role" => "administrator", ...])
+      - pattern: |
+          wp_insert_user(array(..., "role" => "administrator", ...))
+      - patterns:
+          - pattern-inside: |
+              $U = wp_create_user(...);
+              ...
+          - pattern: $X->set_role("administrator")
+
+  - id: CYFAR_MALWARE_WordPress_Offscreen_Link_Block
+    languages: [php]
+    severity: WARNING
+    message: Builds an HTML block positioned thousands of pixels off-screen (hidden SEO links)
+    metadata:
+      title: Off-screen HTML block for hidden links
+      author: Cyfar
+      date: "2026-12-09"
+      reference: https://github.com/boredchilada/cyfar-detections/blob/main/semgrep/misc/README.md
+    pattern-regex: (?i)left:\s*-\d{4,}px;\s*top:\s*-\d{4,}px;\s*position:\s*absolute

@@ -26,6 +26,8 @@ suricata/          .rules files, one per engagement
 yara/              YARA rules for file-level detection
   misc/            YARA rules from honeypot captures with no engagement report
 sigma/             Sigma rules for process-creation, registry-set, and file-creation logs
+semgrep/           Semgrep/Opengrep rules for source code
+  misc/            Rules from honeypot captures with no engagement report
 host/              Shell hunt commands for post-compromise triage
 tests/
   fixtures/        YAML test cases (positive + negative) per Suricata rule
@@ -190,17 +192,18 @@ Actor page: [actors/cogni-cleaner-wordpress-clickfix-etherhiding.md](./actors/co
 
 ### WordPress honeypot captures (no engagement report)
 
-Rules for files that Cyfar WordPress honeypots caught but no report covers. Context for each rule is in [yara/misc/README.md](./yara/misc/README.md).
+Rules for files that Cyfar WordPress honeypots caught but no report covers. Context for each rule is in [yara/misc/README.md](./yara/misc/README.md) and [semgrep/misc/README.md](./semgrep/misc/README.md).
 
 | File | Type | Rules |
 |------|------|-------|
 | `yara/misc/wordpress-php-backdoors.yar` | YARA | 6 (`wt_*` WordPress backdoor with its base64 dropper plugin and database dumper, fake Sucuri hidden-administrator plugin, Easypost SEO implant, User-Agent and cookie gated PHP backdoor, `pearcmd.php` `config-create` request body, CSS `@font-face` traversal that drops a PHP file) |
+| `semgrep/misc/wordpress-php.yml` | Semgrep | 7 (request input reaching code or command execution, backdated file times, decoded payload written into `mu-plugins` or a drop-in, hiding a fixed account from administrators, administrator created in code, off-screen SEO link block, and `disable_functions` probing as context) |
 
-**Totals:** 44 Suricata rules, 34 YARA rules, 5 Sigma rules, 20 host hunt commands. More rules land as new engagement reports publish.
+**Totals:** 44 Suricata rules, 34 YARA rules, 7 Semgrep rules, 5 Sigma rules, 20 host hunt commands. More rules land as new engagement reports publish.
 
 ## Rule naming
 
-Every rule and host script uses the prefix `CYFAR`, a category, and a plain subject that names the malware family or product first and the detected behavior second. Keep CVE numbers out of names and place them in references. Every artifact links its engagement's actor page at `https://github.com/boredchilada/cyfar-detections/blob/main/actors/<slug>.md`. The exception is `yara/misc/`: rules there come from honeypot captures with no report, and link `https://github.com/boredchilada/cyfar-detections/blob/main/yara/misc/README.md` instead.
+Every rule and host script uses the prefix `CYFAR`, a category, and a plain subject that names the malware family or product first and the detected behavior second. Keep CVE numbers out of names and place them in references. Every artifact links its engagement's actor page at `https://github.com/boredchilada/cyfar-detections/blob/main/actors/<slug>.md`. The exception is the `misc/` folders: rules there come from honeypot captures with no report, and link their folder's README (`https://github.com/boredchilada/cyfar-detections/blob/main/yara/misc/README.md` or `.../semgrep/misc/README.md`) instead.
 
 Categories:
 
@@ -216,6 +219,7 @@ Format by artifact type:
 - Suricata (`.rules`): `msg` uses `CYFAR <CATEGORY> <subject>` and is unique across the repository. Each rule carries a `reference:url` to its actor page and `metadata` dates `created_at` and `updated_at` in `YYYY_MM_DD` format. Example: `CYFAR C2 TDGate cleartext HELLO or TUNHELLO handshake`.
 - YARA (`.yar`): rule names use `CYFAR_<CATEGORY>_<Subject>` with letters, digits, and underscores. The `meta` block sets `author = "Cyfar"`, `category` (one of `info`, `technique`, `exploit`, `tool`, `malware`), `date` in `YYYY-MM-DD` format, and `reference` to the actor page HTTPS URL. Example: `CYFAR_MALWARE_TDGate_High_Confidence`. Scanners that read `category`, such as AssemblyLine, use it to weight a match; YARA itself ignores it.
 - Sigma (`.yml`): `title` uses `CYFAR <CATEGORY> <subject>`. Each rule sets `author: Cyfar`, a UUID `id`, `date` in `YYYY-MM-DD` format, and includes the actor page HTTPS URL in `references`. Example: `CYFAR MALWARE TDGate delivery or temporary-path launch`.
+- Semgrep (`.yml`): `id` uses `CYFAR_<CATEGORY>_<Subject>` and is unique across the repository. `severity` is `ERROR` (malicious on its own), `WARNING` (suspicious) or `INFO`. `metadata` sets `author: Cyfar`, `date` in `YYYY-MM-DD` format, and `reference` to the actor page HTTPS URL. Example: `CYFAR_MALWARE_WordPress_Backdated_File_Times`.
 - Host script (`.sh`): the first comment line (after an optional `#!/bin/sh` shebang) is `# CYFAR HUNTING <subject>`, and the next line holds the actor page HTTPS URL. Example: `# CYFAR HUNTING TDGate host triage`.
 
 Running `docker compose run --rm naming-check` from `tests/` enforces this standard across all rules and host scripts.
@@ -227,6 +231,8 @@ Running `docker compose run --rm naming-check` from `tests/` enforces this stand
 **YARA:** Point your scanner at `yara/` and include subfolders: `yara/misc/` holds rules from honeypot captures with no report. The rules are self-contained, no imports or module dependencies.
 
 **Sigma:** Each `.yml` rule names its log source: Linux or Windows `process_creation` (`Image`, `CommandLine`), Windows `registry_set` (`TargetObject`, `Details`), or Linux `file_event` (`TargetFilename`). Convert them with your SIEM's Sigma backend and map those fields, or use the queries `sigma-convert` writes for Splunk, Elastic and Microsoft.
+
+**Semgrep:** `opengrep scan --config semgrep/ <path>` or `semgrep scan --config semgrep/ <path>`. The rules target PHP. AssemblyLine's Semgrep service (kam193) can load the folder as an update source.
 
 **Host:** The `.sh` files are collections of hunt commands, not scripts to execute blindly. Read them, understand what each command checks for, and run the relevant ones on hosts you suspect may be compromised.
 
