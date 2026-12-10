@@ -8,9 +8,12 @@ Tests used every PHP file in each set, with no folders skipped and no rule timeo
 
 | Set | PHP files | Files matched |
 |---|---|---|
-| Files the honeypots caught | 545 | 58 |
+| Files the honeypots caught | 545 | 60 |
 | WordPress core plus Sucuri Security, Wordfence, Akismet, WP File Manager, Elementor, Yoast SEO, Contact Form 7, UpdraftPlus, All-In-One Security | 7,966 | 0 |
 | 62 more popular plugins (caching, backup, security, forms, membership, file managers, WooCommerce, Jetpack) | 39,930 | 3, all by the `INFO` rule |
+| 70 more plugins and 45 more themes | 50,856 | 0 |
+
+In the third set, 3 very large Zend hostname tables (in the Post SMTP plugin) did not finish even without a time limit; a text search finds no split function names in them.
 
 A parser sees only code, not text inside strings. A dropper that carries its payload as a string (a heredoc, or base64) is matched by what the dropper does, such as writing into `mu-plugins`, and the payload is matched once it is a file of its own.
 
@@ -43,3 +46,7 @@ Code that hides one fixed account from administrators: it appends a `user_login 
 ### CYFAR_MALWARE_WordPress_Offscreen_Link_Block
 
 An HTML block styled `left:-<4+ digits>px; top:-<4+ digits>px; position:absolute`, which puts links far outside the visible page so search engines see them and visitors do not. The Easypost implant places its SEO links on the home page and across the site this way.
+
+### CYFAR_MALWARE_PHP_Split_Function_Name
+
+Two or more quoted pieces joined with `.` that spell a command, code-execution or file-management function, such as `'unl' . 'ink'`, `'sys' . 'tem'` or `'move_uploaded_' . 'file'`. A password-gated file-manager webshell disguised as a "WP Media Tools" plugin builds its file operations this way. A piece that is already a whole listed name (`'my_' . 'exec'`) does not count. Some names are not in the list because legitimate code splits them too: `base64_decode` (the Freemius SDK), `assert` (PHPUnit method names), and `file_get_contents`, `file_put_contents`, `fopen` and `fwrite` (themes split them to pass WordPress.org theme checks, as Blocksy and the Redux framework do). Upper-case pieces such as `'UNL' . 'INK'` are not matched. It is a `WARNING`.

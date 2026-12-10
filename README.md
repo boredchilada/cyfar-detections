@@ -197,9 +197,9 @@ Rules for files that Cyfar WordPress honeypots caught but no report covers. Cont
 | File | Type | Rules |
 |------|------|-------|
 | `yara/misc/wordpress-php-backdoors.yar` | YARA | 6 (`wt_*` WordPress backdoor with its base64 dropper plugin and database dumper, fake Sucuri hidden-administrator plugin, Easypost SEO implant, User-Agent and cookie gated PHP backdoor, `pearcmd.php` `config-create` request body, CSS `@font-face` traversal that drops a PHP file) |
-| `semgrep/misc/wordpress-php.yml` | Semgrep | 7 (request input reaching code or command execution, backdated file times, decoded payload written into `mu-plugins` or a drop-in, hiding a fixed account from administrators, administrator created in code, off-screen SEO link block, and `disable_functions` probing as context) |
+| `semgrep/misc/wordpress-php.yml` | Semgrep | 8 (request input reaching code or command execution, backdated file times, decoded payload written into `mu-plugins` or a drop-in, hiding a fixed account from administrators, administrator created in code, off-screen SEO link block, function names split into string pieces, and `disable_functions` probing as context) |
 
-**Totals:** 44 Suricata rules, 34 YARA rules, 7 Semgrep rules, 5 Sigma rules, 20 host hunt commands. More rules land as new engagement reports publish.
+**Totals:** 44 Suricata rules, 34 YARA rules, 8 Semgrep rules, 5 Sigma rules, 20 host hunt commands. More rules land as new engagement reports publish.
 
 ## Rule naming
 

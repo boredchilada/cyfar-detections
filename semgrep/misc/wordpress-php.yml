@@ -170,3 +170,48 @@ rules:
       date: "2026-12-09"
       reference: https://github.com/boredchilada/cyfar-detections/blob/main/semgrep/misc/README.md
     pattern-regex: (?i)left:\s*-\d{4,}px;\s*top:\s*-\d{4,}px;\s*position:\s*absolute
+
+  - id: CYFAR_MALWARE_PHP_Split_Function_Name
+    languages: [php]
+    severity: WARNING
+    message: Joins string pieces into a sensitive PHP function name, such as 'unl' . 'ink'
+    metadata:
+      title: Splits a sensitive function name to hide it
+      author: Cyfar
+      date: "2026-12-10"
+      reference: https://github.com/boredchilada/cyfar-detections/blob/main/semgrep/misc/README.md
+      attack_id: T1027
+    # The engine folds constant concatenations, so '"unlink"' matches 'unl' . 'ink'.
+    # Left out: base64_decode and assert (the Freemius SDK splits 'base64' . '_decode'; PHPUnit builds
+    # 'assert' . ... names) and file_get_contents, file_put_contents, fopen, fwrite (themes split them to
+    # pass WordPress.org theme checks, as Blocksy and the Redux framework do).
+    patterns:
+      - pattern: $A . $B
+      # Both pieces are quoted literals, and neither is already a whole listed name.
+      - metavariable-regex:
+          metavariable: $A
+          regex: ^["'](?!(?:move_uploaded_file|create_function|call_user_func|gzuncompress|shell_exec|pcntl_exec|proc_open|gzinflate|str_rot13|curl_exec|passthru|system|unlink|rename|popen|rmdir|chmod|eval|exec)["'])
+      - metavariable-regex:
+          metavariable: $B
+          regex: ^["'](?!(?:move_uploaded_file|create_function|call_user_func|gzuncompress|shell_exec|pcntl_exec|proc_open|gzinflate|str_rot13|curl_exec|passthru|system|unlink|rename|popen|rmdir|chmod|eval|exec)["'])
+      - pattern-either:
+          - pattern: '"eval"'
+          - pattern: '"system"'
+          - pattern: '"exec"'
+          - pattern: '"shell_exec"'
+          - pattern: '"passthru"'
+          - pattern: '"popen"'
+          - pattern: '"proc_open"'
+          - pattern: '"pcntl_exec"'
+          - pattern: '"create_function"'
+          - pattern: '"call_user_func"'
+          - pattern: '"gzinflate"'
+          - pattern: '"gzuncompress"'
+          - pattern: '"str_rot13"'
+          - pattern: '"move_uploaded_file"'
+          - pattern: '"unlink"'
+          - pattern: '"rmdir"'
+          - pattern: '"chmod"'
+          - pattern: '"rename"'
+          - pattern: '"curl_exec"'
+
