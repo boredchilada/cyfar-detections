@@ -326,4 +326,4 @@ This repo is the canonical source for all published detection rules. Blog posts 
 
 ## License
 
-Apache 2.0
+Apache License 2.0. See [LICENSE](./LICENSE) and [NOTICE](./NOTICE) for attribution requirements.

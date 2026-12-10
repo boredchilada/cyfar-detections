@@ -1,0 +1,10 @@
+cyfar-detections
+Copyright 2026 Cyfar (https://cyfar.ca)
+
+This product includes detection rules, test fixtures, and validation
+tooling developed by Cyfar (https://github.com/boredchilada/cyfar-detections).
+
+Under Section 4(c) and 4(d) of the Apache License, Version 2.0, any
+redistribution or derivative work that includes rules or tooling from
+this repository must retain this attribution notice and the author and
+reference metadata embedded in the redistributed rules.
