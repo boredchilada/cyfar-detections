@@ -134,10 +134,11 @@ rule CYFAR_MALWARE_TDGate_PHP_Edition_Decoded {
 
 rule CYFAR_MALWARE_TDGate_Linux_Loader_Script {
     meta:
-        description = "TDGate Linux shell loaders (stg.sh, stg2.sh, diag.sh, .tdins.sh and the November 26th Docker loader) that install .td-agent with a --bypass cron watchdog"
+        description = "TDGate Linux shell loaders (stg.sh, stg2.sh, diag.sh, .tdins.sh, the November 26th Docker loader, the October direct dropper and the December 11th base64-wrapped loader) that start .td-agent or a hidden stage with --bypass"
         author = "Cyfar"
         category = "malware"
         date = "2026-12-11"
+        modified = "2026-12-12"
         reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.md"
         sha256 = "d395353ef0e2dbf8ac99e1ff15bba6fad334f45d83899e1836a865574a76bc48"
         severity = "high"
@@ -155,30 +156,49 @@ rule CYFAR_MALWARE_TDGate_Linux_Loader_Script {
         $d_ip = "130.94.37.220" ascii
         $r2 = ".r2.dev/agent-linux" ascii
         $ua = "Wget/1.21.4" ascii
+        // The December 11th loader is "echo '<base64>' | base64 -d | sh": the same strings at the three Base64 alignments.
+        $agent_b64 = ".td-agent" base64
+        $bypass_b64 = "--bypass" base64
+        $reboot_b64 = "@reboot nohup" base64
+        $lock_b64 = "/tmp/.td-agent.lock" base64
+        $ins_b64 = ".tdins.sh" base64
+        $b64_decode = /base64[ \t]+(-d|-D|--decode)/ ascii
     condition:
         filesize < 20000 and
-        $agent and $bypass and
-        ($reboot or $lock or $ins) and
-        1 of ($path, $proj, $d_cdn, $d_123, $d_ip, $r2, $ua)
+        (
+            (
+                $agent and $bypass and
+                ($reboot or $lock or $ins) and
+                1 of ($path, $proj, $d_cdn, $d_123, $d_ip, $r2, $ua)
+            ) or
+            (
+                $b64_decode and $agent_b64 and $bypass_b64 and
+                ($reboot_b64 or $lock_b64 or $ins_b64)
+            ) or
+            (
+                $path and $bypass and 1 of ($d_cdn, $d_123, $d_ip, $r2)
+            )
+        )
 }
 
 rule CYFAR_MALWARE_TDGate_PowerShell_Loader {
     meta:
-        description = "TDGate Windows PowerShell loader that saves the agent as svchost.exe in the temp directory and starts it hidden with --bypass"
+        description = "TDGate Windows PowerShell loader that saves the agent as svchost.exe in the temp directory and starts it hidden with --bypass (ASCII or UTF-16 script text)"
         author = "Cyfar"
         category = "malware"
         date = "2026-12-11"
+        modified = "2026-12-12"
         reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.md"
         sha256 = "02d150e4a3801d3f8f3ceb00d4e2d2a88f24e7701d1479642d1c98e9358e9ea6"
         severity = "high"
         tlp = "clear"
     strings:
-        $save = /(\$env:TEMP|%TEMP%)\\svchost\.exe/ ascii nocase
-        $start = "Start-Process" ascii nocase
-        $bypass = "--bypass" ascii
-        $hidden = "-WindowStyle Hidden" ascii nocase
-        $iwr = /\b(iwr|irm|Invoke-WebRequest|Invoke-RestMethod)\b/ ascii nocase
-        $certutil = "certutil -urlcache -split -f" ascii nocase
+        $save = /(\$env:TEMP|%TEMP%)\\svchost\.exe/ ascii wide nocase
+        $start = "Start-Process" ascii wide nocase
+        $bypass = "--bypass" ascii wide
+        $hidden = "-WindowStyle Hidden" ascii wide nocase
+        $iwr = /(iwr|irm|Invoke-WebRequest|Invoke-RestMethod)/ ascii wide nocase
+        $certutil = "certutil -urlcache -split -f" ascii wide nocase
     condition:
         filesize < 8000 and
         $save and $start and $bypass and $hidden and
