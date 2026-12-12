@@ -2,7 +2,7 @@ name: "TDGate 1000876018 - operator server loader and agent downloads"
 
 # IP-pinned rule: server_ip is set to the rule destination on positives and to an unrelated address on the negative.
 rule: >-
-  alert http $HOME_NET any -> [130.94.37.220,149.104.111.71] any (msg:"CYFAR MALWARE TDGate operator server loader or agent download"; flow:to_server,established; http.method; content:"GET"; http.uri; pcre:"/^\/(?:stg2?\.sh|agent_dl\.bin|agent\.bin|win\.ps1|win_stager\.exe|nw\.exe|x|bin\/agent-linux-(?:x64|x86|arm64|armv7|armv6)(?:\.gz)?)(?:\?|$)/"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.md; classtype:trojan-activity; priority:2; sid:1000876018; rev:1; metadata:created_at 2026_12_11, updated_at 2026_12_11;)
+  alert http $HOME_NET any -> [130.94.37.220,149.104.111.71] any (msg:"CYFAR MALWARE TDGate operator server loader or agent download"; flow:to_server,established; http.method; content:"GET"; http.uri; pcre:"/^\/(?:stg2?\.sh|agent_dl\.bin|agent\.bin|agent\.php|win\.ps1|win_stager\.exe|nw\.exe|x|bin\/agent-linux-(?:x64|x86|arm64|armv7|armv6)(?:\.gz)?)(?:\?|$)/"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.md; classtype:trojan-activity; priority:2; sid:1000876018; rev:2; metadata:created_at 2026_12_11, updated_at 2026_12_12;)
 
 tests:
   - name: "positive-stg-sh"
@@ -172,3 +172,33 @@ tests:
       host: "130.94.37.220"
       headers:
         User-Agent: "Wget/1.21.4"
+
+  - name: "positive-agent-php-directory-listing-port"
+    expected_sids: [1000876018]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "130.94.37.220"
+      port: 8088
+      method: "GET"
+      uri: "/agent.php"
+      host: "130.94.37.220:8088"
+
+  - name: "negative-agent-php-extra-path"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "130.94.37.220"
+      port: 8088
+      method: "GET"
+      uri: "/agent.php/extra"
+      host: "130.94.37.220:8088"
+
+  - name: "negative-agent-php-on-unrelated-server"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/agent.php"
+      host: "updates.example.test"

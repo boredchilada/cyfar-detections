@@ -1,0 +1,86 @@
+name: "TDGate 1000876025 - delivery path token inside a Base64 blob decoded by a shell, in a request body"
+
+# The October 23rd Ivanti request hid the delivery script in "echo <Base64>|base64 -d|sh", so no plain Q1fc8a9OCb7AsC6f
+# reaches the plain-text delivery rules. The three Base64 alignments of "Q1fc8a9OCb7AsC6f/" are matched next to a base64 decode command.
+# The blobs below were encoded from the neutral text "U=https://example.invalid/Q1fc8a9OCb7AsC6f/dl/<uuid>" and shifted by 0, 1 and 2 bytes.
+rule: >-
+  alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"CYFAR MALWARE TDGate delivery path token inside a Base64 blob decoded by a shell in an HTTP request body"; flow:to_server,established; http.request_body; url_decode; content:"base64"; nocase; fast_pattern; pcre:"/base64[ \t]+(?:-d|-D|--decode)\b/i"; pcre:"/(?:UTFmYzhhOU9DYjdBc0M2Zi|ExZmM4YTlPQ2I3QXNDNmYv|RMWZjOGE5T0NiN0FzQzZmL)/"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.md; classtype:trojan-activity; priority:1; sid:1000876025; rev:1; metadata:created_at 2026_12_12, updated_at 2026_12_12;)
+
+tests:
+  - name: "positive-alignment-0"
+    expected_sids: [1000876025]
+    request:
+      client_ip: "198.51.100.77"
+      server_ip: "10.0.0.25"
+      port: 80
+      method: "POST"
+      uri: "/run"
+      host: "10.0.0.25"
+      headers:
+        Content-Type: "text/plain"
+      body: "echo Q1fc8a9OCb7AsC6f/dl/x | base64 >/dev/null; echo UTFmYzhhOU9DYjdBc0M2Zi9kbC94Cg==|base64 -d|sh"
+
+  - name: "positive-alignment-1"
+    expected_sids: [1000876025]
+    request:
+      client_ip: "198.51.100.77"
+      server_ip: "10.0.0.25"
+      port: 80
+      method: "POST"
+      uri: "/run"
+      host: "10.0.0.25"
+      headers:
+        Content-Type: "text/plain"
+      body: "echo VT1odHRwczovL2V4YW1wbGUuaW52YWxpZC9RMWZjOGE5T0NiN0FzQzZmL2RsL3gK|base64 -d|sh"
+
+  - name: "positive-alignment-2-in-json-with-long-option"
+    expected_sids: [1000876025]
+    request:
+      client_ip: "198.51.100.77"
+      server_ip: "10.0.0.25"
+      port: 2375
+      method: "POST"
+      uri: "/containers/create"
+      host: "10.0.0.25"
+      headers:
+        Content-Type: "application/json"
+      body: "{\"Cmd\":[\"sh\",\"-c\",\"echo eHhRMWZjOGE5T0NiN0FzQzZmL2RsL3gK | base64 --decode | sh\"]}"
+
+  - name: "negative-base64-blob-of-an-ordinary-script"
+    expected_sids: []
+    request:
+      client_ip: "198.51.100.77"
+      server_ip: "10.0.0.25"
+      port: 80
+      method: "POST"
+      uri: "/run"
+      host: "10.0.0.25"
+      headers:
+        Content-Type: "text/plain"
+      body: "echo IyEvYmluL3NoCmVjaG8gaGVsbG8K|base64 -d|sh"
+
+  - name: "negative-token-blob-without-a-decode-command"
+    expected_sids: []
+    request:
+      client_ip: "198.51.100.77"
+      server_ip: "10.0.0.25"
+      port: 80
+      method: "POST"
+      uri: "/notes"
+      host: "10.0.0.25"
+      headers:
+        Content-Type: "text/plain"
+      body: "ioc=VT1odHRwczovL2V4YW1wbGUuaW52YWxpZC9RMWZjOGE5T0NiN0FzQzZmL2RsL3gK"
+
+  - name: "negative-decode-command-with-an-unrelated-long-blob"
+    expected_sids: []
+    request:
+      client_ip: "198.51.100.77"
+      server_ip: "10.0.0.25"
+      port: 80
+      method: "POST"
+      uri: "/run"
+      host: "10.0.0.25"
+      headers:
+        Content-Type: "text/plain"
+      body: "echo SGVsbG8sIHRoaXMgaXMgYW4gdW5yZWxhdGVkIHBheWxvYWQgYWJvdXQgbm90aGluZw==|base64 -d"

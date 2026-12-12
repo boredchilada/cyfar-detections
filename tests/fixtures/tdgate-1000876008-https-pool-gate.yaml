@@ -1,7 +1,7 @@
 name: "TDGate 1000876008 - HTTPS gate and pool gate requests"
 
 rule: >-
-  alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"CYFAR C2 TDGate HTTPS gate or pool gate request"; flow:to_server,established; http.uri; content:"/Q1fc8a9OCb7AsC6f/"; startswith; fast_pattern; pcre:"/^\/Q1fc8a9OCb7AsC6f\/(?:httpsGate\?op=(?:open|poll|stream|data)(?:&|$)|poolGate(?:\?|$))/"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.md; classtype:trojan-activity; priority:1; sid:1000876008; rev:1; metadata:created_at 2026_12_11, updated_at 2026_12_11;)
+  alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"CYFAR C2 TDGate HTTPS gate or pool gate request"; flow:to_server,established; http.uri; content:"/Q1fc8a9OCb7AsC6f/"; startswith; fast_pattern; pcre:"/^\/Q1fc8a9OCb7AsC6f\/(?:httpsGate\?(?:[^&]*&)*op=(?:open|poll|stream|data)(?:&|$)|poolGate(?:\?|$))/"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.md; classtype:trojan-activity; priority:1; sid:1000876008; rev:2; metadata:created_at 2026_12_11, updated_at 2026_12_12;)
 
 tests:
   - name: "positive-httpsgate-open"
@@ -139,3 +139,54 @@ tests:
       method: "GET"
       uri: "/api/poolGate?op=open"
       host: "example.com"
+
+  - name: "positive-httpsgate-id-before-op-poll"
+    expected_sids: [1000876008]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/Q1fc8a9OCb7AsC6f/httpsGate?id=95c38ec4-905e-4824-8588-a742e3c06591&op=poll"
+      host: "control.example.test"
+
+  - name: "positive-httpsgate-id-before-op-data"
+    expected_sids: [1000876008]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "POST"
+      uri: "/Q1fc8a9OCb7AsC6f/httpsGate?id=95c38ec4-905e-4824-8588-a742e3c06591&op=data"
+      host: "control.example.test"
+      body: "fixture-bytes"
+
+  - name: "negative-httpsgate-no-op-parameter"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/Q1fc8a9OCb7AsC6f/httpsGate?id=95c38ec4-905e-4824-8588-a742e3c06591"
+      host: "control.example.test"
+
+  - name: "negative-httpsgate-parameter-name-only-ends-with-op"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/Q1fc8a9OCb7AsC6f/httpsGate?id=1&xop=open"
+      host: "control.example.test"
+
+  - name: "negative-httpsgate-unknown-op-value"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/Q1fc8a9OCb7AsC6f/httpsGate?id=1&op=delete"
+      host: "control.example.test"
