@@ -16,6 +16,7 @@ Shared rule: `sid:1000231001` is counted once under [Self-Blocking Docker API Ab
 
 Known limits:
 
+- `CYFAR_MALWARE_AdaptixC2_Gopher_Agent` also matches a 3 to 15 MB Go tool that embeds these handler names as text, such as a scanner that carries this rule as strings.
 - `CYFAR_MALWARE_Hermes_Internal_Console_Plugin` reads plugin source text. A backend or bundle that builds the plugin name, the header or the route from string fragments (concatenation, `importlib`) does not match.
 - The same rule does not match a plugin source packed as zlib and Base64 behind `exec`; scan the decoded text.
 - The same rule does not cover `manifest.json`, `plugin.yaml`, the `hermes-internal.service` unit or the installer scripts; the host script looks for the unit and the plugin directory.
