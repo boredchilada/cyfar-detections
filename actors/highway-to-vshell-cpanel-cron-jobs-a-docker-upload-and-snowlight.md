@@ -21,5 +21,5 @@ This intrusion exploited cPanel CVE-2026-41940 through Basic Auth CR/LF session 
 - `sid:1000898001`: `tests/fixtures/snowlight-1000898001-cpanel-crlf-auth.yaml`
 - `sid:1000898002`: `tests/fixtures/snowlight-1000898002-slw-selector.yaml`
 - `sid:1000898003`: `tests/fixtures/snowlight-1000898003-stage-request.yaml`
-- `sid:1000898004`: `tests/fixtures/snowlight-1000898004-docker-stageless.yaml`
+- `sid:1000898004`: `tests/fixtures/snowlight-1000898004-docker-stageless.yaml` and `tests/fixtures/docker-api-encoded-paths.yaml`
 - `sid:1000898005`: `tests/fixtures/snowlight-1000898005-cpanel-cron-addline.yaml`
