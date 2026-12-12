@@ -1,13 +1,17 @@
-"""YARA fixture runner for the TDGate script-loader rules.
+"""YARA fixture runner.
 
-Each case in tests/yara/fixtures/*.yml builds a byte string and lists the TDGate rule names that must match it
-(an empty list means none may match). Rules are compiled from yara/tdgate*.yar. Needs yara-python and PyYAML.
+Each case in tests/yara/fixtures/*.yml builds a byte string and lists the rule names that must match it
+(an empty list means none may match). Needs yara-python and PyYAML.
 
   python3 tests/yara/yara_validate.py            # from the repository root
 
-Case fields: name, expect (list of rule names), content (text), optional encoding (utf-8 default, utf-16le adds a
-BOM), optional base64_wrap (true wraps the content as "#!/bin/sh / echo '<base64>' | base64 -d | sh"),
-optional crlf (true converts every LF to CRLF).
+Fixture file: optional top-level rules (a glob under yara/, default tdgate*.yar) names the rule files compiled for
+that fixture, then cases.
+
+Case fields: name, expect (list of rule names), and either content (text) or chunks (a list joined in order; each
+item is a text string, or a mapping {hex: "7f 45 4c 46 ..."} for raw bytes, so a case can hold an ELF header).
+Options for content: encoding (utf-8 default, utf-16le adds a BOM), base64_wrap (true wraps the content as
+"#!/bin/sh / echo '<base64>' | base64 -d | sh"), crlf (true converts every LF to CRLF). Chunk cases take no options.
 """
 import base64
 import glob
@@ -21,7 +25,18 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.environ.get("RULES_ROOT", os.path.abspath(os.path.join(HERE, "..", "..")))
 
 
+def build_chunks(case):
+    if any(key in case for key in ("encoding", "base64_wrap", "crlf")):
+        sys.exit(f"case '{case['name']}': chunks cannot be combined with encoding, base64_wrap or crlf")
+    data = b""
+    for chunk in case["chunks"]:
+        data += bytes.fromhex(chunk["hex"]) if isinstance(chunk, dict) else chunk.encode("utf-8")
+    return data
+
+
 def build(case):
+    if "chunks" in case:
+        return build_chunks(case)
     text = case["content"]
     if case.get("crlf"):
         text = text.replace("\r\n", "\n").replace("\n", "\r\n")
@@ -34,12 +49,23 @@ def build(case):
     return data
 
 
+def compile_rules(pattern):
+    files = {os.path.basename(p): p for p in sorted(glob.glob(os.path.join(ROOT, "yara", pattern)))}
+    if not files:
+        sys.exit(f"no rule files match yara/{pattern}")
+    return yara.compile(filepaths=files)
+
+
 def main():
-    files = {os.path.basename(p): p for p in sorted(glob.glob(os.path.join(ROOT, "yara", "tdgate*.yar")))}
-    rules = yara.compile(filepaths=files)
+    compiled = {}
     passed = failed = 0
     for fx in sorted(glob.glob(os.path.join(HERE, "fixtures", "*.yml"))):
-        for case in yaml.safe_load(open(fx, encoding="utf-8"))["cases"]:
+        doc = yaml.safe_load(open(fx, encoding="utf-8"))
+        pattern = doc.get("rules", "tdgate*.yar")
+        if pattern not in compiled:
+            compiled[pattern] = compile_rules(pattern)
+        rules = compiled[pattern]
+        for case in doc["cases"]:
             got = sorted(m.rule for m in rules.match(data=build(case)))
             want = sorted(case["expect"])
             ok = got == want

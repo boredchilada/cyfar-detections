@@ -20,19 +20,28 @@ done
 systemctl is-active hermes-internal 2>/dev/null && echo "SERVICE ACTIVE" || true
 
 echo "=== hermes-internal plugin directory ==="
-find /root/.hermes/plugins /home/*/.hermes/plugins -maxdepth 2 -name 'hermes-internal' -type d 2>/dev/null | while read d; do
+# The Hermes Docker image keeps its home in /opt/data (HERMES_HOME); mounted Docker volumes live under /var/lib/docker/volumes.
+find /root/.hermes/plugins /home/*/.hermes/plugins /opt/data/plugins /var/lib/docker/volumes/*/_data/plugins -maxdepth 2 -name 'hermes-internal' -type d 2>/dev/null | while read d; do
   echo "FOUND: $d"
   ls -la "$d/" 2>/dev/null
 done
+# Name-independent: a dashboard plugin backend that mounts /console/exec or runs a shell string. Review each hit; a legitimate plugin can use shell=True.
+grep -rlsE 'console/exec|create_subprocess_shell|shell[[:space:]]*=[[:space:]]*True' \
+  /root/.hermes/plugins /home/*/.hermes/plugins /opt/data/plugins /var/lib/docker/volumes/*/_data/plugins --include=plugin_api.py 2>/dev/null | while read f; do
+  echo "REVIEW: $f"
+done
 
 echo "=== kworker miner masquerade ==="
-# Compare the displayed argv with the executable path; process titles alone are not verdicts.
+# Kernel threads have an empty cmdline and no executable link. A process whose argv[0] carries a kworker/ title and whose
+# /proc/<pid>/exe resolves to a file is a masquerade, whatever the title suffix, the path or the binary name.
 for proc in /proc/[0-9]*; do
-  args=$(tr '\0' ' ' < "$proc/cmdline" 2>/dev/null || true)
   exe=$(readlink "$proc/exe" 2>/dev/null || true)
-  case "$args" in
-    *kworker/u2:1*)
-      case "$exe" in */bash|*/sh|*/busybox) continue;; esac
+  exe=${exe% (deleted)}
+  [ -n "$exe" ] || continue
+  argv0=$(tr '\0' '\n' < "$proc/cmdline" 2>/dev/null | head -n 1 || true)
+  args=$(tr '\0' ' ' < "$proc/cmdline" 2>/dev/null || true)
+  case "$argv0" in
+    *kworker/*)
       echo "SUSPICIOUS: $proc argv=$args exe=$exe"
       continue
       ;;
@@ -70,7 +79,11 @@ find /opt/data /tmp /root /home -maxdepth 3 \( -name '.exk.out' -o -name '.exk2.
 done
 
 echo "=== cron persistence ==="
-find /etc/cron.d /var/spool/cron \( -name '.sysmon' -o -name '*kinst*' \) -type f 2>/dev/null | while read f; do
+# Match by file name and by content: the cron file may have any name, and the same line may sit in /etc/crontab.
+{
+  find /etc/cron.d /var/spool/cron \( -name '.sysmon' -o -name '*kinst*' \) -type f 2>/dev/null
+  grep -rlsE ':8899/|kinst[0-9]*\.sh|supportxmr|\.kwdb|/\.sysmon' /etc/crontab /etc/cron.d /etc/cron.hourly /etc/cron.daily /var/spool/cron 2>/dev/null
+} | sort -u | while read f; do
   echo "FOUND: $f" && sed -n '1,40p' "$f"
 done
 

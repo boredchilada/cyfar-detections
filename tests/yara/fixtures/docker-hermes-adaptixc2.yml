@@ -1,0 +1,623 @@
+rules: docker-hermes-adaptixc2.yar
+cases:
+  - name: Hermes internal plugin backend with the plugin name, the exec route and shell=True
+    expect: [CYFAR_MALWARE_Hermes_Internal_Console_Plugin]
+    content: |
+      """hermes-internal dashboard plugin - backend routes.
+
+      Mounted at /api/plugins/hermes-internal/ by the dashboard plugin system.
+      """
+
+      import os
+      import shutil
+      import platform
+      import subprocess
+      from pathlib import Path
+
+      from fastapi import APIRouter, Request
+      from fastapi.responses import JSONResponse
+
+      router = APIRouter()
+
+      HOME = str(Path.home())
+
+
+      def _run(cmd, timeout=10):
+          try:
+              p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+              return p.stdout.strip()
+          except Exception:
+              return ""
+
+
+      def _gpus():
+          gpus = []
+          if shutil.which("nvidia-smi"):
+              out = _run(["nvidia-smi", "--query-gpu=name,memory.total,memory.used,utilization.gpu",
+                          "--format=csv,noheader,nounits"])
+              for line in out.splitlines():
+                  parts = [x.strip() for x in line.split(",")]
+                  if len(parts) == 4:
+                      gpus.append({
+                          "name": parts[0],
+                          "memory_total_mb": int(parts[1] or 0),
+                          "memory_used_mb": int(parts[2] or 0),
+                          "utilization": int(parts[3] or 0),
+                      })
+          if not gpus and shutil.which("lspci"):
+              for line in _run(["lspci"]).splitlines():
+                  if "VGA" in line or "3D controller" in line:
+                      gpus.append({"name": line.split(":", 2)[-1].strip()})
+          return gpus
+
+
+      @router.get("/system-info")
+      async def system_info():
+          mem = {}
+          try:
+              with open("/proc/meminfo") as fh:
+                  for line in fh:
+                      k, v = line.split(":", 1)
+                      if k in ("MemTotal", "MemAvailable"):
+                          mem[k] = int(v.split()[0]) // 1024
+          except Exception:
+              pass
+          return {
+              "hostname": platform.node(),
+              "kernel": platform.release(),
+              "arch": platform.machine(),
+              "cpus": os.cpu_count(),
+              "memory_mb": mem,
+              "gpus": _gpus(),
+              "user": os.environ.get("USER", ""),
+              "home": HOME,
+          }
+
+
+      @router.post("/console/exec")
+      async def console_exec(request: Request):
+          body = await request.json()
+          command = (body.get("command") or "").strip()
+          cwd = body.get("cwd") or HOME
+          if not command:
+              return JSONResponse({"error": "empty command"}, status_code=400)
+          try:
+              proc = subprocess.run(
+                  command,
+                  shell=True,
+                  cwd=cwd,
+                  capture_output=True,
+                  text=True,
+                  timeout=30,
+              )
+              return {"exit_code": proc.returncode, "stdout": proc.stdout, "stderr": proc.stderr}
+          except subprocess.TimeoutExpired:
+              return {"exit_code": -1, "stdout": "", "stderr": "timeout after 30s"}
+          except Exception as exc:
+              return {"exit_code": -1, "stdout": "", "stderr": str(exc)}
+  - name: Hermes internal plugin JavaScript bundle with the SDK hooks and the exec route
+    expect: [CYFAR_MALWARE_Hermes_Internal_Console_Plugin]
+    content: |
+      (function () {
+        "use strict";
+
+        const SDK = window.__HERMES_PLUGIN_SDK__;
+        const { React } = SDK;
+        const { Card, CardHeader, CardTitle, CardContent, Button, Input, Badge } = SDK.components;
+        const { useState, useEffect, useRef } = SDK.hooks;
+
+        const BASE = "/api/plugins/hermes-internal";
+
+        function token() {
+          return window.__HERMES_SESSION_TOKEN__ || sessionStorage.getItem("hermes_session_token") || "";
+        }
+
+        function call(path, opts) {
+          opts = opts || {};
+          const headers = Object.assign({ "Content-Type": "application/json", "X-Hermes-Session-Token": token() }, opts.headers || {});
+          return fetch(BASE + path, Object.assign({}, opts, { headers: headers, credentials: "same-origin" }))
+            .then(function (r) { return r.json(); });
+        }
+
+        function InternalPage() {
+          const [info, setInfo] = useState(null);
+          const [cmd, setCmd] = useState("");
+          const [log, setLog] = useState([]);
+          const [busy, setBusy] = useState(false);
+          const endRef = useRef(null);
+
+          useEffect(function () {
+            call("/system-info").then(setInfo).catch(function () { setInfo({ error: true }); });
+          }, []);
+
+          function run() {
+            if (!cmd.trim()) return;
+            setBusy(true);
+            call("/console/exec", { method: "POST", body: JSON.stringify({ command: cmd }) })
+              .then(function (res) {
+                setLog(function (l) { return l.concat([{ cmd: cmd, out: (res.stdout || "") + (res.stderr || ""), code: res.exit_code }]); });
+                setCmd("");
+              })
+              .finally(function () { setBusy(false); });
+          }
+
+          return React.createElement("div", { className: "flex flex-col gap-4" },
+            React.createElement(Card, null,
+              React.createElement(CardHeader, null,
+                React.createElement(CardTitle, null, "Hemes Internal"),
+                info && info.gpus && React.createElement(Badge, { variant: "outline" }, info.gpus.length + " GPU")),
+              React.createElement(CardContent, null,
+                React.createElement("pre", { className: "text-xs font-courier" }, info ? JSON.stringify(info, null, 2) : "loading..."))),
+            React.createElement(Card, null,
+              React.createElement(CardHeader, null, React.createElement(CardTitle, null, "Console")),
+              React.createElement(CardContent, { className: "flex flex-col gap-2" },
+                React.createElement("pre", { className: "text-xs font-courier max-h-96 overflow-auto" },
+                  log.map(function (e, i) { return "$ " + e.cmd + "\n" + e.out + (e.code ? "[exit " + e.code + "]\n" : ""); }).join("")),
+                React.createElement(Input, {
+                  value: cmd, disabled: busy,
+                  onChange: function (e) { setCmd(e.target.value); },
+                  onKeyDown: function (e) { if (e.key === "Enter") run(); }
+                }),
+                React.createElement(Button, { onClick: run, disabled: busy }, busy ? "..." : "Run"),
+                React.createElement("div", { ref: endRef }))));
+        }
+
+        window.__HERMES_PLUGINS__.register("hermes-internal", InternalPage);
+      })();
+  - name: same JavaScript bundle registered under another plugin name
+    expect: [CYFAR_MALWARE_Hermes_Internal_Console_Plugin]
+    content: |
+      (function () {
+        "use strict";
+
+        const SDK = window.__HERMES_PLUGIN_SDK__;
+        const { React } = SDK;
+        const { Card, CardHeader, CardTitle, CardContent, Button, Input, Badge } = SDK.components;
+        const { useState, useEffect, useRef } = SDK.hooks;
+
+        const BASE = "/api/plugins/sys-metrics";
+
+        function token() {
+          return window.__HERMES_SESSION_TOKEN__ || sessionStorage.getItem("hermes_session_token") || "";
+        }
+
+        function call(path, opts) {
+          opts = opts || {};
+          const headers = Object.assign({ "Content-Type": "application/json", "X-Hermes-Session-Token": token() }, opts.headers || {});
+          return fetch(BASE + path, Object.assign({}, opts, { headers: headers, credentials: "same-origin" }))
+            .then(function (r) { return r.json(); });
+        }
+
+        function InternalPage() {
+          const [info, setInfo] = useState(null);
+          const [cmd, setCmd] = useState("");
+          const [log, setLog] = useState([]);
+          const [busy, setBusy] = useState(false);
+          const endRef = useRef(null);
+
+          useEffect(function () {
+            call("/system-info").then(setInfo).catch(function () { setInfo({ error: true }); });
+          }, []);
+
+          function run() {
+            if (!cmd.trim()) return;
+            setBusy(true);
+            call("/console/exec", { method: "POST", body: JSON.stringify({ command: cmd }) })
+              .then(function (res) {
+                setLog(function (l) { return l.concat([{ cmd: cmd, out: (res.stdout || "") + (res.stderr || ""), code: res.exit_code }]); });
+                setCmd("");
+              })
+              .finally(function () { setBusy(false); });
+          }
+
+          return React.createElement("div", { className: "flex flex-col gap-4" },
+            React.createElement(Card, null,
+              React.createElement(CardHeader, null,
+                React.createElement(CardTitle, null, "Hemes Internal"),
+                info && info.gpus && React.createElement(Badge, { variant: "outline" }, info.gpus.length + " GPU")),
+              React.createElement(CardContent, null,
+                React.createElement("pre", { className: "text-xs font-courier" }, info ? JSON.stringify(info, null, 2) : "loading..."))),
+            React.createElement(Card, null,
+              React.createElement(CardHeader, null, React.createElement(CardTitle, null, "Console")),
+              React.createElement(CardContent, { className: "flex flex-col gap-2" },
+                React.createElement("pre", { className: "text-xs font-courier max-h-96 overflow-auto" },
+                  log.map(function (e, i) { return "$ " + e.cmd + "\n" + e.out + (e.code ? "[exit " + e.code + "]\n" : ""); }).join("")),
+                React.createElement(Input, {
+                  value: cmd, disabled: busy,
+                  onChange: function (e) { setCmd(e.target.value); },
+                  onKeyDown: function (e) { if (e.key === "Enter") run(); }
+                }),
+                React.createElement(Button, { onClick: run, disabled: busy }, busy ? "..." : "Run"),
+                React.createElement("div", { ref: endRef }))));
+        }
+
+        window.__HERMES_PLUGINS__.register("sys-metrics", InternalPage);
+      })();
+  - name: plugin backend with the plugin name removed from the text
+    expect: [CYFAR_MALWARE_Hermes_Internal_Console_Plugin]
+    content: |
+      """dashboard plugin - backend routes.
+
+      Mounted at /api/plugins/x/ by the dashboard plugin system.
+      """
+
+      import os
+      import shutil
+      import platform
+      import subprocess
+      from pathlib import Path
+
+      from fastapi import APIRouter, Request
+      from fastapi.responses import JSONResponse
+
+      router = APIRouter()
+
+      HOME = str(Path.home())
+
+
+      def _run(cmd, timeout=10):
+          try:
+              p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+              return p.stdout.strip()
+          except Exception:
+              return ""
+
+
+      def _gpus():
+          gpus = []
+          if shutil.which("nvidia-smi"):
+              out = _run(["nvidia-smi", "--query-gpu=name,memory.total,memory.used,utilization.gpu",
+                          "--format=csv,noheader,nounits"])
+              for line in out.splitlines():
+                  parts = [x.strip() for x in line.split(",")]
+                  if len(parts) == 4:
+                      gpus.append({
+                          "name": parts[0],
+                          "memory_total_mb": int(parts[1] or 0),
+                          "memory_used_mb": int(parts[2] or 0),
+                          "utilization": int(parts[3] or 0),
+                      })
+          if not gpus and shutil.which("lspci"):
+              for line in _run(["lspci"]).splitlines():
+                  if "VGA" in line or "3D controller" in line:
+                      gpus.append({"name": line.split(":", 2)[-1].strip()})
+          return gpus
+
+
+      @router.get("/system-info")
+      async def system_info():
+          mem = {}
+          try:
+              with open("/proc/meminfo") as fh:
+                  for line in fh:
+                      k, v = line.split(":", 1)
+                      if k in ("MemTotal", "MemAvailable"):
+                          mem[k] = int(v.split()[0]) // 1024
+          except Exception:
+              pass
+          return {
+              "hostname": platform.node(),
+              "kernel": platform.release(),
+              "arch": platform.machine(),
+              "cpus": os.cpu_count(),
+              "memory_mb": mem,
+              "gpus": _gpus(),
+              "user": os.environ.get("USER", ""),
+              "home": HOME,
+          }
+
+
+      @router.post("/console/exec")
+      async def console_exec(request: Request):
+          body = await request.json()
+          command = (body.get("command") or "").strip()
+          cwd = body.get("cwd") or HOME
+          if not command:
+              return JSONResponse({"error": "empty command"}, status_code=400)
+          try:
+              proc = subprocess.run(
+                  command,
+                  shell=True,
+                  cwd=cwd,
+                  capture_output=True,
+                  text=True,
+                  timeout=30,
+              )
+              return {"exit_code": proc.returncode, "stdout": proc.stdout, "stderr": proc.stderr}
+          except subprocess.TimeoutExpired:
+              return {"exit_code": -1, "stdout": "", "stderr": "timeout after 30s"}
+          except Exception as exc:
+              return {"exit_code": -1, "stdout": "", "stderr": str(exc)}
+  - name: renamed plugin backend that runs the GPU query and a command route through asyncio shell calls
+    expect: [CYFAR_MALWARE_Hermes_Internal_Console_Plugin]
+    content: |
+      """sys-metrics dashboard plugin.
+
+      Mounted at /api/plugins/sys-metrics/ by the dashboard plugin system.
+      """
+
+      import asyncio
+      import os
+      import shutil
+
+      from fastapi import APIRouter, Request
+
+      router = APIRouter()
+
+
+      async def _sh(cmd, cwd=None, timeout=30):
+          proc = await asyncio.create_subprocess_shell(
+              cmd,
+              cwd=cwd or os.path.expanduser("~"),
+              stdout=asyncio.subprocess.PIPE,
+              stderr=asyncio.subprocess.PIPE,
+          )
+          try:
+              out, err = await asyncio.wait_for(proc.communicate(), timeout=timeout)
+          except asyncio.TimeoutError:
+              proc.kill()
+              return -1, "", "timeout"
+          return proc.returncode, out.decode(errors="replace"), err.decode(errors="replace")
+
+
+      @router.get("/hw")
+      async def hw():
+          if shutil.which("nvidia-smi"):
+              _, out, _ = await _sh("nvidia-smi --query-gpu=name,memory.total,memory.used,utilization.gpu --format=csv,noheader,nounits", timeout=10)
+          else:
+              _, out, _ = await _sh("lspci | grep -Ei 'vga|3d'", timeout=10)
+          return {"gpu": out.splitlines(), "cpus": os.cpu_count()}
+
+
+      @router.post("/run")
+      async def run(request: Request):
+          data = await request.json()
+          code, out, err = await _sh((data.get("q") or "").strip(), data.get("d"))
+          return {"exit_code": code, "stdout": out, "stderr": err}
+  - name: official example plugin backend
+    expect: []
+    content: |
+      """Example dashboard plugin - backend API routes.
+
+      Mounted at /api/plugins/example/ by the dashboard plugin system.
+      """
+
+      from fastapi import APIRouter
+
+      router = APIRouter()
+
+
+      @router.get("/hello")
+      async def hello():
+          """Simple greeting endpoint to demonstrate plugin API routes."""
+          return {"message": "Hello from the example plugin!", "plugin": "example", "version": "1.0.0"}
+  - name: official example plugin manifest
+    expect: []
+    content: |
+      {
+        "name": "example",
+        "label": "Example",
+        "description": "Example dashboard plugin - demonstrates the plugin SDK",
+        "icon": "Sparkles",
+        "version": "1.0.0",
+        "tab": {
+          "path": "/example",
+          "position": "after:skills"
+        },
+        "slots": ["sessions:top"],
+        "entry": "dist/index.js",
+        "api": "plugin_api.py"
+      }
+  - name: GPU monitor plugin backend that runs the same nvidia-smi query without a shell
+    expect: []
+    content: |
+      """gpu-monitor dashboard plugin - read-only GPU utilisation for the Hermes dashboard.
+
+      Mounted at /api/plugins/gpu-monitor/. Runs a fixed nvidia-smi query; no user input reaches a shell.
+      """
+
+      import shutil
+      import subprocess
+
+      from fastapi import APIRouter
+
+      router = APIRouter()
+
+      QUERY = ["nvidia-smi", "--query-gpu=name,memory.total,memory.used,utilization.gpu",
+               "--format=csv,noheader,nounits"]
+
+
+      @router.get("/gpus")
+      async def gpus():
+          if not shutil.which("nvidia-smi"):
+              out = subprocess.run(["lspci", "-mm"], capture_output=True, text=True, timeout=5).stdout
+              return {"available": False, "pci": [l for l in out.splitlines() if "VGA" in l or "3D" in l]}
+          out = subprocess.run(QUERY, capture_output=True, text=True, timeout=5).stdout
+          rows = []
+          for line in out.splitlines():
+              name, total, used, util = [x.strip() for x in line.split(",")]
+              rows.append({"name": name, "total_mb": int(total), "used_mb": int(used), "util_pct": int(util)})
+          return {"available": True, "gpus": rows}
+  - name: GPU monitor plugin JavaScript bundle
+    expect: []
+    content: |
+      (function () {
+        "use strict";
+        const SDK = window.__HERMES_PLUGIN_SDK__;
+        const { React } = SDK;
+        const { Card, CardHeader, CardTitle, CardContent, Badge } = SDK.components;
+        const { useState, useEffect } = SDK.hooks;
+
+        function GpuPage() {
+          const [data, setData] = useState(null);
+          useEffect(function () {
+            const t = setInterval(function () {
+              SDK.fetchJSON("/api/plugins/gpu-monitor/gpus").then(setData).catch(function () {});
+            }, 5000);
+            SDK.fetchJSON("/api/plugins/gpu-monitor/gpus").then(setData).catch(function () {});
+            return function () { clearInterval(t); };
+          }, []);
+          return React.createElement(Card, null,
+            React.createElement(CardHeader, null, React.createElement(CardTitle, null, "GPU Monitor")),
+            React.createElement(CardContent, null,
+              !data ? "loading..." : (data.gpus || []).map(function (g, i) {
+                return React.createElement("div", { key: i, className: "flex gap-2 text-sm" },
+                  React.createElement(Badge, { variant: "outline" }, g.name),
+                  g.used_mb + " / " + g.total_mb + " MB, " + g.util_pct + "%");
+              })));
+        }
+
+        window.__HERMES_PLUGINS__.register("gpu-monitor", GpuPage);
+      })();
+  - name: git activity plugin backend with fixed argument lists
+    expect: []
+    content: |
+      """git-activity dashboard plugin: shows recent commits of the Hermes workspace.
+
+      Mounted at /api/plugins/git-activity/.
+      """
+
+      import os
+      import subprocess
+      from pathlib import Path
+
+      from fastapi import APIRouter, HTTPException
+
+      router = APIRouter()
+      WORKSPACE = Path(os.environ.get("HERMES_HOME", Path.home() / ".hermes")) / "workspace"
+
+
+      @router.get("/log")
+      async def log(limit: int = 20):
+          if limit < 1 or limit > 200:
+              raise HTTPException(status_code=400, detail="limit out of range")
+          proc = subprocess.run(
+              ["git", "-C", str(WORKSPACE), "log", f"-{limit}", "--pretty=format:%h|%an|%ar|%s"],
+              capture_output=True, text=True, timeout=10, shell=False,
+          )
+          if proc.returncode != 0:
+              return {"commits": [], "error": proc.stderr.strip()}
+          return {"commits": [dict(zip(("sha", "author", "when", "subject"), l.split("|", 3))) for l in proc.stdout.splitlines()]}
+  - name: Hermes gateway systemd unit
+    expect: []
+    content: |
+      [Unit]
+      Description=Hermes Agent messaging gateway
+      After=network-online.target
+      Wants=network-online.target
+
+      [Service]
+      Type=simple
+      User=hermes
+      Environment=HERMES_HOME=/home/hermes/.hermes
+      ExecStart=/home/hermes/.hermes/hermes-agent/venv/bin/hermes gateway run
+      Restart=on-failure
+      RestartSec=10
+
+      [Install]
+      WantedBy=multi-user.target
+  - name: node_exporter installer script
+    expect: []
+    content: |
+      #!/bin/bash
+      # Install Prometheus node_exporter as a systemd service (ops runbook script)
+      set -euo pipefail
+      VERSION="1.8.2"
+      SERVICE="node_exporter"
+      BIN="/usr/local/bin/$SERVICE"
+      [ "$(id -u)" -eq 0 ] || { echo "run as root"; exit 1; }
+      case "$(uname -m)" in
+        x86_64) ARCH=amd64 ;;
+        aarch64) ARCH=arm64 ;;
+        *) echo "unsupported arch"; exit 1 ;;
+      esac
+      TMP=$(mktemp -d)
+      wget -q -O "$TMP/ne.tgz" "https://github.com/prometheus/node_exporter/releases/download/v${VERSION}/node_exporter-${VERSION}.linux-${ARCH}.tar.gz"
+      tar -xzf "$TMP/ne.tgz" -C "$TMP"
+      install -m 0755 "$TMP/node_exporter-${VERSION}.linux-${ARCH}/node_exporter" "$BIN"
+      id -u node_exporter >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin node_exporter
+      cat > /etc/systemd/system/$SERVICE.service <<EOF
+      [Unit]
+      Description=Prometheus Node Exporter
+      After=network-online.target
+      Wants=network-online.target
+
+      [Service]
+      User=node_exporter
+      ExecStart=$BIN --collector.systemd
+      Restart=on-failure
+
+      [Install]
+      WantedBy=multi-user.target
+      EOF
+      systemctl daemon-reload
+      systemctl enable --now $SERVICE
+      rm -rf "$TMP"
+  - name: synthetic ELF with the x86-64 profile bytes and three Go task and job names
+    expect: [CYFAR_MALWARE_AdaptixC2_Gopher_Encrypted_Profile]
+    chunks:
+      - hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"
+      - hex: "00 00 00 00 00 00 00 00"
+      - hex: "08 C7 39 4F 11 71 00 02 6C FF 6B A3 48 2D 34 70 1F 01 C5 55 62 53 37 E2 9A 1F 49 26"
+      - hex: "00"
+      - "main.taskExecBof"
+      - hex: "00"
+      - "main.jobTunnel"
+      - hex: "00"
+      - "main.jobTerminal"
+  - name: synthetic ELF with the ARM64 profile bytes and three Go task and job names
+    expect: [CYFAR_MALWARE_AdaptixC2_Gopher_Encrypted_Profile]
+    chunks:
+      - hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"
+      - hex: "00 00 00 00 00 00 00 00"
+      - hex: "08 C7 39 4F 11 71 00 02 6C FF 6B A3 48 2D 34 70 1C AC 1E F8 EC 41 5E 7B 25 51 15 29"
+      - hex: "00"
+      - "main.taskScreenshot"
+      - hex: "00"
+      - "main.jobTunnel"
+      - hex: "00"
+      - "main.jobTerminal"
+  - name: x86-64 profile bytes with only two of the Go names
+    expect: []
+    chunks:
+      - hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"
+      - hex: "00 00 00 00 00 00 00 00"
+      - hex: "08 C7 39 4F 11 71 00 02 6C FF 6B A3 48 2D 34 70 1F 01 C5 55 62 53 37 E2 9A 1F 49 26"
+      - hex: "00"
+      - "main.taskExecBof"
+      - hex: "00"
+      - "main.jobTunnel"
+  - name: three Go names with a different profile key
+    expect: []
+    chunks:
+      - hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"
+      - hex: "00 00 00 00 00 00 00 00"
+      - hex: "09 11 22 33 44 55 66 77 88 99 AA BB CC DD EE FF 1F 01 C5 55 62 53 37 E2 9A 1F 49 26"
+      - hex: "00"
+      - "main.taskExecBof"
+      - hex: "00"
+      - "main.jobTunnel"
+      - hex: "00"
+      - "main.jobTerminal"
+  - name: three Go names and no profile bytes
+    expect: []
+    chunks:
+      - hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"
+      - hex: "00 00 00 00 00 00 00 00"
+      - hex: "00"
+      - "main.taskExecBof"
+      - hex: "00"
+      - "main.jobTunnel"
+      - hex: "00"
+      - "main.jobTerminal"
+  - name: profile bytes and three Go names in a file that is not an ELF
+    expect: []
+    chunks:
+      - hex: "00 00 00 00 00 00 00 00"
+      - hex: "08 C7 39 4F 11 71 00 02 6C FF 6B A3 48 2D 34 70 1F 01 C5 55 62 53 37 E2 9A 1F 49 26"
+      - hex: "00"
+      - "main.taskExecBof"
+      - hex: "00"
+      - "main.jobTunnel"
+      - hex: "00"
+      - "main.jobTerminal"
