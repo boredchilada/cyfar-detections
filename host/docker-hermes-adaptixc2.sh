@@ -25,7 +25,7 @@ find /root/.hermes/plugins /home/*/.hermes/plugins /opt/data/plugins /var/lib/do
   echo "FOUND: $d"
   ls -la "$d/" 2>/dev/null
 done
-# Name-independent: a dashboard plugin backend that mounts /console/exec or runs a shell string. Review each hit; a legitimate plugin can use shell=True.
+# Name-independent: a dashboard plugin backend that mounts a console exec route or runs a shell string. Review each hit; a legitimate plugin can run shell strings too.
 grep -rlsE 'console/exec|create_subprocess_shell|shell[[:space:]]*=[[:space:]]*True' \
   /root/.hermes/plugins /home/*/.hermes/plugins /opt/data/plugins /var/lib/docker/volumes/*/_data/plugins --include=plugin_api.py 2>/dev/null | while read f; do
   echo "REVIEW: $f"
@@ -81,8 +81,8 @@ done
 echo "=== cron persistence ==="
 # Match by file name and by content: the cron file may have any name, and the same line may sit in /etc/crontab.
 {
-  find /etc/cron.d /var/spool/cron \( -name '.sysmon' -o -name '*kinst*' \) -type f 2>/dev/null
-  grep -rlsE ':8899/|kinst[0-9]*\.sh|supportxmr|\.kwdb|/\.sysmon' /etc/crontab /etc/cron.d /etc/cron.hourly /etc/cron.daily /var/spool/cron 2>/dev/null
+  find /etc/cron.d /var/spool/cron \( -name '.sysmon' -o -name '*kinst*' \) -type f 2>/dev/null || true
+  grep -rlsE ':8899/|kinst[0-9]*\.sh|supportxmr|\.kwdb|/\.sysmon' /etc/crontab /etc/cron.d /etc/cron.hourly /etc/cron.daily /var/spool/cron 2>/dev/null || true
 } | sort -u | while read f; do
   echo "FOUND: $f" && sed -n '1,40p' "$f"
 done

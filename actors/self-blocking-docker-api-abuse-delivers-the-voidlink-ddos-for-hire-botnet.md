@@ -56,6 +56,8 @@ Shared rule: `sid:1000231001` is counted once under this report. [A Miner Was On
 
 ## Known limits
 
+- `sid:1000231014` reads the `Mounts` list up to its first closing bracket. A mount entry with a nested list (for example tmpfs `Options`) placed before the root bind hides that bind from it.
+- The host script lists only `daemon.json.disabled-by-dockerpwn`. A `daemon.json` edited in place is no longer listed; review it by hand.
 - The body rules (`sid:1000231003`, `-004`, `-005`, `-006`, `-014`) read the request body, so Suricata must inspect it. Set `request-body-limit` to at least 100 KiB. A create request padded beyond the inspected window can hide the bind or chroot arguments.
 - `sid:1000231003` and `sid:1000231014` fire on any root bind mount, including legitimate host monitoring containers. JSON-escaped key names (for example `\u0042inds`) are not matched.
 - Only `sid:1000231001` covers TCP 2376 and 4243. The other Docker API rules match TCP 2375 only, so a daemon behind another port or a reverse proxy is not covered by them.

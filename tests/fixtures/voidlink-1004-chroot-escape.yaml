@@ -3,7 +3,7 @@ name: "voidlink 1004: Docker create body uses chroot for host-namespace escape"
 # The rule matches any source. Addresses default to hosts inside HOME_NET; the external
 # source test sets client_ip.
 rule: |-
-  alert http any any -> $HOME_NET 2375 (msg:"CYFAR ATTACK Docker API container create uses chroot for host-namespace escape";  flow:to_server,established;  http.method; content:"POST";  http.uri; content:"create"; pcre:"/\/(?:v[0-9.]+(?:\/|%2f))?containers(?:\/|%2f)create(?:\?|$)/i";  http.request_body; content:"\"chroot\""; pcre:"/\"chroot\"\s*,\s*\"\/(?:host|mnt)\"/";  reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md;  classtype:attempted-admin; sid:1000231004; rev:5;  metadata:created_at 2026_05_28, updated_at 2026_12_12;)
+  alert http any any -> $HOME_NET 2375 (msg:"CYFAR ATTACK Docker API container create uses chroot for host-namespace escape";  flow:to_server,established;  http.method; content:"POST";  http.uri; content:"create"; pcre:"/\/(?:v[0-9.]+(?:\/|%2f))?containers(?:\/|%2f)create(?:\?|$)/i";  http.request_body; content:"\"chroot\""; pcre:"/\"chroot\"\s*,\s*(?:\"[^\"]{0,64}\"\s*,\s*){0,3}\"\/(?:host|mnt)\"/";  reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md;  classtype:attempted-admin; sid:1000231004; rev:5;  metadata:created_at 2026_05_28, updated_at 2026_12_12;)
 
 tests:
   - name: "positive-chroot-host"
@@ -17,6 +17,18 @@ tests:
         Content-Type: application/json
       body: >-
         {"Image":"alpine","Cmd":["chroot","/host","/bin/bash"],"HostConfig":{"Binds":["/:/host"]}}
+
+  - name: "positive-chroot-with-option-before-host"
+    expected_sids: [1000231004]
+    request:
+      method: POST
+      uri: /v1.47/containers/create
+      host: 198.51.100.10
+      port: 2375
+      headers:
+        Content-Type: application/json
+      body: >-
+        {"Image":"alpine","Cmd":["chroot","--userspec=0:0","/host","/bin/sh"],"HostConfig":{"Binds":["/:/host"]}}
 
   - name: "positive-external-source"
     expected_sids: [1000231004]

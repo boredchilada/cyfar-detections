@@ -14,7 +14,7 @@ requests:
     host: deploy.corp.example
     port: 80
     client_ip: "10.0.0.50"
-    server_ip: "10.0.0.20"
+    server_ip: "10.0.0.120"
     headers:
       User-Agent: curl/7.88.1
       Accept: "*/*"

@@ -16,7 +16,7 @@ ls -la /var/tmp/.a /usr/local/lib/.a /tmp/.sys-health-monitor 2>/dev/null
 # --- Login-hook persistence ---
 # Respawns the worm on user login via profile.d or a shell startup file. The report shows /root/.bashrc; the startup
 # files of every other account are checked too, in case the MCP server does not run as root.
-for h in $( (getent passwd | cut -d: -f6; echo /root) | sort -u ); do
+(getent passwd | cut -d: -f6; echo /root) | sort -u | while IFS= read -r h; do
   grep -l 'pgrep.*var/tmp/\.a\|/var/tmp/\.wd' "$h/.bashrc" "$h/.profile" 2>/dev/null
 done
 grep -l 'pgrep.*var/tmp/\.a\|/var/tmp/\.wd' /etc/profile.d/.sys_alias.sh /etc/profile.d/*.sh 2>/dev/null
@@ -24,7 +24,7 @@ grep -l 'pgrep.*var/tmp/\.a\|/var/tmp/\.wd' /etc/profile.d/.sys_alias.sh /etc/pr
 # --- SSH persistence key (definitive) ---
 # The attacker's ed25519 key appended to authorized_keys. Checked in the home directory of every account, in both
 # authorized_keys and authorized_keys2 (OpenSSH reads both by default on some distributions).
-for h in $( (getent passwd | cut -d: -f6; echo /root) | sort -u ); do
+(getent passwd | cut -d: -f6; echo /root) | sort -u | while IFS= read -r h; do
   grep -HF 'AAAAC3NzaC1lZDI1NTE5AAAAIJKH4g/SD6c00i5PzlWWkwXJwIHEac+nlAjg6WeOHUq3' "$h/.ssh/authorized_keys" "$h/.ssh/authorized_keys2" 2>/dev/null
 done
 

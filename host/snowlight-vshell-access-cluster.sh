@@ -6,7 +6,8 @@
 CR=$(printf '\r')
 
 # 1. Check host PID namespace for user-space processes backed by a memfd executable (SNOWLIGHT runs VShell as /memfd:a (deleted))
-#    and for user-space processes posing as kernel threads. runc's own re-exec clone is skipped.
+#    and for user-space processes posing as kernel threads. runc's own re-exec clone is not reported as a memfd process when its
+#    command line is "runc init"; the kernel-thread name check still runs on it.
 #    A real kernel thread has an unreadable /proc/<pid>/exe, so a readable exe with a "[name]" argv[0] is a masquerade.
 for p in /proc/[0-9]*; do
     exe=$(readlink "$p/exe" 2>/dev/null) || continue
@@ -14,7 +15,7 @@ for p in /proc/[0-9]*; do
     cmd=$(tr '\0' ' ' < "$p/cmdline" 2>/dev/null || true)
     hit=
     case "$exe" in
-        /memfd:runc_cloned:*) continue ;;
+        /memfd:runc_cloned:*) case "$cmd" in "runc init"*) ;; *) hit=1 ;; esac ;;
         /memfd:*) hit=1 ;;
     esac
     case "${cmd%% *}" in

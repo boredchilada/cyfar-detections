@@ -1,7 +1,7 @@
 name: "NetScaler 871006 - INDEX Log Smuggling in a request header other than User-Agent (CVE-2026-88771, high)"
 
 rule: >-
-  alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"CYFAR EXPLOIT Citrix NetScaler INDEX log smuggling in request header"; flow:to_server,established; http.header; content:"INDEX:"; nocase; fast_pattern; pcre:"/^(?!user-agent:)[^\r\n]*INDEX\x3a[A-Za-z0-9+\/=]{60,}/im"; reference:cve,2026-88771; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/the-pitboss-pipeline-netscaler-log-poisoning-and-a-freebsd-sliver-implant.md; classtype:attempted-admin; priority:2; sid:1000871006; rev:1; metadata:created_at 2026_12_12, updated_at 2026_12_12;)
+  alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"CYFAR EXPLOIT Citrix NetScaler INDEX log smuggling in request header"; flow:to_server,established; http.header; content:"INDEX:"; nocase; fast_pattern; pcre:"/^(?!user-agent:)[^\r\n]*INDEX\x3a[A-Za-z0-9+\/=]{200,}/im"; reference:cve,2026-88771; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/the-pitboss-pipeline-netscaler-log-poisoning-and-a-freebsd-sliver-implant.md; classtype:attempted-admin; priority:2; sid:1000871006; rev:1; metadata:created_at 2026_12_12, updated_at 2026_12_12;)
 
 tests:
   - name: "positive-index-staging-in-referer"
@@ -25,7 +25,7 @@ tests:
       headers:
         User-Agent: "Mozilla/5.0 (X11; Linux x86_64) Firefox/130.0"
         Accept-Language: "en-US"
-        X-Requested-With: "index:bWtkaXIgLXAgL3Zhci92cG4vYm9va21hcmsvIC9uZXRzY2FsZXIvbnNfZ3VpL3Zwbi8gL3Zhci9uZXRzY2FsZXIvZ3VpL3Zwbi8="
+        X-Requested-With: "index:bWtkaXIgLXAgL3Zhci92cG4vYm9va21hcmsvIC9uZXRzY2FsZXIvbnNfZ3VpL3Zwbi8gL3Zhci9uZXRzY2FsZXIvZ3VpL3Zwbi8gJiYgY2QgL3Zhci90bXAgJiYgZmV0Y2ggLW8gLmggaHR0cDovL2YucHlscmsuY2MvcC9acTggJiYgY2htb2QgK3ggLmggJiYgLi8uaCA+L2Rldi9udWxsIDI+JjEgJg=="
 
   - name: "negative-index-staging-in-user-agent-belongs-to-871002"
     expected_sids: []
@@ -78,3 +78,14 @@ tests:
       port: 80
       headers:
         User-Agent: "Python-urllib/3.11"
+
+  - name: "negative-search-referer-with-index-operator-and-long-query"
+    expected_sids: []
+    request:
+      client_ip: 203.0.113.15
+      method: GET
+      uri: /vpn/index.html
+      port: 80
+      headers:
+        User-Agent: "Mozilla/5.0 (X11; Linux x86_64) Firefox/130.0"
+        Referer: "https://www.example.com/search?q=index:citrix+netscaler+gateway+login+page+error+troubleshooting+guide+for+administrators+and+helpdesk+staff"
