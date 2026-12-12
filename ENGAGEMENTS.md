@@ -16,7 +16,10 @@ Which rules came from which published engagement.
 | [Scan, Exploit, Spread: Inside SafeNetv2](https://cyfar.ca/engagements/scan-exploit-spread-inside-safenetv2) | [actors/scan-exploit-spread-inside-safenetv2.md](./actors/scan-exploit-spread-inside-safenetv2.md) | 3 | 1 | 0 | 1 | 5 |
 | [Highway to VShell: cPanel Cron Jobs, a Docker Upload, and SNOWLIGHT](https://cyfar.ca/engagements/highway-to-vshell-cpanel-cron-jobs-a-docker-upload-and-snowlight) | [actors/highway-to-vshell-cpanel-cron-jobs-a-docker-upload-and-snowlight.md](./actors/highway-to-vshell-cpanel-cron-jobs-a-docker-upload-and-snowlight.md) | 5 | 3 | 0 | 1 | 9 |
 | [Before the Clipboard: A cogni WordPress Kit Feeding DPRK's Contagious Interview](https://cyfar.ca/engagements/before-the-clipboard-a-cogni-wordpress-kit-feeding-dprks-contagious-interview) | [actors/cogni-cleaner-wordpress-clickfix-etherhiding.md](./actors/cogni-cleaner-wordpress-clickfix-etherhiding.md) | 6 | 5 | 3 | 1 | 15 |
+| "give me the mcp token": An ARTEX-Linked Operator Hunts Cloud and AI Keys (not yet published) | [actors/ai-agent-credential-hunter.md](./actors/ai-agent-credential-hunter.md) | 5 (+1 shared) | 0 | 3 | 1 | 9 |
 
 The TDGate report also cites Suricata SID `1000844001`, which is counted once under the earlier Ivanti Sentry report.
 
 The Hermes report cites Suricata SID 1000231001, which is counted once, under the VoidLink report.
+
+The "give me the mcp token" report also cites Suricata SID `1000231001`, which is counted once under the VoidLink report.

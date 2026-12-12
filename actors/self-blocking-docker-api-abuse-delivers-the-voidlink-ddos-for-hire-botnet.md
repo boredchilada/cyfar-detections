@@ -32,7 +32,7 @@ Self-blocking Docker Engine API abuse led to host escape and delivered the VoidL
 | [`host/voidlink-ddos-botnet-docker-abuse.sh`](../host/voidlink-ddos-botnet-docker-abuse.sh) | Host | `/tmp/pwn.sh content signature` | `pwn.sh` files containing `Universal Docker Pwn Script` |
 | [`host/voidlink-ddos-botnet-docker-abuse.sh`](../host/voidlink-ddos-botnet-docker-abuse.sh) | Host | `VoidLink on-disk footprint` | Masqueraded agent binaries, systemd unit, cron entry, and state directory |
 
-Shared rule: `sid:1000231001` is counted once under this report. [A Miner Was Only the First Clue: From Docker to Hermes and AdaptixC2](./a-miner-was-only-the-first-clue-from-docker-to-hermes-and-adaptixc2.md) also uses it.
+Shared rule: `sid:1000231001` is counted once under this report. [A Miner Was Only the First Clue: From Docker to Hermes and AdaptixC2](./a-miner-was-only-the-first-clue-from-docker-to-hermes-and-adaptixc2.md) and ["give me the mcp token": An ARTEX-Linked Operator Hunts Cloud and AI Keys](./ai-agent-credential-hunter.md) also use it.
 
 ## Tests
 
@@ -48,4 +48,5 @@ Shared rule: `sid:1000231001` is counted once under this report. [A Miner Was On
 - `sid:1000231010`: `tests/fixtures/voidlink-1010-bootstrap.yaml`
 - `sid:1000231011`: `tests/fixtures/voidlink-1011-create-internal.yaml`
 - `sid:1000231012`: `tests/fixtures/voidlink-1012-exec-start-internal.yaml`
+- URL-encoded API paths (`sid:1000231001` to `-004`, `-011`, `-012`): `tests/fixtures/docker-api-encoded-paths.yaml`
 - `sid:1000231013`: `tests/fixtures/voidlink-1013-bootstrap-token-shape.yaml`

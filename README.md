@@ -18,6 +18,7 @@ Each rule traces back to a specific engagement on the blog. The report has the c
 - [Scan, Exploit, Spread: Inside SafeNetv2](./actors/scan-exploit-spread-inside-safenetv2.md)
 - [Highway to VShell: cPanel Cron Jobs, a Docker Upload, and SNOWLIGHT](./actors/highway-to-vshell-cpanel-cron-jobs-a-docker-upload-and-snowlight.md)
 - [Before the Clipboard: A cogni WordPress Kit Feeding DPRK's Contagious Interview](./actors/cogni-cleaner-wordpress-clickfix-etherhiding.md)
+- ["give me the mcp token": An ARTEX-Linked Operator Hunts Cloud and AI Keys](./actors/ai-agent-credential-hunter.md) (report not yet published)
 
 ## What's in here
 
@@ -189,6 +190,20 @@ Actor page: [actors/cogni-cleaner-wordpress-clickfix-etherhiding.md](./actors/co
 | `sigma/cogni-cleaner-wordpress-clickfix-etherhiding-vantagesync-run.yml` | Sigma | 1 (Windows `registry_set` Run key persistence for Stage 5 `CacheMaintTask`/`Agreegator` or `VantageSync` `--background`) |
 | `sigma/cogni-cleaner-wordpress-clickfix-etherhiding-linux-autostart.yml` | Sigma | 1 (Linux `file_event` for `unixkernalloader.desktop`, `unixkernalloader/`, `.vs_cache/{main,key-agent}.js`, or `fz-resume-*.json`) |
 | `host/cogni-cleaner-wordpress-clickfix-etherhiding.sh` | Host | 1 read-only POSIX shell WordPress root, MU-plugin, `wp-config.php` lock, SQL/HTTP log, and Linux/macOS `--endpoint-home` triage |
+
+### Cloud and AI credential hunting through the Docker Engine API and MCP
+
+"give me the mcp token": An ARTEX-Linked Operator Hunts Cloud and AI Keys (report not yet published)
+
+Actor page: [actors/ai-agent-credential-hunter.md](./actors/ai-agent-credential-hunter.md)
+
+| File | Type | Rules |
+|------|------|-------|
+| `suricata/ai-agent-credential-hunter.rules` | Suricata | 5 (Docker host-root and disguised bind mounts, Mounts/volume source paths, external host-escape settings, external MCP JSON-RPC initialize, external VolumesFrom) |
+| `sigma/ai-agent-credential-hunter-grep.yml` | Sigma | 1 (grep-family search for cloud and model-provider credentials inside a container) |
+| `sigma/ai-agent-credential-hunter-useragents.yml` | Sigma | 1 (recon and ARTEX tool User-Agents in proxy logs) |
+| `sigma/ai-agent-credential-hunter-artex-files.yml` | Sigma | 1 (ARTEX install paths, task folders, and probe files) |
+| `host/ai-agent-credential-hunter.sh` | Host | 1 read-only Linux triage script (Docker and Podman host-root mounts, host-escape settings, container diffs, daemon events, session markers) |
 
 ### WordPress honeypot captures (no engagement report)
 

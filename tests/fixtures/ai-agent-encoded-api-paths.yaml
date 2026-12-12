@@ -1,0 +1,212 @@
+# Docker Engine 27.5.1 accepted every positive request below on 2026-12-11 and applied the root bind,
+# root mount source, borrowed mounts or root device. Suricata keeps %2F encoded in http.uri, so the rules
+# match "/" or "%2f" between path segments.
+name: AI agent credential hunter Docker rules - URL-encoded API path separators
+rule: 'alert http any any -> $HOME_NET any (msg:"CYFAR ATTACK Docker API container create binds the host root or a disguised host path"; flow:established,to_server; http.method; content:"POST"; http.uri; content:"create"; fast_pattern; pcre:"/\/(?:v[0-9.]+(?:\/|%2f))?containers(?:\/|%2f)create(?:\?|$)/i"; http.request_body; pcre:"/[,\[]\s*+\x22(?>\/|\x5c\/|\x5cu002f)(?:(?::|\x5cu003a)|(?:(?>\/|\x5c\/|\x5cu002f)|(?>\.|\x5cu002e){1,2}+(?=(?>\/|\x5c\/|\x5cu002f)|(?::|\x5cu003a))|(?>p|\x5cu00[57]0)(?>r|\x5cu00[57]2)(?>o|\x5cu00[46]f)(?>c|\x5cu00[46]3)(?>\/|\x5c\/|\x5cu002f)(?:(?!(?:(?>r|\x5cu00[57]2)(?>o|\x5cu00[46]f)(?>o|\x5cu00[46]f)(?>t|\x5cu00[57]4)|(?>c|\x5cu00[46]3)(?>w|\x5cu00[57]7)(?>d|\x5cu00[46]4))(?=(?>\/|\x5c\/|\x5cu002f)|(?::|\x5cu003a)))(?:[^\x22\x5c:\/]++|\x5cu(?!002f|003a)[0-9a-f]{4}|\x5c[^u\/])*+(?>\/|\x5c\/|\x5cu002f))*+(?:(?>r|\x5cu00[57]2)(?>o|\x5cu00[46]f)(?>o|\x5cu00[46]f)(?>t|\x5cu00[57]4)|(?>c|\x5cu00[46]3)(?>w|\x5cu00[57]7)(?>d|\x5cu00[46]4))(?=(?>\/|\x5c\/|\x5cu002f)|(?::|\x5cu003a))|(?:[^\x22\x5c:.]++|\.(?!(?>\.|\x5cu002e)(?=(?>\/|\x5c\/|\x5cu002f)|(?::|\x5cu003a)))|(?<!\/)(?<!\x5cu002f)\.|(?<!\/)(?<!\x5cu002f)\x5cu002e|\x5cu002e(?!(?>\.|\x5cu002e)(?=(?>\/|\x5c\/|\x5cu002f)|(?::|\x5cu003a)))|\x5cu(?!002e|003a)[0-9a-f]{4}|\x5c[^u])*+(?:(?<=\/)|(?<=\x5cu002f))(?>\.|\x5cu002e){2}(?=(?>\/|\x5c\/|\x5cu002f)|(?::|\x5cu003a)))(?:[^\x22\x5c:]++|\x5cu(?!003a)[0-9a-f]{4}|\x5c[^u])*+(?::|\x5cu003a))(?>\/|\x5c\/|\x5cu002f)(?:[^\x22\x5c]++|\x5c.)*+\x22(?=\s*+[,\]])/i"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/ai-agent-credential-hunter.md; classtype:attempted-admin; sid:1000583001; rev:2; metadata:created_at 2026_11_23, updated_at 2026_12_11, deployment Perimeter;)
+
+  alert http any any -> $HOME_NET any (msg:"CYFAR ATTACK Docker API mount or volume sources the host root or a disguised host path"; flow:established,to_server; http.method; content:"POST"; http.uri; content:"create"; fast_pattern; pcre:"/\/(?:v[0-9.]+(?:\/|%2f))?(?:containers|volumes|services)(?:\/|%2f)create(?:\?|$)/i"; http.request_body; pcre:"/[,\{]\s*+\x22(?:(?>s|\x5cu00[57]3|\xc5\xbf|\x5cu017f)(?>o|\x5cu00[46]f)(?>u|\x5cu00[57]5)(?>r|\x5cu00[57]2)(?>c|\x5cu00[46]3)(?>e|\x5cu00[46]5)|(?>d|\x5cu00[46]4)(?>e|\x5cu00[46]5)(?>v|\x5cu00[57]6)(?>i|\x5cu00[46]9)(?>c|\x5cu00[46]3)(?>e|\x5cu00[46]5))\x22\s*+:\s*+\x22(?>\/|\x5c\/|\x5cu002f)(?:\x22|(?>\/|\x5c\/|\x5cu002f)|(?>\.|\x5cu002e){1,2}+(?=(?>\/|\x5c\/|\x5cu002f)|\x22)|(?>p|\x5cu00[57]0)(?>r|\x5cu00[57]2)(?>o|\x5cu00[46]f)(?>c|\x5cu00[46]3)(?>\/|\x5c\/|\x5cu002f)(?:(?!(?:(?>r|\x5cu00[57]2)(?>o|\x5cu00[46]f)(?>o|\x5cu00[46]f)(?>t|\x5cu00[57]4)|(?>c|\x5cu00[46]3)(?>w|\x5cu00[57]7)(?>d|\x5cu00[46]4))(?=(?>\/|\x5c\/|\x5cu002f)|\x22))(?:[^\x22\x5c\/]++|\x5cu(?!002f)[0-9a-f]{4}|\x5c[^u\/])*+(?>\/|\x5c\/|\x5cu002f))*+(?:(?>r|\x5cu00[57]2)(?>o|\x5cu00[46]f)(?>o|\x5cu00[46]f)(?>t|\x5cu00[57]4)|(?>c|\x5cu00[46]3)(?>w|\x5cu00[57]7)(?>d|\x5cu00[46]4))(?=(?>\/|\x5c\/|\x5cu002f)|\x22)|(?:[^\x22\x5c.]++|\.(?!(?>\.|\x5cu002e)(?=(?>\/|\x5c\/|\x5cu002f)|\x22))|(?<!\/)(?<!\x5cu002f)\.|(?<!\/)(?<!\x5cu002f)\x5cu002e|\x5cu002e(?!(?>\.|\x5cu002e)(?=(?>\/|\x5c\/|\x5cu002f)|\x22))|\x5cu(?!002e)[0-9a-f]{4}|\x5c[^u])*+(?:(?<=\/)|(?<=\x5cu002f))(?>\.|\x5cu002e){2}(?=(?>\/|\x5c\/|\x5cu002f)|\x22))/i"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/ai-agent-credential-hunter.md; classtype:attempted-admin; sid:1000583002; rev:2; metadata:created_at 2026_11_23, updated_at 2026_12_11, deployment Perimeter;)
+
+  alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"CYFAR ATTACK Docker API container create with host-escape settings from external source"; flow:established,to_server; http.method; content:"POST"; http.uri; content:"create"; fast_pattern; pcre:"/\/(?:v[0-9.]+(?:\/|%2f))?containers(?:\/|%2f)create(?:\?|$)/i"; http.request_body; pcre:"/[,\{]\s*+\x22(?:(?>p|\x5cu00[57]0)(?>r|\x5cu00[57]2)(?>i|\x5cu00[46]9)(?>v|\x5cu00[57]6)(?>i|\x5cu00[46]9)(?>l|\x5cu00[46]c)(?>e|\x5cu00[46]5)(?>g|\x5cu00[46]7)(?>e|\x5cu00[46]5)(?>d|\x5cu00[46]4)\x22\s*+:\s*+true(?![a-z0-9_])|(?>p|\x5cu00[57]0)(?>i|\x5cu00[46]9)(?>d|\x5cu00[46]4)(?>m|\x5cu00[46]d)(?>o|\x5cu00[46]f)(?>d|\x5cu00[46]4)(?>e|\x5cu00[46]5)\x22\s*+:\s*+\x22(?>h|\x5cu00[46]8)(?>o|\x5cu00[46]f)(?>s|\x5cu00[57]3|\xc5\xbf|\x5cu017f)(?>t|\x5cu00[57]4)\x22|(?>c|\x5cu00[46]3)(?>a|\x5cu00[46]1)(?>p|\x5cu00[57]0)(?>a|\x5cu00[46]1)(?>d|\x5cu00[46]4)(?>d|\x5cu00[46]4)\x22\s*+:\s*+\[(?:\s*+\x22(?!(?:(?>c|\x5cu00[46]3)(?>a|\x5cu00[46]1)(?>p|\x5cu00[57]0)(?>_|\x5cu005f))?(?:(?>a|\x5cu00[46]1)(?>l|\x5cu00[46]c)(?>l|\x5cu00[46]c)|(?>s|\x5cu00[57]3|\xc5\xbf|\x5cu017f)(?>y|\x5cu00[57]9)(?>s|\x5cu00[57]3|\xc5\xbf|\x5cu017f)(?>_|\x5cu005f)(?>a|\x5cu00[46]1)(?>d|\x5cu00[46]4)(?>m|\x5cu00[46]d)(?>i|\x5cu00[46]9)(?>n|\x5cu00[46]e))\x22)(?:[^\x22\x5c]++|\x5c.)*+\x22\s*+,)*+\s*+\x22(?:(?>c|\x5cu00[46]3)(?>a|\x5cu00[46]1)(?>p|\x5cu00[57]0)(?>_|\x5cu005f))?(?:(?>a|\x5cu00[46]1)(?>l|\x5cu00[46]c)(?>l|\x5cu00[46]c)|(?>s|\x5cu00[57]3|\xc5\xbf|\x5cu017f)(?>y|\x5cu00[57]9)(?>s|\x5cu00[57]3|\xc5\xbf|\x5cu017f)(?>_|\x5cu005f)(?>a|\x5cu00[46]1)(?>d|\x5cu00[46]4)(?>m|\x5cu00[46]d)(?>i|\x5cu00[46]9)(?>n|\x5cu00[46]e))\x22|(?>s|\x5cu00[57]3|\xc5\xbf|\x5cu017f)(?>e|\x5cu00[46]5)(?>c|\x5cu00[46]3)(?>u|\x5cu00[57]5)(?>r|\x5cu00[57]2)(?>i|\x5cu00[46]9)(?>t|\x5cu00[57]4)(?>y|\x5cu00[57]9)(?>o|\x5cu00[46]f)(?>p|\x5cu00[57]0)(?>t|\x5cu00[57]4)\x22\s*+:\s*+\[(?:\s*+\x22(?!(?:(?>s|\x5cu00[57]3|\xc5\xbf|\x5cu017f)(?>e|\x5cu00[46]5)(?>c|\x5cu00[46]3)(?>c|\x5cu00[46]3)(?>o|\x5cu00[46]f)(?>m|\x5cu00[46]d)(?>p|\x5cu00[57]0)|(?>a|\x5cu00[46]1)(?>p|\x5cu00[57]0)(?>p|\x5cu00[57]0)(?>a|\x5cu00[46]1)(?>r|\x5cu00[57]2)(?>m|\x5cu00[46]d)(?>o|\x5cu00[46]f)(?>r|\x5cu00[57]2)|(?>s|\x5cu00[57]3|\xc5\xbf|\x5cu017f)(?>y|\x5cu00[57]9)(?>s|\x5cu00[57]3|\xc5\xbf|\x5cu017f)(?>t|\x5cu00[57]4)(?>e|\x5cu00[46]5)(?>m|\x5cu00[46]d)(?>p|\x5cu00[57]0)(?>a|\x5cu00[46]1)(?>t|\x5cu00[57]4)(?>h|\x5cu00[46]8)(?>s|\x5cu00[57]3|\xc5\xbf|\x5cu017f))(?>=|:|\x5cu003[ad])(?>u|\x5cu00[57]5)(?>n|\x5cu00[46]e)(?>c|\x5cu00[46]3)(?>o|\x5cu00[46]f)(?>n|\x5cu00[46]e)(?>f|\x5cu00[46]6)(?>i|\x5cu00[46]9)(?>n|\x5cu00[46]e)(?>e|\x5cu00[46]5)(?>d|\x5cu00[46]4)\x22)(?:[^\x22\x5c]++|\x5c.)*+\x22\s*+,)*+\s*+\x22(?:(?>s|\x5cu00[57]3|\xc5\xbf|\x5cu017f)(?>e|\x5cu00[46]5)(?>c|\x5cu00[46]3)(?>c|\x5cu00[46]3)(?>o|\x5cu00[46]f)(?>m|\x5cu00[46]d)(?>p|\x5cu00[57]0)|(?>a|\x5cu00[46]1)(?>p|\x5cu00[57]0)(?>p|\x5cu00[57]0)(?>a|\x5cu00[46]1)(?>r|\x5cu00[57]2)(?>m|\x5cu00[46]d)(?>o|\x5cu00[46]f)(?>r|\x5cu00[57]2)|(?>s|\x5cu00[57]3|\xc5\xbf|\x5cu017f)(?>y|\x5cu00[57]9)(?>s|\x5cu00[57]3|\xc5\xbf|\x5cu017f)(?>t|\x5cu00[57]4)(?>e|\x5cu00[46]5)(?>m|\x5cu00[46]d)(?>p|\x5cu00[57]0)(?>a|\x5cu00[46]1)(?>t|\x5cu00[57]4)(?>h|\x5cu00[46]8)(?>s|\x5cu00[57]3|\xc5\xbf|\x5cu017f))(?>=|:|\x5cu003[ad])(?>u|\x5cu00[57]5)(?>n|\x5cu00[46]e)(?>c|\x5cu00[46]3)(?>o|\x5cu00[46]f)(?>n|\x5cu00[46]e)(?>f|\x5cu00[46]6)(?>i|\x5cu00[46]9)(?>n|\x5cu00[46]e)(?>e|\x5cu00[46]5)(?>d|\x5cu00[46]4)\x22)/i"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/ai-agent-credential-hunter.md; classtype:attempted-admin; sid:1000583003; rev:2; metadata:created_at 2026_11_23, updated_at 2026_12_11, deployment Perimeter;)
+
+  alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"CYFAR POLICY Docker API container create borrows another container mounts (VolumesFrom) from external source"; flow:established,to_server; http.method; content:"POST"; http.uri; content:"create"; fast_pattern; pcre:"/\/(?:v[0-9.]+(?:\/|%2f))?containers(?:\/|%2f)create(?:\?|$)/i"; http.request_body; pcre:"/[,\{]\s*+\x22(?>v|\x5cu00[57]6)(?>o|\x5cu00[46]f)(?>l|\x5cu00[46]c)(?>u|\x5cu00[57]5)(?>m|\x5cu00[46]d)(?>e|\x5cu00[46]5)(?>s|\x5cu00[57]3|\xc5\xbf|\x5cu017f)(?>f|\x5cu00[46]6)(?>r|\x5cu00[57]2)(?>o|\x5cu00[46]f)(?>m|\x5cu00[46]d)\x22\s*+:\s*+\[\s*+\x22[^\x22]/i"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/ai-agent-credential-hunter.md; classtype:misc-activity; sid:1000583005; rev:2; metadata:created_at 2026_11_23, updated_at 2026_12_11, deployment Perimeter;)'
+tests:
+- name: binds-privileged-pidhost-encoded-slash-upper
+  expected_sids: &id001
+  - 1000583001
+  - 1000583003
+  request:
+    method: POST
+    uri: /containers%2Fcreate
+    host: 10.0.0.2:2375
+    client_ip: 198.51.100.10
+    port: 2375
+    headers:
+      Content-Type: application/json
+    body: '{"Image": "busybox", "Cmd": ["true"], "HostConfig": {"Binds": ["/:/host"], "Privileged": true, "PidMode": "host"}}'
+- name: binds-privileged-pidhost-encoded-slash-lower
+  expected_sids: *id001
+  request:
+    method: POST
+    uri: /containers%2fcreate
+    host: 10.0.0.2:2375
+    client_ip: 198.51.100.10
+    port: 2375
+    headers:
+      Content-Type: application/json
+    body: '{"Image": "busybox", "Cmd": ["true"], "HostConfig": {"Binds": ["/:/host"], "Privileged": true, "PidMode": "host"}}'
+- name: binds-privileged-pidhost-versioned-encoded-slashes
+  expected_sids: *id001
+  request:
+    method: POST
+    uri: /v1.47%2Fcontainers%2Fcreate
+    host: 10.0.0.2:2375
+    client_ip: 198.51.100.10
+    port: 2375
+    headers:
+      Content-Type: application/json
+    body: '{"Image": "busybox", "Cmd": ["true"], "HostConfig": {"Binds": ["/:/host"], "Privileged": true, "PidMode": "host"}}'
+- name: binds-privileged-pidhost-every-letter-encoded
+  expected_sids: *id001
+  request:
+    method: POST
+    uri: /%63%6f%6e%74%61%69%6e%65%72%73/%63%72%65%61%74%65
+    host: 10.0.0.2:2375
+    client_ip: 198.51.100.10
+    port: 2375
+    headers:
+      Content-Type: application/json
+    body: '{"Image": "busybox", "Cmd": ["true"], "HostConfig": {"Binds": ["/:/host"], "Privileged": true, "PidMode": "host"}}'
+- name: mounts-source-root-encoded-slash-upper
+  expected_sids: &id002
+  - 1000583002
+  request:
+    method: POST
+    uri: /containers%2Fcreate
+    host: 10.0.0.2:2375
+    client_ip: 198.51.100.10
+    port: 2375
+    headers:
+      Content-Type: application/json
+    body: '{"Image": "busybox", "Cmd": ["true"], "HostConfig": {"Mounts": [{"Type": "bind", "Source": "/", "Target": "/host"}]}}'
+- name: mounts-source-root-encoded-slash-lower
+  expected_sids: *id002
+  request:
+    method: POST
+    uri: /containers%2fcreate
+    host: 10.0.0.2:2375
+    client_ip: 198.51.100.10
+    port: 2375
+    headers:
+      Content-Type: application/json
+    body: '{"Image": "busybox", "Cmd": ["true"], "HostConfig": {"Mounts": [{"Type": "bind", "Source": "/", "Target": "/host"}]}}'
+- name: mounts-source-root-versioned-encoded-slashes
+  expected_sids: *id002
+  request:
+    method: POST
+    uri: /v1.47%2Fcontainers%2Fcreate
+    host: 10.0.0.2:2375
+    client_ip: 198.51.100.10
+    port: 2375
+    headers:
+      Content-Type: application/json
+    body: '{"Image": "busybox", "Cmd": ["true"], "HostConfig": {"Mounts": [{"Type": "bind", "Source": "/", "Target": "/host"}]}}'
+- name: mounts-source-root-every-letter-encoded
+  expected_sids: *id002
+  request:
+    method: POST
+    uri: /%63%6f%6e%74%61%69%6e%65%72%73/%63%72%65%61%74%65
+    host: 10.0.0.2:2375
+    client_ip: 198.51.100.10
+    port: 2375
+    headers:
+      Content-Type: application/json
+    body: '{"Image": "busybox", "Cmd": ["true"], "HostConfig": {"Mounts": [{"Type": "bind", "Source": "/", "Target": "/host"}]}}'
+- name: volumesfrom-encoded-slash-upper
+  expected_sids: &id003
+  - 1000583005
+  request:
+    method: POST
+    uri: /containers%2Fcreate
+    host: 10.0.0.2:2375
+    client_ip: 198.51.100.10
+    port: 2375
+    headers:
+      Content-Type: application/json
+    body: '{"Image": "busybox", "Cmd": ["true"], "HostConfig": {"VolumesFrom": ["mon"]}}'
+- name: volumesfrom-encoded-slash-lower
+  expected_sids: *id003
+  request:
+    method: POST
+    uri: /containers%2fcreate
+    host: 10.0.0.2:2375
+    client_ip: 198.51.100.10
+    port: 2375
+    headers:
+      Content-Type: application/json
+    body: '{"Image": "busybox", "Cmd": ["true"], "HostConfig": {"VolumesFrom": ["mon"]}}'
+- name: volumesfrom-versioned-encoded-slashes
+  expected_sids: *id003
+  request:
+    method: POST
+    uri: /v1.47%2Fcontainers%2Fcreate
+    host: 10.0.0.2:2375
+    client_ip: 198.51.100.10
+    port: 2375
+    headers:
+      Content-Type: application/json
+    body: '{"Image": "busybox", "Cmd": ["true"], "HostConfig": {"VolumesFrom": ["mon"]}}'
+- name: volumesfrom-every-letter-encoded
+  expected_sids: *id003
+  request:
+    method: POST
+    uri: /%63%6f%6e%74%61%69%6e%65%72%73/%63%72%65%61%74%65
+    host: 10.0.0.2:2375
+    client_ip: 198.51.100.10
+    port: 2375
+    headers:
+      Content-Type: application/json
+    body: '{"Image": "busybox", "Cmd": ["true"], "HostConfig": {"VolumesFrom": ["mon"]}}'
+- name: volume-device-root-encoded-slash-upper
+  expected_sids: &id004
+  - 1000583002
+  request:
+    method: POST
+    uri: /volumes%2Fcreate
+    host: 10.0.0.2:2375
+    client_ip: 198.51.100.10
+    port: 2375
+    headers:
+      Content-Type: application/json
+    body: '{"Name": "rootvol", "Driver": "local", "DriverOpts": {"type": "none", "o": "bind", "device": "/"}}'
+- name: volume-device-root-encoded-slash-lower
+  expected_sids: *id004
+  request:
+    method: POST
+    uri: /volumes%2fcreate
+    host: 10.0.0.2:2375
+    client_ip: 198.51.100.10
+    port: 2375
+    headers:
+      Content-Type: application/json
+    body: '{"Name": "rootvol", "Driver": "local", "DriverOpts": {"type": "none", "o": "bind", "device": "/"}}'
+- name: volume-device-root-versioned-encoded-slashes
+  expected_sids: *id004
+  request:
+    method: POST
+    uri: /v1.47%2Fvolumes%2Fcreate
+    host: 10.0.0.2:2375
+    client_ip: 198.51.100.10
+    port: 2375
+    headers:
+      Content-Type: application/json
+    body: '{"Name": "rootvol", "Driver": "local", "DriverOpts": {"type": "none", "o": "bind", "device": "/"}}'
+- name: volume-device-root-every-letter-encoded
+  expected_sids: *id004
+  request:
+    method: POST
+    uri: /%76%6f%6c%75%6d%65%73/%63%72%65%61%74%65
+    host: 10.0.0.2:2375
+    client_ip: 198.51.100.10
+    port: 2375
+    headers:
+      Content-Type: application/json
+    body: '{"Name": "rootvol", "Driver": "local", "DriverOpts": {"type": "none", "o": "bind", "device": "/"}}'
+- name: benign-app-bind-encoded-slash
+  expected_sids: []
+  request:
+    method: POST
+    uri: /containers%2Fcreate
+    host: 10.0.0.2:2375
+    client_ip: 198.51.100.10
+    port: 2375
+    headers:
+      Content-Type: application/json
+    body: '{"Image": "busybox", "HostConfig": {"Binds": ["/srv/app:/app"]}}'
+- name: benign-list-containers-encoded-slash
+  expected_sids: []
+  request:
+    method: GET
+    uri: /containers%2Fjson?all=1
+    host: 10.0.0.2:2375
+    client_ip: 198.51.100.10
+    port: 2375
