@@ -1,0 +1,44 @@
+name: "Ivanti Sentry look-alike traffic: other applications on TCP/8443, handleMessage routes elsewhere, and non-POST requests to the MICS paths"
+requests:
+  - name: "telegram-bot-webhook-on-8443"
+    method: POST
+    uri: "/bot/handleMessage"
+    host: "198.51.100.20:8443"
+    port: 8443
+    client_ip: "203.0.113.5"
+    server_ip: "10.0.5.100"
+    headers:
+      Content-Type: "application/json"
+      User-Agent: "TelegramBot (like TwitterBot)"
+    body: '{"update_id":918273645,"message":{"message_id":42,"chat":{"id":1234567,"type":"private"},"text":"/status"}}'
+  - name: "other-application-mics-handlemessage-route"
+    method: POST
+    uri: "/rooms/mics/handleMessage"
+    host: "198.51.100.20:8443"
+    port: 8443
+    client_ip: "203.0.113.5"
+    server_ip: "10.0.5.100"
+    headers:
+      Content-Type: "application/json"
+      User-Agent: "okhttp/4.12.0"
+    body: '{"room":"B2-114","mic":3,"muted":true}'
+  - name: "get-on-the-mics-handlemessage-path"
+    method: GET
+    uri: "/mics/api/v2/sentry/mics-config/handleMessage"
+    host: "198.51.100.20:8443"
+    port: 8443
+    client_ip: "203.0.113.5"
+    server_ip: "10.0.5.100"
+    headers:
+      User-Agent: "Mozilla/5.0 (compatible; Nmap Scripting Engine; https://nmap.org/book/nse.html)"
+  - name: "mics-login-form-post"
+    method: POST
+    uri: "/mics/j_spring_security_check"
+    host: "198.51.100.20:8443"
+    port: 8443
+    client_ip: "203.0.113.5"
+    server_ip: "10.0.5.100"
+    headers:
+      Content-Type: "application/x-www-form-urlencoded"
+      User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:126.0) Gecko/20100101 Firefox/126.0"
+    body: "j_username=miadmin&j_password=example-password&submit=Sign+In"
