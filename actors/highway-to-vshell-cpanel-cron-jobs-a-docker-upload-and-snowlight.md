@@ -34,12 +34,13 @@ Retesting the rules against variants of the published commands changed the follo
 - `CYFAR_MALWARE_SNOWLIGHT_Shell_Loader_Base64` matches the shell loader when it is wrapped in Base64.
 - Host script:
   - Step 3 searched for a carriage return with `\r`, which `grep -E` reads as the letter `r`. It now reports any carriage-return-terminated session line.
-  - Step 1 skips the `runc` re-exec clone (`/memfd:runc_cloned:`) and also reports user-space processes whose argv[0] is a bracketed kernel-thread name.
+  - Step 1 does not report the `runc` re-exec clone (`/memfd:runc_cloned:`) as a memfd process when its command line is `runc init`, and reports user-space processes whose argv[0] is a bracketed kernel-thread name.
   - Step 2 looks for any `<8-hex>ws` or `<8-hex>tcp` loader file in the common drop directories, and no longer lists `/tmp/log_de.log`: the loader only tests for that file, and responders create it as an exit guard.
   - Step 4 reports `createacct` calls only when the domain is `<account>.example.com` for the same `svc<6>` account name, and reports Cron `add_line` calls only when the command carries a marker, a `/slw` or `/slt` path, or a plain-HTTP fetch piped into a shell. The crontab search also matches the `s''lw` quote-split form.
 
 ## Known limits
 
+- A loader that names its memfd `runc_cloned:` and sets its command line to `runc init` is not reported by host step 1.
 - `CYFAR_MALWARE_SNOWLIGHT_Shell_Loader` matches the VShell-generated template. A script that is rewritten by hand to build the URLs, loader name and architecture branches from variables and fragments is not matched.
 - The Sigma rule reads the process command line. A cron shell whose command line holds only fragments (for example `f=s"l"w;curl${IFS}...$f|sh`) does not match; the `curl` or `wget` child process, which carries the expanded URL, does.
 - Suricata cannot decode JSON strings, so a Docker API body that escapes only a few characters of `Token:`, `/api/download/stageless`, `upx=` or `arch=linux_` is not matched by `sid:1000898004` or `sid:1000898008`, and `sid:1000898007` needs a run of eight escaped characters.
