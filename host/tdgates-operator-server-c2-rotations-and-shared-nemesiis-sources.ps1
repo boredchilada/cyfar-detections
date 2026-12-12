@@ -37,7 +37,7 @@ $tempPathPattern = '\\AppData\\Local\\Temp\\|\\Windows\\Temp\\'
 $agentFlagPattern = '(^|[\s"''])--(bypass|nosb)(\s|$|["''])'
 $autostartPattern = '\\Temp\\(svchost|tdx)\.exe|--(bypass|nosb)(\s|$|["''])|nm-helper\.exe|\\wmca-[0-9a-f]{8}\\|\\tdx\.exe'
 $iocAddresses = @('130.94.37.220', '149.104.111.71', '206.187.222.163', '38.76.169.180')
-$iocDomainPattern = '(^|\.)(876553\.xyz|123872\.xyz|888317\.xyz|cloudfare\.agency)\.?$|^pub-9f713b44098e49fc88246a955a24dd58\.r2\.dev\.?$|^td-pool-01\.f1push-eino\.workers\.dev\.?$|^gcc-delivering-yet-silver\.trycloudflare\.com\.?$'
+$iocDomainPattern = '(^|\.)(876553\.xyz|123872\.xyz|888317\.xyz|cloudfare\.agency)\.?$|^pub-(9f713b44098e49fc88246a955a24dd58|9156483da38d45109355f96a7ae12cc1)\.r2\.dev\.?$|^td-pool-01\.f1push-eino\.workers\.dev\.?$|^gcc-delivering-yet-silver\.trycloudflare\.com\.?$'
 $logPattern = '(?s)r2\.cloudflarestorage\.com|\.r2\.dev|''-f\[char\]47|DownloadFile.*tdx\.exe|tdx\.exe.*DownloadFile|certutil.*-urlcache.*(svchost\.exe|tdx\.exe|\.aspx)|certutil.*-decode.*\.aspx|svchost\.exe.*--bypass|149\.104\.111\.71|130\.94\.37\.220|123872\.xyz|888317\.xyz|cloudfare\.agency'
 
 # Search a folder tree to a fixed depth. Read errors become coverage errors; matches are still returned.

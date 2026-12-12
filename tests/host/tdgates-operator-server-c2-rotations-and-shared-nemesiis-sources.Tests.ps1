@@ -248,6 +248,7 @@ try {
         [pscustomobject]@{ Entry = '123872.xyz'; Type = 1; Data = '104.21.0.1' },
         [pscustomobject]@{ Entry = 'cloudfare.agency'; Type = 1; Data = '104.21.0.2' },
         [pscustomobject]@{ Entry = 'pub-9f713b44098e49fc88246a955a24dd58.r2.dev'; Type = 1; Data = '172.66.0.1' },
+        [pscustomobject]@{ Entry = 'pub-9156483da38d45109355f96a7ae12cc1.r2.dev'; Type = 1; Data = '172.66.0.4' },
         [pscustomobject]@{ Entry = 'td-pool-01.f1push-eino.workers.dev'; Type = 1; Data = '172.66.0.2' },
         [pscustomobject]@{ Entry = 'gcc-delivering-yet-silver.trycloudflare.com'; Type = 1; Data = '172.67.0.1' },
         [pscustomobject]@{ Entry = 'pub-0123456789abcdef0123456789abcdef.r2.dev'; Type = 1; Data = '172.66.0.3' },
@@ -261,7 +262,7 @@ try {
     Expect 'ioc_connection_with_owner' ($r.Out -match 'IOC-CONNECTION remote=130\.94\.37\.220:8443 state=Established pid=4242 name=agent\.exe') $r.Out
     Expect 'ioc_connection_unknown_owner' ($r.Out -match 'IOC-CONNECTION remote=149\.104\.111\.71:80 ') $r.Out
     Expect 'unlisted_connection_silent' (($r.Out -notmatch '203\.0\.113\.5') -and ($r.Out -notmatch '130\.94\.37\.2200')) $r.Out
-    foreach ($name in 'cdn.876553.xyz', '123872.xyz ', 'cloudfare.agency', 'pub-9f713b44098e49fc88246a955a24dd58.r2.dev', 'td-pool-01.f1push-eino.workers.dev', 'gcc-delivering-yet-silver.trycloudflare.com') {
+    foreach ($name in 'cdn.876553.xyz', '123872.xyz ', 'cloudfare.agency', 'pub-9f713b44098e49fc88246a955a24dd58.r2.dev', 'pub-9156483da38d45109355f96a7ae12cc1.r2.dev', 'td-pool-01.f1push-eino.workers.dev', 'gcc-delivering-yet-silver.trycloudflare.com') {
         Expect ('dns_cache_' + $name.Trim()) ($r.Out -match ('IOC-DNS-CACHE name=' + [regex]::Escape($name))) $r.Out
     }
     Expect 'dns_cache_lookalikes_silent' ($r.Out -notmatch 'pub-0123456789abcdef|www\.cloudflare\.com|notcloudfare|123872\.xyz\.example') $r.Out
