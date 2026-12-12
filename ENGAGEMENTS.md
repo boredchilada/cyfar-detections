@@ -17,7 +17,7 @@ Which rules came from which published engagement.
 | [Highway to VShell: cPanel Cron Jobs, a Docker Upload, and SNOWLIGHT](https://cyfar.ca/engagements/highway-to-vshell-cpanel-cron-jobs-a-docker-upload-and-snowlight) | [actors/highway-to-vshell-cpanel-cron-jobs-a-docker-upload-and-snowlight.md](./actors/highway-to-vshell-cpanel-cron-jobs-a-docker-upload-and-snowlight.md) | 5 | 3 | 0 | 1 | 9 |
 | [Before the Clipboard: A cogni WordPress Kit Feeding DPRK's Contagious Interview](https://cyfar.ca/engagements/before-the-clipboard-a-cogni-wordpress-kit-feeding-dprks-contagious-interview) | [actors/cogni-cleaner-wordpress-clickfix-etherhiding.md](./actors/cogni-cleaner-wordpress-clickfix-etherhiding.md) | 6 | 5 | 3 | 1 | 15 |
 | "give me the mcp token": An ARTEX-Linked Operator Hunts Cloud and AI Keys (not yet published) | [actors/ai-agent-credential-hunter.md](./actors/ai-agent-credential-hunter.md) | 5 (+1 shared) | 0 | 3 | 1 | 9 |
-| [TDGate's Operator Server, C2 Rotations, and Shared NemesIIS Sources](https://cyfar.ca/engagements/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources) | [actors/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.md](./actors/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.md) | 14 | 7 | 5 | 1 | 27 |
+| [TDGate's Operator Server, C2 Rotations, and Shared NemesIIS Sources](https://cyfar.ca/engagements/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources) | [actors/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.md](./actors/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.md) | 20 | 7 | 5 | 1 | 33 |
 
 The TDGate report also cites Suricata SID `1000844001`, which is counted once under the earlier Ivanti Sentry report.
 
@@ -25,4 +25,4 @@ The Hermes report cites Suricata SID 1000231001, which is counted once, under th
 
 The "give me the mcp token" report also cites Suricata SID `1000231001`, which is counted once under the VoidLink report.
 
-The TDGate operator-server report also extends these Part 1 artifacts in place: Suricata SIDs `1000876004` and `1000876005`, the three Part 1 YARA rules, the Linux delivery Sigma rule, and the Linux triage script. They stay counted under the Part 1 row.
+The TDGate operator-server report also extends these Part 1 artifacts in place: Suricata SIDs `1000876001`, `1000876004` and `1000876005`, the three Part 1 YARA rules, the Linux delivery Sigma rule, and the Linux triage script. They stay counted under the Part 1 row.
