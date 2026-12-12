@@ -1,7 +1,7 @@
 name: "EXPLOIT cPanel Basic Auth CRLF Session Injection (CVE-2026-41940)"
 
 rule: >-
-  alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"CYFAR EXPLOIT cPanel Basic Auth CRLF session injection"; flow:to_server,established; http.header; content:"authorization: basic "; nocase; base64_decode:bytes 256,offset 0,relative; base64_data; pcre:"/\r?\n(?:successful_(?:internal|external)_auth_with_timestamp|hasroot|tfa_verified)=/"; reference:cve,2026-41940; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/highway-to-vshell-cpanel-cron-jobs-a-docker-upload-and-snowlight.md; classtype:attempted-admin; sid:1000898001; rev:2; metadata:created_at 2026_10_21, updated_at 2026_11_23, deployment Ingress;)
+  alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"CYFAR EXPLOIT cPanel Basic Auth CRLF session injection"; flow:to_server,established; http.header; content:"authorization: basic "; nocase; base64_decode:bytes 4096,offset 0,relative; base64_data; pcre:"/\r?\n(?:successful_(?:internal|external)_auth_with_timestamp|hasroot|tfa_verified)=/"; reference:cve,2026-41940; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/highway-to-vshell-cpanel-cron-jobs-a-docker-upload-and-snowlight.md; classtype:attempted-admin; sid:1000898001; rev:3; metadata:created_at 2026_10_21, updated_at 2026_12_12, deployment Ingress;)
 
 tests:
   - name: "positive-captured-cpanel-crlf-basic-auth"
@@ -51,3 +51,79 @@ tests:
       headers:
         Content-Type: "application/x-www-form-urlencoded"
       body: "user=root&pass=invalid"
+
+  - name: "positive-300-character-throwaway-password-before-injected-lines"
+    expected_sids: [1000898001]
+    request:
+      client_ip: 198.51.100.10
+      server_ip: 10.0.0.25
+      port: 2087
+      method: GET
+      uri: "/"
+      host: "198.51.100.77:2087"
+      headers:
+        User-Agent: "curl/8.5.0"
+        Accept: "*/*"
+        Cookie: "whostmgrsession=%3AHq3xV9mZt0Wd5Js1"
+        Authorization: "Basic cm9vdDpBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUENCnN1Y2Nlc3NmdWxfaW50ZXJuYWxfYXV0aF93aXRoX3RpbWVzdGFtcD0xNzkxNzQyMjQ2DQpoYXNyb290PTANCm54PWszcDlxej0x"
+
+  - name: "positive-short-password-control"
+    expected_sids: [1000898001]
+    request:
+      client_ip: 198.51.100.10
+      server_ip: 10.0.0.25
+      port: 2087
+      method: GET
+      uri: "/"
+      host: "198.51.100.77:2087"
+      headers:
+        User-Agent: "curl/8.5.0"
+        Accept: "*/*"
+        Cookie: "whostmgrsession=%3AHq3xV9mZt0Wd5Js1"
+        Authorization: "Basic cm9vdDp4DQpzdWNjZXNzZnVsX2ludGVybmFsX2F1dGhfd2l0aF90aW1lc3RhbXA9MTc5MTc0MjI0Ng0KaGFzcm9vdD0wDQpueD1rM3A5cXo9MQ=="
+
+  - name: "positive-reordered-keys-shifted-base64-alignment"
+    expected_sids: [1000898001]
+    request:
+      client_ip: 198.51.100.10
+      server_ip: 10.0.0.25
+      port: 2087
+      method: GET
+      uri: "/"
+      host: "198.51.100.77:2087"
+      headers:
+        User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+        Accept-Encoding: "gzip, deflate"
+        Accept: "*/*"
+        Connection: "close"
+        Authorization: "Basic cm9vdDpwdw0KaGFzcm9vdD0wDQpueD1xMXcyZTM9MQ0Kc3VjY2Vzc2Z1bF9pbnRlcm5hbF9hdXRoX3dpdGhfdGltZXN0YW1wPTE3OTE3NDk4NzE="
+        Cookie: "whostmgrsession=%3APz8rN1sQe4Lb7Kx2"
+
+  - name: "negative-whm-api-listaccts-basic-auth"
+    expected_sids: []
+    request:
+      client_ip: 198.51.100.10
+      server_ip: 10.0.0.25
+      port: 2087
+      method: GET
+      uri: "/json-api/listaccts?api.version=1"
+      host: "cp1.hosting.example:2087"
+      headers:
+        User-Agent: "python-requests/2.31.0"
+        Authorization: "Basic cm9vdDpWcTgjbVQyIXJMcDlzWHc0"
+        Accept: "application/json"
+
+  - name: "negative-whm-login-wrong-password"
+    expected_sids: []
+    request:
+      client_ip: 198.51.100.10
+      server_ip: 10.0.0.25
+      port: 2087
+      method: POST
+      uri: "/login/?login_only=1"
+      host: "cp1.hosting.example:2087"
+      headers:
+        User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:132.0) Gecko/20100101 Firefox/132.0"
+        Content-Type: "application/x-www-form-urlencoded"
+        Accept: "application/json"
+      body: "user=root&pass=Summer2026%21x"

@@ -20,6 +20,23 @@ rule CYFAR_MALWARE_SNOWLIGHT_Shell_Loader {
         filesize < 5KB and $w and $v and ($s1 or $s2) and $g and $u
 }
 
+rule CYFAR_MALWARE_SNOWLIGHT_Shell_Loader_Base64 {
+    meta:
+        description = "Detects the VShell /slw or /slt (linux.sh) SNOWLIGHT shell loader when it is Base64-encoded, for example echo <blob> | base64 -d | sh"
+        author = "Cyfar"
+        category = "malware"
+        date = "2026-12-12"
+        reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/highway-to-vshell-cpanel-cron-jobs-a-docker-upload-and-snowlight.md"
+    strings:
+        $w = "writeablex" base64
+        $g = "&stage=true" base64
+        $u = "urllib.urlretrieve" base64
+        $s1 = "&t=ws&a=" base64
+        $s2 = "&t=tcp&a=" base64
+    condition:
+        filesize < 20KB and $w and $g and $u and ($s1 or $s2)
+}
+
 rule CYFAR_MALWARE_SNOWLIGHT_Loader_ELF {
     meta:
         description = "Detects SNOWLIGHT in-memory ELF loaders across x86-64, x86, ARM64, and ARMv7"

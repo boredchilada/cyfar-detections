@@ -39,3 +39,18 @@ tests:
       host: "92.119.178.59:8988"
       headers:
         User-Agent: "curl/8.5.0"
+
+  - name: "negative-firefox48-legacy-browser-page-request"
+    expected_sids: []
+    request:
+      client_ip: 10.0.0.25
+      server_ip: 92.119.178.59
+      port: 80
+      method: GET
+      uri: "/news/index.html"
+      host: "www.example.org"
+      headers:
+        User-Agent: "Mozilla/5.0 (Windows NT 6.1; rv:48.0) Gecko/20100101 Firefox/48.0"
+        Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"
+        Accept-Encoding: "gzip, deflate"
+        Connection: "keep-alive"

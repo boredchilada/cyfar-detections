@@ -1,0 +1,37 @@
+title: CYFAR MALWARE SNOWLIGHT /slw or /slt loader retrieval from cron or loader launch
+id: 9a7b3c2e-4f1d-48a2-9e81-7f6d2b4a5c89
+status: experimental
+description: Detects Linux command lines that fetch the VShell /slw or /slt selector with curl or wget, request a SNOWLIGHT architecture stage, carry the cPanel cron RCEOK probe, or name the <8-hex>ws or <8-hex>tcp loader file.
+author: Cyfar
+date: 2026-10-21
+modified: 2026-12-12
+references:
+  - https://github.com/boredchilada/cyfar-detections/blob/main/actors/highway-to-vshell-cpanel-cron-jobs-a-docker-upload-and-snowlight.md
+logsource:
+  category: process_creation
+  product: linux
+detection:
+  selection_cron:
+    CommandLine|contains|all:
+      - 'RCEOK'
+      - 'public_html/.s.txt'
+      - '/slw'
+  selection_slw_fetch:
+    CommandLine|re: '\b(?:curl|wget)\b[^|;]*/sl[wt](?:[\s|;)"'']|$)'
+  selection_stage_url:
+    CommandLine|re: '[?&]t=(?:ws|tcp)&a=(?:l32|l64|a32|a64)&stage=true'
+  selection_loader:
+    CommandLine|contains: 'a19b30acws'
+  selection_loader_pattern:
+    CommandLine|re: '(?:^|[\s/"''])[0-9a-f]{8}(?:ws|tcp)(?:[\s"'';&|)]|$)'
+  condition: 1 of selection_*
+falsepositives:
+  - An administrator fetching a file whose last path segment is exactly /slw
+level: high
+tags:
+  - attack.persistence
+  - attack.t1053.003
+  - attack.execution
+  - attack.t1059.004
+  - attack.command_and_control
+  - attack.t1105
