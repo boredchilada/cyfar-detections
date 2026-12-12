@@ -1,0 +1,80 @@
+name: "NetScaler 871006 - INDEX Log Smuggling in a request header other than User-Agent (CVE-2026-88771, high)"
+
+rule: >-
+  alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"CYFAR EXPLOIT Citrix NetScaler INDEX log smuggling in request header"; flow:to_server,established; http.header; content:"INDEX:"; nocase; fast_pattern; pcre:"/^(?!user-agent:)[^\r\n]*INDEX\x3a[A-Za-z0-9+\/=]{60,}/im"; reference:cve,2026-88771; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/the-pitboss-pipeline-netscaler-log-poisoning-and-a-freebsd-sliver-implant.md; classtype:attempted-admin; priority:2; sid:1000871006; rev:1; metadata:created_at 2026_12_12, updated_at 2026_12_12;)
+
+tests:
+  - name: "positive-index-staging-in-referer"
+    expected_sids: [1000871006]
+    request:
+      client_ip: 203.0.113.15
+      method: GET
+      uri: /logon/LogonPoint/tmindex.html
+      port: 80
+      headers:
+        User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+        Referer: "INDEX:bWtkaXIgLXAgL3Zhci92cG4vYm9va21hcmsvIC9uZXRzY2FsZXIvbnNfZ3VpL3Zwbi8gL3Zhci9uZXRzY2FsZXIvZ3VpL3Zwbi87IGVjaG8gTlgtQ1ZFLU9LID4gL3Zhci92cG4vYm9va21hcmsvbnhfdmVyaWZ5Lmh0bWw7IGVjaG8gTlgtQ1ZFLU9LID4gL25ldHNjYWxlci9uc19ndWkvdnBuL254X3ZlcmlmeS5odG1sOyBlY2hvIE5YLUNWRS1PSyA+IC92YXIvbmV0c2NhbGVyL2d1aS92cG4vbnhfdmVyaWZ5Lmh0bWw7IGVjaG8gJzw/cGhwIGVjaG8oc3lzdGVtKCRfR0VUWzBdKSk7ID8+JyA+IC92YXIvdnBuL3RoZW1lL3gucGhwOyBjaG1vZCA3NTUgL3Zhci92cG4vdGhlbWUveC5waHA="
+
+  - name: "positive-index-staging-in-a-custom-header-after-other-headers"
+    expected_sids: [1000871006]
+    request:
+      client_ip: 203.0.113.15
+      method: GET
+      uri: /vpn/index.html
+      port: 80
+      headers:
+        User-Agent: "Mozilla/5.0 (X11; Linux x86_64) Firefox/130.0"
+        Accept-Language: "en-US"
+        X-Requested-With: "index:bWtkaXIgLXAgL3Zhci92cG4vYm9va21hcmsvIC9uZXRzY2FsZXIvbnNfZ3VpL3Zwbi8gL3Zhci9uZXRzY2FsZXIvZ3VpL3Zwbi8="
+
+  - name: "negative-index-staging-in-user-agent-belongs-to-871002"
+    expected_sids: []
+    request:
+      client_ip: 203.0.113.15
+      method: GET
+      uri: /logon/LogonPoint/tmindex.html
+      port: 80
+      headers:
+        User-Agent: "INDEX:bWtkaXIgLXAgL3Zhci92cG4vYm9va21hcmsvIC9uZXRzY2FsZXIvbnNfZ3VpL3Zwbi8gL3Zhci9uZXRzY2FsZXIvZ3VpL3Zwbi8="
+
+  - name: "negative-search-engine-referer-with-index-operator"
+    expected_sids: []
+    request:
+      client_ip: 203.0.113.15
+      method: GET
+      uri: /logon/LogonPoint/index.html
+      port: 80
+      headers:
+        User-Agent: "Mozilla/5.0 (X11; Linux x86_64) Firefox/130.0"
+        Referer: "https://www.google.com/search?q=index:netscaler+gateway+logon+portal+guide+admin"
+
+  - name: "negative-short-index-token-in-referer"
+    expected_sids: []
+    request:
+      client_ip: 203.0.113.15
+      method: GET
+      uri: /logon/LogonPoint/index.html
+      port: 80
+      headers:
+        User-Agent: "Mozilla/5.0 (X11; Linux x86_64) Firefox/130.0"
+        Referer: "https://intranet.example.org/INDEX:short"
+
+  - name: "negative-crawler-user-agent-with-siteindex-token"
+    expected_sids: []
+    request:
+      client_ip: 203.0.113.15
+      method: GET
+      uri: /logon/LogonPoint/index.html
+      port: 80
+      headers:
+        User-Agent: "Mozilla/5.0 (compatible; SiteIndex:crawler/2.1; +https://intranet.example.org/bot)"
+
+  - name: "negative-python-urllib-health-check"
+    expected_sids: []
+    request:
+      client_ip: 203.0.113.15
+      method: GET
+      uri: /logon/LogonPoint/tmindex.html
+      port: 80
+      headers:
+        User-Agent: "Python-urllib/3.11"
