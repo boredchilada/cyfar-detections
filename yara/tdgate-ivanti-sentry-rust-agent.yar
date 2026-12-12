@@ -1,9 +1,10 @@
 rule CYFAR_MALWARE_TDGate_High_Confidence {
     meta:
-        description = "TDGate Rust C2, reverse proxy, and relay (configured build)"
+        description = "TDGate Rust C2, reverse proxy, and relay (configured Linux ELF or Windows PE build)"
         author = "Cyfar"
         category = "malware"
         date = "2026-11-02"
+        modified = "2026-12-11"
         reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/self-deleting-after-c2-check-in-tdgate-delivery-commands-targeting-ivanti.md"
         sha256 = "f65b95003379ee8e8a6eaeef1405af5d5d7282ab93567b4622d917a5d9f1335d"
         severity = "critical"
@@ -16,17 +17,18 @@ rule CYFAR_MALWARE_TDGate_High_Confidence {
         $tun_local = "td-tun.local" ascii
         $gate_local = "td-gate.local" ascii
     condition:
-        uint32(0) == 0x464C457F and
+        (uint32(0) == 0x464C457F or uint16(0) == 0x5A4D) and
         filesize > 500000 and filesize < 10000000 and
         3 of them
 }
 
 rule CYFAR_MALWARE_TDGate_Family_Behavior {
     meta:
-        description = "TDGate family protocol, runtime, file, and operator strings"
+        description = "TDGate family protocol, runtime, file, and operator strings in Linux ELF and Windows PE builds"
         author = "Cyfar"
         category = "malware"
         date = "2026-11-02"
+        modified = "2026-12-11"
         reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/self-deleting-after-c2-check-in-tdgate-delivery-commands-targeting-ivanti.md"
         sha256 = "f65b95003379ee8e8a6eaeef1405af5d5d7282ab93567b4622d917a5d9f1335d"
         severity = "high"
@@ -57,17 +59,18 @@ rule CYFAR_MALWARE_TDGate_Family_Behavior {
         $z_dup = "已复制: 新实例已启动" ascii
         $z_dl = "下载载荷失败" ascii
     condition:
-        uint32(0) == 0x464C457F and
+        (uint32(0) == 0x464C457F or uint16(0) == 0x5A4D) and
         filesize > 500000 and filesize < 20000000 and
         10 of them
 }
 
 rule CYFAR_HUNTING_TDGate_Build_Environment {
     meta:
-        description = "TDGate inspected-build compiler path and crate fingerprint"
+        description = "TDGate inspected-build compiler path and crate fingerprint in Linux ELF and Windows PE builds"
         author = "Cyfar"
         category = "info"
         date = "2026-11-02"
+        modified = "2026-12-11"
         reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/self-deleting-after-c2-check-in-tdgate-delivery-commands-targeting-ivanti.md"
         sha256 = "f65b95003379ee8e8a6eaeef1405af5d5d7282ab93567b4622d917a5d9f1335d"
         severity = "informational"
@@ -83,7 +86,7 @@ rule CYFAR_HUNTING_TDGate_Build_Environment {
         $rsa_crate = "rsa-0.9.10" ascii
         $hmac = "hmac-0.12.1" ascii
     condition:
-        uint32(0) == 0x464C457F and
+        (uint32(0) == 0x464C457F or uint16(0) == 0x5A4D) and
         $rustc_hash and $builder and $oxitls and
         3 of ($chacha, $rustls, $aes_gcm, $curve, $rsa_crate, $hmac)
 }
