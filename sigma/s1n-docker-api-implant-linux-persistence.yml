@@ -1,0 +1,35 @@
+title: CYFAR MALWARE s1n installer unit, keeper and autostart files
+id: b6fa86b4-344d-4002-8379-03773039afc9
+status: experimental
+description: >-
+  Detects files the s1n installer and agent write under their default name systemd-resolved-helper:
+  the system or user service unit, the root and per-user install folders, the agent's keeper script,
+  and the XDG autostart entry. No systemd package ships a unit or folder with this name.
+author: Cyfar
+date: 2026-12-12
+references:
+  - https://github.com/boredchilada/cyfar-detections/blob/main/actors/five-ways-to-land-one-implant-s1n-1-5-against-an-exposed-docker-api.md
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection_unit:
+    TargetFilename|endswith: '/systemd-resolved-helper.service'
+  selection_install_dir:
+    TargetFilename|contains:
+      - '/lib/systemd/systemd-resolved-helper/'
+      - '/.systemd-resolved-helper/'
+      - '/.systemd-resolved-helper.d/'
+  selection_keeper:
+    TargetFilename|endswith: '/.systemd-resolved-helper.keeper'
+  selection_autostart:
+    TargetFilename|endswith: '/autostart/systemd-resolved-helper.desktop'
+  condition: 1 of selection_*
+falsepositives:
+  - Incident-response or research tooling that recreates the s1n file names
+level: high
+tags:
+  - attack.persistence
+  - attack.t1543.002
+  - attack.t1547.013
+  - attack.t1053.003

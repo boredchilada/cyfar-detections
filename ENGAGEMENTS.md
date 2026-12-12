@@ -18,6 +18,7 @@ Which rules came from which published engagement.
 | [Before the Clipboard: A cogni WordPress Kit Feeding DPRK's Contagious Interview](https://cyfar.ca/engagements/before-the-clipboard-a-cogni-wordpress-kit-feeding-dprks-contagious-interview) | [actors/cogni-cleaner-wordpress-clickfix-etherhiding.md](./actors/cogni-cleaner-wordpress-clickfix-etherhiding.md) | 6 | 5 | 3 | 1 | 15 |
 | "give me the mcp token": An ARTEX-Linked Operator Hunts Cloud and AI Keys (not yet published) | [actors/ai-agent-credential-hunter.md](./actors/ai-agent-credential-hunter.md) | 5 (+1 shared) | 0 | 3 | 1 | 9 |
 | [TDGate's Operator Server, C2 Rotations, and Shared NemesIIS Sources](https://cyfar.ca/engagements/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources) | [actors/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.md](./actors/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.md) | 20 | 7 | 5 | 1 | 33 |
+| Five Ways to Land One Implant: s1n-1.5 Against an Exposed Docker API (not yet published) | [actors/five-ways-to-land-one-implant-s1n-1-5-against-an-exposed-docker-api.md](./actors/five-ways-to-land-one-implant-s1n-1-5-against-an-exposed-docker-api.md) | 6 | 2 | 2 | 1 | 11 |
 
 The TDGate report also cites Suricata SID `1000844001`, which is counted once under the earlier Ivanti Sentry report.
 

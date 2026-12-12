@@ -1,0 +1,332 @@
+rule: s1n-docker-api-implant-linux-persistence.yml
+cases:
+- name: 'root install: unit file written by sh heredoc (Debian: dash)'
+  expect: true
+  event:
+    TargetFilename: /etc/systemd/system/systemd-resolved-helper.service
+    Image: /usr/bin/dash
+    User: root
+- name: 'root install: unit file written by bash (RHEL-family /bin/sh -> bash)'
+  expect: true
+  event:
+    TargetFilename: /etc/systemd/system/systemd-resolved-helper.service
+    Image: /usr/bin/bash
+    User: root
+- name: 'root install: agent.py fetched into the install dir by curl'
+  expect: true
+  event:
+    TargetFilename: /usr/lib/systemd/systemd-resolved-helper/agent.py
+    Image: /usr/bin/curl
+    User: root
+- name: 'root install: agent.json written into the install dir by sh heredoc'
+  expect: true
+  event:
+    TargetFilename: /usr/lib/systemd/systemd-resolved-helper/agent.json
+    Image: /usr/bin/dash
+    User: root
+- name: 'root install on a busybox-wget host: agent.bin written by busybox'
+  expect: true
+  event:
+    TargetFilename: /usr/lib/systemd/systemd-resolved-helper/agent.bin
+    Image: /bin/busybox
+    User: root
+- name: 'root install: full burst (agent, exploits, steal, bip39, dnsframe, wordlist, agent.json, unit) (event 1)'
+  expect: true
+  event:
+    TargetFilename: /usr/lib/systemd/systemd-resolved-helper/agent.py
+    Image: /usr/bin/curl
+    User: root
+- name: 'root install: full burst (agent, exploits, steal, bip39, dnsframe, wordlist, agent.json, unit) (event 2)'
+  expect: true
+  event:
+    TargetFilename: /usr/lib/systemd/systemd-resolved-helper/exploits.py
+    Image: /usr/bin/curl
+    User: root
+- name: 'root install: full burst (agent, exploits, steal, bip39, dnsframe, wordlist, agent.json, unit) (event 3)'
+  expect: true
+  event:
+    TargetFilename: /usr/lib/systemd/systemd-resolved-helper/steal.py
+    Image: /usr/bin/curl
+    User: root
+- name: 'root install: full burst (agent, exploits, steal, bip39, dnsframe, wordlist, agent.json, unit) (event 4)'
+  expect: true
+  event:
+    TargetFilename: /usr/lib/systemd/systemd-resolved-helper/bip39.py
+    Image: /usr/bin/curl
+    User: root
+- name: 'root install: full burst (agent, exploits, steal, bip39, dnsframe, wordlist, agent.json, unit) (event 5)'
+  expect: true
+  event:
+    TargetFilename: /usr/lib/systemd/systemd-resolved-helper/dnsframe.py
+    Image: /usr/bin/curl
+    User: root
+- name: 'root install: full burst (agent, exploits, steal, bip39, dnsframe, wordlist, agent.json, unit) (event 6)'
+  expect: true
+  event:
+    TargetFilename: /usr/lib/systemd/systemd-resolved-helper/bip39_english.txt
+    Image: /usr/bin/curl
+    User: root
+- name: 'root install: full burst (agent, exploits, steal, bip39, dnsframe, wordlist, agent.json, unit) (event 7)'
+  expect: true
+  event:
+    TargetFilename: /usr/lib/systemd/systemd-resolved-helper/agent.json
+    Image: /usr/bin/dash
+    User: root
+- name: 'root install: full burst (agent, exploits, steal, bip39, dnsframe, wordlist, agent.json, unit) (event 8)'
+  expect: true
+  event:
+    TargetFilename: /etc/systemd/system/systemd-resolved-helper.service
+    Image: /usr/bin/dash
+    User: root
+- name: 'user-level install: user unit written by sh (event 1)'
+  expect: true
+  event:
+    TargetFilename: /home/alice/.config/systemd/user/systemd-resolved-helper.service
+    Image: /usr/bin/dash
+    User: alice
+- name: 'user-level install: user unit written by sh (event 2)'
+  expect: true
+  event:
+    TargetFilename: /home/alice/.config/systemd/user/systemd-resolved-helper.service
+    Image: /usr/bin/sed
+    User: alice
+- name: 'user-level install: agent.py in ~/.systemd-resolved-helper'
+  expect: true
+  event:
+    TargetFilename: /home/alice/.systemd-resolved-helper/agent.py
+    Image: /usr/bin/curl
+    User: alice
+- name: user-level fallback folder ~/.systemd-resolved-helper.d (D not writable)
+  expect: true
+  note: case the rule should catch; kept so a regression shows
+  event:
+    TargetFilename: /home/alice/.systemd-resolved-helper.d/agent.json
+    Image: /usr/bin/dash
+    User: alice
+- name: 'agent self-persistence: python3 writes the unit (arm_systemd)'
+  expect: true
+  event:
+    TargetFilename: /etc/systemd/system/systemd-resolved-helper.service
+    Image: /usr/bin/python3.11
+    User: root
+- name: 'agent self-persistence as a user: python3 writes the user unit'
+  expect: true
+  note: case the rule should catch; kept so a regression shows
+  event:
+    TargetFilename: /home/alice/.config/systemd/user/systemd-resolved-helper.service
+    Image: /usr/bin/python3
+    User: alice
+- name: keeper script written beside agent.json (.systemd-resolved-helper.keeper)
+  expect: true
+  note: case the rule should catch; kept so a regression shows
+  event:
+    TargetFilename: /usr/lib/systemd/systemd-resolved-helper/.systemd-resolved-helper.keeper
+    Image: /usr/bin/python3
+    User: root
+- name: XDG autostart entry systemd-resolved-helper.desktop (arm_rc and shadow persistence)
+  expect: true
+  note: case the rule should catch; kept so a regression shows
+  event:
+    TargetFilename: /home/alice/.config/autostart/systemd-resolved-helper.desktop
+    Image: /usr/bin/python3
+    User: alice
+- name: 'systemctl enable: multi-user.target.wants symlink for the unit'
+  expect: true
+  note: case the rule should catch; kept so a regression shows
+  event:
+    TargetFilename: /etc/systemd/system/multi-user.target.wants/systemd-resolved-helper.service
+    Image: /usr/bin/systemctl
+    User: root
+- name: 'C2_UNIT overridden, default install dir kept: dir files alert, unit file may not (event 1)'
+  expect: true
+  event:
+    TargetFilename: /usr/lib/systemd/systemd-resolved-helper/agent.py
+    Image: /usr/bin/curl
+    User: root
+- name: 'C2_UNIT overridden, default install dir kept: dir files alert, unit file may not (event 2)'
+  expect: true
+  event:
+    TargetFilename: /usr/lib/systemd/systemd-resolved-helper/agent.json
+    Image: /usr/bin/dash
+    User: root
+- name: 'C2_UNIT overridden, default install dir kept: dir files alert, unit file may not (event 3)'
+  expect: false
+  note: the renamed unit file is out of scope; the default install folder events in this case alert
+  event:
+    TargetFilename: /etc/systemd/system/dbus-broker-helper.service
+    Image: /usr/bin/dash
+    User: root
+- name: 'C2_DIR overridden, default unit name kept: the unit event must alert (event 1)'
+  expect: false
+  note: files in the renamed folder are out of scope; the default unit event in this case alerts
+  event:
+    TargetFilename: /opt/.cache/sysd/agent.py
+    Image: /usr/bin/curl
+    User: root
+- name: 'C2_DIR overridden, default unit name kept: the unit event must alert (event 2)'
+  expect: false
+  note: files in the renamed folder are out of scope; the default unit event in this case alerts
+  event:
+    TargetFilename: /opt/.cache/sysd/agent.json
+    Image: /usr/bin/dash
+    User: root
+- name: 'C2_DIR overridden, default unit name kept: the unit event must alert (event 3)'
+  expect: true
+  event:
+    TargetFilename: /etc/systemd/system/systemd-resolved-helper.service
+    Image: /usr/bin/dash
+    User: root
+- name: install dir via the merged-/usr alias /lib/systemd/systemd-resolved-helper
+  expect: true
+  note: case the rule should catch; kept so a regression shows
+  event:
+    TargetFilename: /lib/systemd/systemd-resolved-helper/agent.py
+    Image: /usr/bin/curl
+    User: root
+- name: python fallback fetch (urllib) writing agent.py into the install dir
+  expect: true
+  note: case the rule should catch; kept so a regression shows
+  event:
+    TargetFilename: /usr/lib/systemd/systemd-resolved-helper/agent.py
+    Image: /usr/bin/python3.12
+    User: root
+- name: wget (not curl) writes into the install dir
+  expect: true
+  note: case the rule should catch; kept so a regression shows
+  event:
+    TargetFilename: /usr/lib/systemd/systemd-resolved-helper/agent.py
+    Image: /usr/bin/wget
+    User: root
+- name: chmod 700 on agent.py reported as a file event by an auditd/fanotify collector
+  expect: true
+  note: case the rule should catch; kept so a regression shows
+  event:
+    TargetFilename: /usr/lib/systemd/systemd-resolved-helper/agent.py
+    Image: /usr/bin/chmod
+    User: root
+- name: dpkg installs the legitimate systemd-resolved.service
+  expect: false
+  event:
+    TargetFilename: /usr/lib/systemd/system/systemd-resolved.service
+    Image: /usr/bin/dpkg
+    User: root
+- name: dpkg installs the systemd-resolved binary /usr/lib/systemd/systemd-resolved
+  expect: false
+  event:
+    TargetFilename: /usr/lib/systemd/systemd-resolved
+    Image: /usr/bin/dpkg
+    User: root
+- name: dpkg installs systemd-resolved-varlink.socket and -monitor.socket (event 1)
+  expect: false
+  event:
+    TargetFilename: /usr/lib/systemd/system/systemd-resolved-varlink.socket
+    Image: /usr/bin/dpkg
+    User: root
+- name: dpkg installs systemd-resolved-varlink.socket and -monitor.socket (event 2)
+  expect: false
+  event:
+    TargetFilename: /usr/lib/systemd/system/systemd-resolved-monitor.socket
+    Image: /usr/bin/dpkg
+    User: root
+- name: administrator edits /etc/systemd/resolved.conf
+  expect: false
+  event:
+    TargetFilename: /etc/systemd/resolved.conf
+    Image: /usr/bin/vim.basic
+    User: root
+- name: shell script writes /etc/systemd/resolved.conf.d/10-corp.conf
+  expect: false
+  event:
+    TargetFilename: /etc/systemd/resolved.conf.d/10-corp.conf
+    Image: /usr/bin/dash
+    User: root
+- name: '''systemctl edit systemd-resolved'' creates an override.conf drop-in'
+  expect: false
+  event:
+    TargetFilename: /etc/systemd/system/systemd-resolved.service.d/override.conf
+    Image: /usr/bin/nano
+    User: root
+- name: systemctl enable systemd-resolved creates its wants/ symlinks (event 1)
+  expect: false
+  event:
+    TargetFilename: /etc/systemd/system/sysinit.target.wants/systemd-resolved.service
+    Image: /usr/bin/systemctl
+    User: root
+- name: systemctl enable systemd-resolved creates its wants/ symlinks (event 2)
+  expect: false
+  event:
+    TargetFilename: /etc/systemd/system/dbus-org.freedesktop.resolve1.service
+    Image: /usr/bin/systemctl
+    User: root
+- name: benign installer writes /etc/systemd/system/node_exporter.service via sh heredoc
+  expect: false
+  event:
+    TargetFilename: /etc/systemd/system/node_exporter.service
+    Image: /usr/bin/dash
+    User: root
+- name: benign installer fetches node_exporter into /usr/local/lib/node_exporter with curl (event 1)
+  expect: false
+  event:
+    TargetFilename: /usr/local/lib/node_exporter/node_exporter
+    Image: /usr/bin/curl
+    User: root
+- name: benign installer fetches node_exporter into /usr/local/lib/node_exporter with curl (event 2)
+  expect: false
+  event:
+    TargetFilename: /usr/local/lib/node_exporter/ne.tgz
+    Image: /usr/bin/curl
+    User: root
+- name: apt installs docker.service under /usr/lib/systemd/system (event 1)
+  expect: false
+  event:
+    TargetFilename: /usr/lib/systemd/system/docker.service
+    Image: /usr/bin/dpkg
+    User: root
+- name: apt installs docker.service under /usr/lib/systemd/system (event 2)
+  expect: false
+  event:
+    TargetFilename: /usr/lib/systemd/system/docker.socket
+    Image: /usr/bin/dpkg
+    User: root
+- name: systemd-resolved writes /run/systemd/resolve/stub-resolv.conf
+  expect: false
+  event:
+    TargetFilename: /run/systemd/resolve/stub-resolv.conf
+    Image: /usr/lib/systemd/systemd-resolved
+    User: systemd-resolve
+- name: user-level benign unit ~/.config/systemd/user/syncthing.service written by sh
+  expect: false
+  event:
+    TargetFilename: /home/alice/.config/systemd/user/syncthing.service
+    Image: /usr/bin/dash
+    User: alice
+- name: dpkg bookkeeping files for the systemd-resolved package (event 1)
+  expect: false
+  event:
+    TargetFilename: /var/lib/dpkg/info/systemd-resolved.md5sums
+    Image: /usr/bin/dpkg
+    User: root
+- name: dpkg bookkeeping files for the systemd-resolved package (event 2)
+  expect: false
+  event:
+    TargetFilename: /var/lib/dpkg/info/systemd-resolved.postinst
+    Image: /usr/bin/dpkg
+    User: root
+- name: user scripts directory ~/.local/bin/agent.py and ~/agent.json (generic names) (event 1)
+  expect: false
+  event:
+    TargetFilename: /home/dev/projects/monitor/agent.py
+    Image: /usr/bin/vim.basic
+    User: dev
+- name: user scripts directory ~/.local/bin/agent.py and ~/agent.json (generic names) (event 2)
+  expect: false
+  event:
+    TargetFilename: /home/dev/projects/monitor/agent.json
+    Image: /usr/bin/vim.basic
+    User: dev
+- name: hidden install dir ~/.systemd-resolved (no -helper) created by a user
+  expect: false
+  event:
+    TargetFilename: /home/alice/.systemd-resolved-cache/hosts.db
+    Image: /usr/bin/python3
+    User: alice

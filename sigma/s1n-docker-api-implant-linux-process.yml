@@ -1,0 +1,47 @@
+title: CYFAR MALWARE s1n installer and agent launch commands
+id: c78886f9-b5b3-4dfe-95f9-600adbca6290
+status: experimental
+description: >-
+  Detects process command lines from the s1n installer and agent launches: commands acting on the default
+  systemd-resolved-helper unit and install folders, the installer's C2_* override variables, and agent
+  launches that point AGENT_CONF at an agent.json next to a detached start or the kit's staging folder,
+  including the malformed AGENT_{...}= form seen in Docker exec launches.
+author: Cyfar
+date: 2026-12-12
+references:
+  - https://github.com/boredchilada/cyfar-detections/blob/main/actors/five-ways-to-land-one-implant-s1n-1-5-against-an-exposed-docker-api.md
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_unit:
+    CommandLine|contains: 'systemd-resolved-helper'
+  selection_installer_env:
+    CommandLine|contains:
+      - ' C2_UNIT='
+      - ' C2_DIR='
+      - ' C2_NO_DEADMAN='
+      - ' C2_TTL_DAYS='
+      - ' C2_ORPHAN_DAYS='
+      - ' C2_AGENT_ID='
+  selection_launch_var:
+    CommandLine|contains:
+      - 'AGENT_CONF='
+      - 'AGENT_{"agent_id"'
+  selection_launch_conf:
+    CommandLine|contains: 'agent.json'
+  selection_launch_context:
+    CommandLine|contains:
+      - 'nohup'
+      - 'setsid'
+      - '/.rr/'
+      - 'agent_id'
+  condition: selection_unit or selection_installer_env or (selection_launch_var and selection_launch_conf and selection_launch_context)
+falsepositives:
+  - Incident-response and package-management commands that name the systemd-resolved-helper unit or folders
+level: high
+tags:
+  - attack.persistence
+  - attack.t1543.002
+  - attack.execution
+  - attack.t1059.004

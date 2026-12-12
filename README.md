@@ -20,6 +20,7 @@ Each rule traces back to a specific engagement on the blog. The report has the c
 - [Highway to VShell: cPanel Cron Jobs, a Docker Upload, and SNOWLIGHT](./actors/highway-to-vshell-cpanel-cron-jobs-a-docker-upload-and-snowlight.md)
 - [Before the Clipboard: A cogni WordPress Kit Feeding DPRK's Contagious Interview](./actors/cogni-cleaner-wordpress-clickfix-etherhiding.md)
 - ["give me the mcp token": An ARTEX-Linked Operator Hunts Cloud and AI Keys](./actors/ai-agent-credential-hunter.md) (report not yet published)
+- [Five Ways to Land One Implant: s1n-1.5 Against an Exposed Docker API](./actors/five-ways-to-land-one-implant-s1n-1-5-against-an-exposed-docker-api.md) (report not yet published)
 
 ## What's in here
 
@@ -228,6 +229,20 @@ Actor page: [actors/ai-agent-credential-hunter.md](./actors/ai-agent-credential-
 | `sigma/ai-agent-credential-hunter-artex-files.yml` | Sigma | 1 (ARTEX install paths, task folders, and probe files) |
 | `host/ai-agent-credential-hunter.sh` | Host | 1 read-only Linux triage script (Docker and Podman host-root mounts, host-escape settings, container diffs, daemon events, session markers) |
 
+### s1n Linux implant delivered through the Docker Engine API
+
+Five Ways to Land One Implant: s1n-1.5 Against an Exposed Docker API (report not yet published)
+
+Actor page: [actors/five-ways-to-land-one-implant-s1n-1-5-against-an-exposed-docker-api.md](./actors/five-ways-to-land-one-implant-s1n-1-5-against-an-exposed-docker-api.md)
+
+| File | Type | Rules |
+|------|------|-------|
+| `suricata/s1n-docker-api-implant.rules` | Suricata | 6 (agent launch with `AGENT_CONF` and `agent.json`, heredoc agent config, staging folder or installer, base64 ELF through exec or create, operator egress check, hunting rule for TLS to IP-embedded sslip.io or nip.io names) |
+| `yara/s1n-docker-api-implant.yar` | YARA | 2 (agent, collector, exploit module and installer source; PyInstaller builds) |
+| `sigma/s1n-docker-api-implant-linux-persistence.yml` | Sigma | 1 (Linux `file_event` for the `systemd-resolved-helper` unit, install folders, keeper and autostart files) |
+| `sigma/s1n-docker-api-implant-linux-process.yml` | Sigma | 1 (Linux `process_creation` for unit commands, installer `C2_*` overrides and agent launches) |
+| `host/s1n-docker-api-implant.sh` | Host | 1 read-only POSIX shell Linux triage script (units, install folders, agent config and state, persistence entries, shell interceptor blocks, `systemd-resolvd` processes, Docker and Podman containers) |
+
 ### WordPress honeypot captures (no engagement report)
 
 Rules for files that Cyfar WordPress honeypots caught but no report covers. Context for each rule is in [yara/misc/README.md](./yara/misc/README.md) and [semgrep/misc/README.md](./semgrep/misc/README.md).
@@ -237,7 +252,7 @@ Rules for files that Cyfar WordPress honeypots caught but no report covers. Cont
 | `yara/misc/wordpress-php-backdoors.yar` | YARA | 6 (`wt_*` WordPress backdoor with its base64 dropper plugin and database dumper, fake Sucuri hidden-administrator plugin, Easypost SEO implant, User-Agent and cookie gated PHP backdoor, `pearcmd.php` `config-create` request body, CSS `@font-face` traversal that drops a PHP file) |
 | `semgrep/misc/wordpress-php.yml` | Semgrep | 8 (request input reaching code or command execution, backdated file times, decoded payload written into `mu-plugins` or a drop-in, hiding a fixed account from administrators, administrator created in code, off-screen SEO link block, function names split into string pieces, and `disable_functions` probing as context) |
 
-**Totals:** 69 Suricata rules, 41 YARA rules, 8 Semgrep rules, 13 Sigma rules, 22 host hunt commands. More rules land as new engagement reports publish.
+**Totals:** 75 Suricata rules, 43 YARA rules, 8 Semgrep rules, 15 Sigma rules, 23 host hunt commands. More rules land as new engagement reports publish.
 
 ## Rule naming
 

@@ -1,0 +1,72 @@
+rule: s1n-docker-api-implant-linux-process.yml
+cases:
+- name: systemctl enable systemd-resolved-helper (stager line 131)
+  expect: true
+  note: case the rule should catch; kept so a regression shows
+  event:
+    Image: /usr/bin/systemctl
+    CommandLine: systemctl enable systemd-resolved-helper
+    User: root
+    ParentImage: /usr/bin/dash
+- name: systemctl --user enable and restart of the helper unit (stager lines 147-148) (event 1)
+  expect: true
+  note: case the rule should catch; kept so a regression shows
+  event:
+    Image: /usr/bin/systemctl
+    CommandLine: systemctl --user enable systemd-resolved-helper
+    User: alice
+    ParentImage: /usr/bin/dash
+- name: systemctl --user enable and restart of the helper unit (stager lines 147-148) (event 2)
+  expect: true
+  note: case the rule should catch; kept so a regression shows
+  event:
+    Image: /usr/bin/systemctl
+    CommandLine: systemctl --user restart systemd-resolved-helper
+    User: alice
+    ParentImage: /usr/bin/dash
+- name: mkdir -p /usr/lib/systemd/systemd-resolved-helper (stager line 38)
+  expect: true
+  note: case the rule should catch; kept so a regression shows
+  event:
+    Image: /usr/bin/mkdir
+    CommandLine: mkdir -p /usr/lib/systemd/systemd-resolved-helper
+    User: root
+    ParentImage: /usr/bin/dash
+- name: stager started with C2_UNIT/C2_DIR in the command line
+  expect: true
+  note: case the rule should catch; kept so a regression shows
+  event:
+    Image: /usr/bin/dash
+    CommandLine: sh -c C2_UNIT=dbus-broker-helper C2_NO_DEADMAN=1 sh /tmp/stager.sh 87.232.225.129:41443
+    User: root
+- name: systemctl restart systemd-resolved
+  expect: false
+  event:
+    Image: /usr/bin/systemctl
+    CommandLine: systemctl restart systemd-resolved
+    User: root
+- name: systemctl enable --now systemd-resolved.service; resolvectl flush-caches (event 1)
+  expect: false
+  event:
+    Image: /usr/bin/systemctl
+    CommandLine: systemctl enable --now systemd-resolved.service
+    User: root
+- name: systemctl enable --now systemd-resolved.service; resolvectl flush-caches (event 2)
+  expect: false
+  event:
+    Image: /usr/bin/resolvectl
+    CommandLine: resolvectl flush-caches
+    User: root
+- name: systemctl status systemd-resolved-varlink.socket
+  expect: false
+  event:
+    Image: /usr/bin/systemctl
+    CommandLine: systemctl status systemd-resolved-varlink.socket
+    User: root
+- name: systemctl enable --now node_exporter (benign installer, same verb and parent)
+  expect: false
+  event:
+    Image: /usr/bin/systemctl
+    CommandLine: systemctl enable node_exporter
+    User: root
+    ParentImage: /usr/bin/dash
