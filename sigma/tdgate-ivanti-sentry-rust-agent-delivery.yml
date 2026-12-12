@@ -4,7 +4,7 @@ status: experimental
 description: Detects TDGate delivery commands that fetch from the path token, the C2 and delivery domains or the operator server, and agent execution from temporary or install paths with its sandbox-skip switches.
 author: Cyfar
 date: 2026-11-02
-modified: 2026-12-11
+modified: 2026-12-12
 references:
   - https://github.com/boredchilada/cyfar-detections/blob/main/actors/self-deleting-after-c2-check-in-tdgate-delivery-commands-targeting-ivanti.md
 logsource:
@@ -43,7 +43,11 @@ detection:
     CommandLine|contains:
       - '--bypass'
       - '--nosb'
-  condition: selection_delivery or selection_domain_or_base64 or selection_temp_ia or selection_temp_cache or selection_td_agent
+  selection_project_pipe:
+    CommandLine|re: '\|\s*(?:(?:sudo|env|nohup|setsid|exec)\s+)*TD_PROJ=[A-Za-z0-9_.-]{1,40}\s+(?:(?:sudo|env|nohup|setsid|exec)\s+)*(?:/(?:usr/)?bin/)?(?:ba|da|z|a)?sh\b'
+  selection_ia_chmod:
+    CommandLine|re: '\bchmod\s+\S+\s+(?:/tmp|/var/tmp|/dev/shm)/\.(?:ia|td-agent)(?:\s|$)'
+  condition: selection_delivery or selection_domain_or_base64 or selection_temp_ia or selection_temp_cache or selection_td_agent or selection_project_pipe or selection_ia_chmod
 falsepositives:
   - Threat-research, incident-response, or purple-team commands using the exact TDGate indicators
 level: high

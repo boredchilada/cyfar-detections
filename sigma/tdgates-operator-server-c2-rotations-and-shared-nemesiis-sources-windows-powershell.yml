@@ -4,10 +4,11 @@ status: experimental
 description: >-
   Detects PowerShell script block logging (Event ID 4104) text for the TDGate Windows loaders: iwr or irm
   downloads from r2.cloudflarestorage.com or r2.dev, the in-memory loader that assembles its URL with
-  '-f[char]47, Net.WebClient DownloadFile writing tdx.exe, and a script that saves svchost.exe and starts it
-  hidden with --bypass.
+  '-f[char]47, Net.WebClient DownloadFile writing tdx.exe, and a script that starts svchost.exe or tdx.exe
+  with --bypass or --nosb.
 author: Cyfar
 date: 2026-12-11
+modified: 2026-12-12
 references:
   - https://github.com/boredchilada/cyfar-detections/blob/main/actors/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.md
 logsource:
@@ -32,13 +33,17 @@ detection:
       - 'Net.WebClient'
       - 'DownloadFile'
       - 'tdx.exe'
-  selection_svchost_hidden_launch:
-    ScriptBlockText|contains|all:
+  selection_launch_command:
+    ScriptBlockText|contains: 'Start-Process'
+  selection_launch_name:
+    ScriptBlockText|contains:
       - 'svchost.exe'
-      - 'Start-Process'
-      - '-WindowStyle Hidden'
+      - 'tdx.exe'
+  selection_launch_switch:
+    ScriptBlockText|contains:
       - '--bypass'
-  condition: (selection_fetch_command and selection_r2_host) or selection_char47_url or selection_tdx_webclient or selection_svchost_hidden_launch
+      - '--nosb'
+  condition: (selection_fetch_command and selection_r2_host) or selection_char47_url or selection_tdx_webclient or (selection_launch_command and selection_launch_name and selection_launch_switch)
 falsepositives:
   - Administrators who download files from a Cloudflare R2 bucket with iwr or irm; check the bucket name and the saved file
 level: high

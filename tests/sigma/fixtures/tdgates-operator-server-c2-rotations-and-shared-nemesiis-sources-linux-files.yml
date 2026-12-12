@@ -48,3 +48,32 @@ cases:
     expect: false
     event:
       TargetFilename: /var/log/td-agent/td-agent.log
+  - name: host-ID cache written by the October agent
+    expect: true
+    event:
+      Image: /tmp/.ia
+      TargetFilename: /tmp/.dsync_rs.cache
+  - name: host-ID cache with a per-clone salt
+    expect: true
+    event:
+      Image: /var/tmp/.td-agent
+      TargetFilename: /var/tmp/.dsync_rs_edge.cache
+  - name: miner-associated cron file
+    expect: true
+    event:
+      Image: /bin/sh
+      TargetFilename: /etc/cron.d/0hourly-sysstat
+  - name: packaged sysstat cron file
+    expect: false
+    event:
+      Image: /usr/bin/dpkg
+      TargetFilename: /etc/cron.d/sysstat
+  - name: retained backup of the miner cron file name
+    expect: false
+    event:
+      Image: /usr/bin/cp
+      TargetFilename: /etc/cron.d/0hourly-sysstat.old
+  - name: host-ID cache name with extra characters before the suffix
+    expect: false
+    event:
+      TargetFilename: /srv/app/.dsync_rs.cache.bak

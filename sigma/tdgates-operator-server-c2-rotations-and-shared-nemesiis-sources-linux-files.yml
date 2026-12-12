@@ -4,9 +4,11 @@ status: experimental
 description: >-
   Detects Linux file creation events for the files TDGate's November loaders and builds write: the hidden
   .td-agent binary, the detached .tdins.sh installer, the .td.log output log, the .td-agent.lock lock file,
-  and the 36-byte host UUID file /tmp/.X<6 hex>-u.
+  the 36-byte host UUID file /tmp/.X<6 hex>-u, the .dsync_rs host-ID cache, and the miner cron file
+  /etc/cron.d/0hourly-sysstat.
 author: Cyfar
 date: 2026-12-11
+modified: 2026-12-12
 references:
   - https://github.com/boredchilada/cyfar-detections/blob/main/actors/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.md
 logsource:
@@ -19,8 +21,11 @@ detection:
       - '/.tdins.sh'
       - '/.td.log'
       - '/.td-agent.lock'
+      - '/etc/cron.d/0hourly-sysstat'
   selection_host_uuid_file:
     TargetFilename|re: '^/tmp/\.X[0-9a-f]{6}-u$'
+  selection_host_id_cache:
+    TargetFilename|re: '/\.dsync_rs(?:_[A-Za-z0-9._-]{1,32})?\.cache$'
   condition: 1 of selection_*
 falsepositives:
   - Threat-research or purple-team replay that creates the same file names

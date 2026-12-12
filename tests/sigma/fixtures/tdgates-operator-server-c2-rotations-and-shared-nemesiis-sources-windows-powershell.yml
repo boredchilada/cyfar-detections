@@ -50,3 +50,19 @@ cases:
     expect: false
     event:
       ScriptBlockText: Start-Process -FilePath C:\Tools\runner.exe -ArgumentList "--verbose" -WindowStyle Hidden
+  - name: tdx.exe launched with the bypass switch and no hidden window
+    expect: true
+    event:
+      ScriptBlockText: "$p = \"$env:TEMP\\tdx.exe\"; Start-Process -FilePath $p -ArgumentList '--bypass'"
+  - name: svchost.exe launched with the alternate nosb switch
+    expect: true
+    event:
+      ScriptBlockText: Start-Process 'C:\Windows\Temp\svchost.exe' -WindowStyle Hidden -ArgumentList '--nosb'
+  - name: svchost.exe launched without a bypass or nosb switch
+    expect: false
+    event:
+      ScriptBlockText: Start-Process 'C:\Windows\System32\svchost.exe' -ArgumentList '-k netsvcs'
+  - name: hash inspection of the staged file that mentions the name but starts nothing
+    expect: false
+    event:
+      ScriptBlockText: Get-FileHash -LiteralPath "$env:TEMP\svchost.exe" -Algorithm SHA256
