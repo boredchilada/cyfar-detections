@@ -9,3 +9,6 @@ tests/sigma/replay/
 AGENTS.md
 CLAUDE.md
 .claude/
+
+# Windows triage test fixtures are created and removed at test time
+tests/host/_work-*/

@@ -11,7 +11,7 @@ Sigma:    title "CYFAR <CATEGORY> <subject>"; author Cyfar; id UUID; date YYYY-M
           references include the actor page.
 Semgrep:  .yml in semgrep/ or semgrep/misc/; id CYFAR_<CATEGORY>_<Subject>, unique; severity ERROR, WARNING or INFO; metadata author Cyfar,
           date YYYY-MM-DD, reference the actor page (semgrep/misc/: the semgrep/misc/README.md URL).
-Host:     first comment line (after an optional shebang) "# CYFAR HUNTING <subject>", next line the actor page URL.
+Host:     .sh or .ps1; first comment line (after an optional shebang) "# CYFAR HUNTING <subject>", next line the actor page URL.
 
 Exit 1 on any violation.
 """
@@ -191,7 +191,7 @@ def check_semgrep():
 
 
 def check_host():
-    for path in sorted(glob.glob(os.path.join(ROOT, "host", "*.sh"))):
+    for path in sorted(glob.glob(os.path.join(ROOT, "host", "*.sh")) + glob.glob(os.path.join(ROOT, "host", "*.ps1"))):
         with open(path, encoding="utf-8") as handle:
             head = [handle.readline().rstrip("\r\n") for _ in range(3)]
         if head[0].startswith("#!"):
