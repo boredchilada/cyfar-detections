@@ -4,6 +4,7 @@ rule CYFAR_MALWARE_CogniCleaner_WordPress_Plugin {
         author = "Cyfar"
         category = "malware"
         date = "2026-11-30"
+        modified = "2026-12-12"
         reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/cogni-cleaner-wordpress-clickfix-etherhiding.md"
         sha256 = "992c34765d8ead4058e67e0ac533a313b71ebf8dd1c9c7185c34d3a1a2feb941"
         severity = "high"
@@ -19,6 +20,12 @@ rule CYFAR_MALWARE_CogniCleaner_WordPress_Plugin {
         $php_rival_opt = "cogni_rival_kill_js" ascii
         $php_rival_hdr = "Plugin Name: 0cogni-rival" ascii
         $php_rival_id = "cogni-rival-kill-mu" ascii
+        $php_cleanup_opt = "litespeed_cache_rival_cleanup_v5" ascii
+        $php_rival_cmt = "lsc-cogni-rival-kill-" ascii
+        $b64_rival_fn = "lscCogniRivalKillInit" base64
+        $b64_track = "0xB6bC9e1D0b2fB96Ab7C47E04Cb0BE477410bC1f2" base64
+        $b64_w1 = "0xf70730A4E5b89B6C6E02EdaeD582badf6465e9D9" base64
+        $b64_w2 = "0x289FD372FC932A5C68846b97E249A4e4299f4f48" base64
         $php_upd_push = "lsc_cogni_self_update_push" ascii
         $php_upd_ping = "lsc_cogni_self_update_ping" ascii
         $php_lock_act = "lsc_cogni_lock_uploads" ascii
@@ -43,7 +50,8 @@ rule CYFAR_MALWARE_CogniCleaner_WordPress_Plugin {
         uint16(0) != 0x2123 and (
             (
                 $php_open in (0..16) and (
-                    2 of ($php_b64, $php_ping, $php_guard, $php_rival, $php_html_ping, $php_opt, $php_rival_opt, $php_rival_hdr, $php_rival_id) or
+                    1 of ($b64_*) or
+                    2 of ($php_b64, $php_ping, $php_guard, $php_rival, $php_html_ping, $php_opt, $php_rival_opt, $php_rival_hdr, $php_rival_id, $php_cleanup_opt, $php_rival_cmt) or
                     ($php_upd_push and $php_upd_ping) or
                     ($php_lock_act and $php_lock_cmt)
                 )
@@ -161,6 +169,7 @@ rule CYFAR_MALWARE_OtterCookie_VSCode_Session_Package {
         author = "Cyfar"
         category = "malware"
         date = "2026-11-30"
+        modified = "2026-12-12"
         reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/cogni-cleaner-wordpress-clickfix-etherhiding.md"
         sha256 = "97d5107a16fceca45f8f505afbda9a1befddb92150a331065b531c67ead966bc"
         severity = "high"
@@ -169,9 +178,11 @@ rule CYFAR_MALWARE_OtterCookie_VSCode_Session_Package {
         $pkg_eng = "\"engines\"" ascii
         $pkg_vsc = "\"vscode\"" ascii
         $pkg_cnt = "\"contributes\"" ascii
+        $pkg_name = "\"name\"" ascii
+        $pkg_ver = "\"version\"" ascii
         $inj = /"sessions"[ \t\r\n]{0,16}:[ \t\r\n]{0,16}"(function[ (]|var |const |let |\(function|!function|\(\(\)[ \t]{0,4}=>|async )/ ascii
     condition:
         filesize < 10485760 and
-        all of ($pkg_*) and
+        2 of ($pkg_*) and
         $inj
 }

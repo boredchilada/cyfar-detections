@@ -4,10 +4,13 @@ status: experimental
 description: >-
   Detects Windows process creation events from the ClickFix Stage 3 batch stager launching %LOCALAPPDATA%\rt\w.cmd
   or %LOCALAPPDATA%\rt\h.vbs hidden, or invoking Node.js (either an existing system node.exe or the portable copy
-  dropped under \rt\n\node.exe) against \rt\d.js with the --source= affiliate flag.
+  dropped under \rt\n\node.exe) against \rt\d.js with the --source= affiliate flag, or any node.exe started by
+  the WMI provider host (WmiPrvSE.exe) with a --source= argument, which is how Stage 3 launches Stage 4 and
+  does not depend on the folder, slash style, or script name.
   Covers Windows process creation logs only; does not alert on Unix shell stagers or deleted files.
 author: Cyfar
 date: 2026-11-24
+modified: 2026-12-12
 references:
   - https://github.com/boredchilada/cyfar-detections/blob/main/actors/cogni-cleaner-wordpress-clickfix-etherhiding.md
   - https://github.com/boredchilada/cyfar-detections
@@ -27,9 +30,13 @@ detection:
     CommandLine|contains|all:
       - '\rt\d.js'
       - '--source='
-  condition: selection_cmd_exec or selection_wscript_exec or (selection_node_image and selection_node_cmdline)
+  selection_node_wmi_source:
+    ParentImage|endswith: '\WmiPrvSE.exe'
+    CommandLine|contains: '--source='
+  condition: selection_cmd_exec or selection_wscript_exec or (selection_node_image and (selection_node_cmdline or selection_node_wmi_source))
 falsepositives:
   - Administrative scripts stored in an unrelated folder literally named \rt\ launching node.exe with d.js and a --source= parameter
+  - Management tooling that starts node.exe through WMI with a --source= argument; the WMI branch needs ParentImage in the telemetry and does not fire without it
 level: high
 tags:
   - attack.execution

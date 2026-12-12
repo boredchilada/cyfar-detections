@@ -1,6 +1,6 @@
 name: "Polygon EtherHiding cogni-cleaner contract eth_call query"
 rule: >-
-  alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"CYFAR C2 Polygon EtherHiding cogni-cleaner or ErrTraffic contract eth_call query"; flow:established,to_server; http.method; content:"POST"; http.request_body; content:"eth_call"; nocase; fast_pattern; pcre:"/\x22method\x22\s*:\s*\x22eth_call\x22/i"; pcre:"/\{[^{}]*(?:\x22to\x22\s*:\s*\x220x(?:f70730a4e5b89b6c6e02edaed582badf6465e9d9\x22[^{}]*\x22(?:data|input)\x22\s*:\s*\x220x(?:4e58e2f7|badd62db|0d8e6e2c)|289fd372fc932a5c68846b97e249a4e4299f4f48\x22[^{}]*\x22(?:data|input)\x22\s*:\s*\x220x(?:5a8f3371|24d6b85c|e721c7fb)|b6bc9e1d0b2fb96ab7c47e04cb0be477410bc1f2\x22[^{}]*\x22(?:data|input)\x22\s*:\s*\x220xb68d1809|4917f0f44be927e6e8b5e4c904a9dd98bfae8b76\x22[^{}]*\x22(?:data|input)\x22\s*:\s*\x220x8eaa6ac0|b5a3db644aad5124b17bf96c3782d5d7623b89fd\x22[^{}]*\x22(?:data|input)\x22\s*:\s*\x220x8eaa6ac0)|\x22(?:data|input)\x22\s*:\s*\x220x(?:(?:4e58e2f7|badd62db|0d8e6e2c)[0-9a-f]*\x22[^{}]*\x22to\x22\s*:\s*\x220xf70730a4e5b89b6c6e02edaed582badf6465e9d9|(?:5a8f3371|24d6b85c|e721c7fb)[0-9a-f]*\x22[^{}]*\x22to\x22\s*:\s*\x220x289fd372fc932a5c68846b97e249a4e4299f4f48|b68d1809[0-9a-f]*\x22[^{}]*\x22to\x22\s*:\s*\x220xb6bc9e1d0b2fb96ab7c47e04cb0be477410bc1f2|8eaa6ac0[0-9a-f]*\x22[^{}]*\x22to\x22\s*:\s*\x220x(?:4917f0f44be927e6e8b5e4c904a9dd98bfae8b76|b5a3db644aad5124b17bf96c3782d5d7623b89fd)))/i"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/cogni-cleaner-wordpress-clickfix-etherhiding.md; classtype:trojan-activity; priority:1; sid:1000117002; rev:2; metadata:created_at 2026_11_24, updated_at 2026_11_27, deployment Egress;)
+  alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"CYFAR C2 Polygon EtherHiding cogni-cleaner or ErrTraffic contract eth_call query"; flow:established,to_server; http.method; content:"POST"; http.request_body; content:"method"; nocase; fast_pattern; pcre:"/\x22method\x22\s*:\s*\x22eth(?:_|\\u005f)call\x22/i"; pcre:"/\{[^{}]*(?:\x22to\x22\s*:\s*\x220x(?:f70730a4e5b89b6c6e02edaed582badf6465e9d9\x22[^{}]*\x22(?:data|input)\x22\s*:\s*\x220x(?:4e58e2f7|badd62db|0d8e6e2c)|289fd372fc932a5c68846b97e249a4e4299f4f48\x22[^{}]*\x22(?:data|input)\x22\s*:\s*\x220x(?:5a8f3371|24d6b85c|e721c7fb)|b6bc9e1d0b2fb96ab7c47e04cb0be477410bc1f2\x22[^{}]*\x22(?:data|input)\x22\s*:\s*\x220xb68d1809|4917f0f44be927e6e8b5e4c904a9dd98bfae8b76\x22[^{}]*\x22(?:data|input)\x22\s*:\s*\x220x8eaa6ac0|b5a3db644aad5124b17bf96c3782d5d7623b89fd\x22[^{}]*\x22(?:data|input)\x22\s*:\s*\x220x8eaa6ac0)|\x22(?:data|input)\x22\s*:\s*\x220x(?:(?:4e58e2f7|badd62db|0d8e6e2c)[0-9a-f]*\x22[^{}]*\x22to\x22\s*:\s*\x220xf70730a4e5b89b6c6e02edaed582badf6465e9d9|(?:5a8f3371|24d6b85c|e721c7fb)[0-9a-f]*\x22[^{}]*\x22to\x22\s*:\s*\x220x289fd372fc932a5c68846b97e249a4e4299f4f48|b68d1809[0-9a-f]*\x22[^{}]*\x22to\x22\s*:\s*\x220xb6bc9e1d0b2fb96ab7c47e04cb0be477410bc1f2|8eaa6ac0[0-9a-f]*\x22[^{}]*\x22to\x22\s*:\s*\x220x(?:4917f0f44be927e6e8b5e4c904a9dd98bfae8b76|b5a3db644aad5124b17bf96c3782d5d7623b89fd)))/i"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/cogni-cleaner-wordpress-clickfix-etherhiding.md; classtype:trojan-activity; priority:1; sid:1000117002; rev:3; metadata:created_at 2026_11_24, updated_at 2026_12_12, deployment Egress;)
 tests:
   - name: "positive-wave1-contract-0xf70730a4"
     expected_sids: [1000117002]
@@ -90,3 +90,47 @@ tests:
       headers:
         Content-Type: application/json
       body: '{"jsonrpc":"2.0","id":1,"method":"eth_call","params":[{"to":"0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174","data":"0x70a08231"},"latest"]}'
+  - name: "positive-method-name-unicode-escaped-underscore"
+    expected_sids: [1000117002]
+    request:
+      method: POST
+      uri: /
+      host: polygon.drpc.org
+      client_ip: 10.0.0.1
+      server_ip: 198.51.100.20
+      headers:
+        Content-Type: application/json
+      body: '{"jsonrpc":"2.0","id":1,"method":"eth\u005fcall","params":[{"to":"0x289FD372FC932A5C68846b97E249A4e4299f4f48","data":"0x24d6b85c"},"latest"]}'
+  - name: "positive-method-name-unicode-escaped-uppercase-hex"
+    expected_sids: [1000117002]
+    request:
+      method: POST
+      uri: /
+      host: polygon.drpc.org
+      client_ip: 10.0.0.1
+      server_ip: 198.51.100.20
+      headers:
+        Content-Type: application/json
+      body: '{"jsonrpc":"2.0","id":1,"method":"eth\u005Fcall","params":[{"to":"0xb6bc9e1d0b2fb96ab7c47e04cb0be477410bc1f2","data":"0xb68d1809"},"latest"]}'
+  - name: "negative-method-name-unicode-escaped-erc20-balance"
+    expected_sids: []
+    request:
+      method: POST
+      uri: /
+      host: polygon.drpc.org
+      client_ip: 10.0.0.1
+      server_ip: 198.51.100.20
+      headers:
+        Content-Type: application/json
+      body: '{"jsonrpc":"2.0","id":1,"method":"eth\u005fcall","params":[{"to":"0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359","data":"0x70a08231000000000000000000000000d8da6bf26964af9d7eed9e10e5d4f9d6b2b5c0a1"},"latest"]}'
+  - name: "negative-same-selector-other-contract"
+    expected_sids: []
+    request:
+      method: POST
+      uri: /polygon
+      host: rpc.ankr.com
+      client_ip: 10.0.0.1
+      server_ip: 198.51.100.20
+      headers:
+        Content-Type: application/json
+      body: '{"jsonrpc":"2.0","method":"eth_call","params":[{"to":"0x7ceB23fD6bC0adD59E62ac25578270cFf1b9f619","data":"0x8eaa6ac00000000000000000000000000000000000000000000000000000000000000001"},"latest"],"id":1}'

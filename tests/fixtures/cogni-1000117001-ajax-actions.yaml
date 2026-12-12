@@ -1,6 +1,6 @@
 name: "WordPress cogni-cleaner self-update and upload-lock AJAX actions"
 rule: >-
-  alert http any any -> $HOME_NET any (msg:"CYFAR ATTACK WordPress cogni-cleaner self-update or upload-lock AJAX request"; flow:established,to_server; http.method; content:"POST"; http.uri; content:"/wp-admin/admin-ajax.php"; fast_pattern; http.request_body; content:"lsc_cogni_"; pcre:"/(?:(?:^|&)action=|name=\x22action\x22[^\r\n]*(?:\r?\n[^\r\n]+)*\r?\n\r?\n)lsc_cogni_(?:self_update_(?:ping|push)|lock_uploads)(?:&|\r|\n|$)/"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/cogni-cleaner-wordpress-clickfix-etherhiding.md; classtype:attempted-admin; priority:1; sid:1000117001; rev:1; metadata:created_at 2026_11_24, updated_at 2026_11_24, deployment Ingress;)
+  alert http any any -> $HOME_NET any (msg:"CYFAR ATTACK WordPress cogni-cleaner self-update or upload-lock AJAX request"; flow:established,to_server; http.method; content:"POST"; http.uri; content:"/wp-admin/admin-ajax.php"; fast_pattern; http.request_body; url_decode; content:"lsc_cogni_"; pcre:"/(?:(?:^|&)action=|name=\x22action\x22[^\r\n]*(?:\r?\n[^\r\n]+)*\r?\n\r?\n)lsc_cogni_(?:self_update_(?:ping|push)|lock_uploads)(?:&|\r|\n|$)/"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/cogni-cleaner-wordpress-clickfix-etherhiding.md; classtype:attempted-admin; priority:1; sid:1000117001; rev:2; metadata:created_at 2026_11_24, updated_at 2026_12_12, deployment Ingress;)
 tests:
   - name: "positive-self-update-ping-form"
     expected_sids: [1000117001]
@@ -87,3 +87,58 @@ tests:
       headers:
         Content-Type: "multipart/form-data; boundary=----Boundary123"
       body: "------Boundary123\r\nContent-Disposition: form-data; name=\"action\"\r\n\r\nsave_post\r\n------Boundary123\r\nContent-Disposition: form-data; name=\"comment\"\r\n\r\nlsc_cogni_self_update_ping\r\n------Boundary123--"
+  - name: "positive-self-update-push-percent-encoded-action-value"
+    expected_sids: [1000117001]
+    request:
+      method: POST
+      uri: /wp-admin/admin-ajax.php
+      host: example.com
+      client_ip: 198.51.100.10
+      server_ip: 10.0.0.2
+      headers:
+        Content-Type: application/x-www-form-urlencoded
+      body: "ts=1763292427&sig=9f2c4b1e0a7d6c5b&action=%6c%73%63%5f%63%6f%67%6e%69%5f%73%65%6c%66%5f%75%70%64%61%74%65%5f%70%75%73%68&zip=UEs="
+  - name: "positive-lock-uploads-percent-encoded-underscores-uppercase-hex"
+    expected_sids: [1000117001]
+    request:
+      method: POST
+      uri: /wp-admin/admin-ajax.php
+      host: example.com
+      client_ip: 198.51.100.10
+      server_ip: 10.0.0.2
+      headers:
+        Content-Type: application/x-www-form-urlencoded
+      body: "action=lsc%5Fcogni%5Flock%5Fuploads&_ajax_nonce=3b7f9c2d1e"
+  - name: "negative-heartbeat-with-percent-encoded-fields"
+    expected_sids: []
+    request:
+      method: POST
+      uri: /wp-admin/admin-ajax.php
+      host: example.com
+      client_ip: 198.51.100.10
+      server_ip: 10.0.0.2
+      headers:
+        Content-Type: application/x-www-form-urlencoded; charset=UTF-8
+      body: "data%5Bwp-refresh-post-lock%5D%5Bpost_id%5D=42&interval=60&_nonce=a1b2c3d4e5&action=heartbeat&screen_id=post&has_focus=true"
+  - name: "negative-comment-quotes-cogni-action-names-encoded"
+    expected_sids: []
+    request:
+      method: POST
+      uri: /wp-comments-post.php
+      host: example.com
+      client_ip: 198.51.100.10
+      server_ip: 10.0.0.2
+      headers:
+        Content-Type: application/x-www-form-urlencoded
+      body: "comment=Check+your+logs+for+admin-ajax+calls+with+lsc_cogni_self_update_push+or+lsc_cogni_lock_uploads&author=Dana&email=dana%40example.com&url=&submit=Post+Comment&comment_post_ID=812&comment_parent=0"
+  - name: "negative-encoded-action-value-inside-other-field-without-boundary"
+    expected_sids: []
+    request:
+      method: POST
+      uri: /wp-admin/admin-ajax.php
+      host: example.com
+      client_ip: 198.51.100.10
+      server_ip: 10.0.0.2
+      headers:
+        Content-Type: application/x-www-form-urlencoded
+      body: "action=save_post&note=see+action%3Dlsc_cogni_lock_uploads+in+the+report"

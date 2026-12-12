@@ -30,3 +30,46 @@ cases:
     event:
       Image: C:\Windows\System32\wscript.exe
       CommandLine: wscript //B "C:\Scripts\drive-map.vbs"
+  - name: Stage 4 started by WmiPrvSE with forward-slash paths
+    expect: true
+    event:
+      Image: C:\Users\victim\AppData\Local\rt\n\node.exe
+      CommandLine: '"C:/Users/victim/AppData/Local/rt/n/node.exe" "C:/Users/victim/AppData/Local/rt/d.js" --source=LK'
+      ParentImage: C:\Windows\System32\wbem\WmiPrvSE.exe
+  - name: Stage 4 started by WmiPrvSE with a relative script path
+    expect: true
+    event:
+      Image: C:\Users\victim\AppData\Local\rt\n\node.exe
+      CommandLine: node.exe d.js --source=LK
+      CurrentDirectory: C:\Users\victim\AppData\Local\rt\
+      ParentImage: C:\Windows\System32\wbem\WmiPrvSE.exe
+  - name: Stage 4 started by WmiPrvSE through 8.3 paths with a renamed script
+    expect: true
+    event:
+      Image: C:\Users\VICTIM~1\AppData\Local\rt\n\node.exe
+      CommandLine: C:\Users\VICTIM~1\APPDAT~1\Local\rt\n\node.exe C:\Users\VICTIM~1\APPDAT~1\Local\rt\d.cjs --source=LK
+      ParentImage: C:\Windows\System32\wbem\WmiPrvSE.exe
+  - name: Stage 4 started by WmiPrvSE from a renamed folder and script
+    expect: true
+    event:
+      Image: C:\Users\victim\AppData\Local\cache\n\node.exe
+      CommandLine: '"C:\Users\victim\AppData\Local\cache\n\node.exe" "C:\Users\victim\AppData\Local\cache\x.js" --source=LK'
+      ParentImage: C:\Windows\System32\wbem\WmiPrvSE.exe
+  - name: benign developer node run with a --source= option from PowerShell
+    expect: false
+    event:
+      Image: C:\Program Files\nodejs\node.exe
+      CommandLine: node.exe C:\dev\telemetry\rt\index.js --source=./fixtures/events.json
+      ParentImage: C:\Program Files\PowerShell\7\pwsh.exe
+  - name: benign build script with a --source= option started from cmd.exe
+    expect: false
+    event:
+      Image: C:\Program Files\nodejs\node.exe
+      CommandLine: node scripts\copy-assets.js --source=src
+      ParentImage: C:\Windows\System32\cmd.exe
+  - name: node started by WmiPrvSE without a --source= argument
+    expect: false
+    event:
+      Image: C:\Program Files\nodejs\node.exe
+      CommandLine: '"C:\Program Files\nodejs\node.exe" "C:\ops\health-check.js"'
+      ParentImage: C:\Windows\System32\wbem\WmiPrvSE.exe

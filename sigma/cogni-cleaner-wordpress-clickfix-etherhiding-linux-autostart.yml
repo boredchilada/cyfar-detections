@@ -3,11 +3,14 @@ id: a7c4e912-3f8b-42d6-9b14-6e2d5a8f1c37
 status: experimental
 description: >-
   Detects Linux file creation events produced by the cogni-cleaner Stage 4 loader, Stage 5 Node.js RAT,
-  and Stage 6 Linux clipboard agent: XDG autostart persistence at ~/.config/autostart/unixkernalloader.desktop,
-  agent directory creation under ~/.local/share/unixkernalloader/, loader and clipboard scripts under ~/.vs_cache/
-  (main.js, key-agent.js), or port 3011 upload resume state files (~/.vs_cache/fz-resume-*.json).
+  and Stage 6 Linux clipboard agent: XDG autostart persistence at <autostart dir>/unixkernalloader.desktop
+  (default ~/.config/autostart, or any other XDG autostart directory), a Node.js process writing any .desktop
+  file into an autostart directory, agent directory creation under ~/.local/share/unixkernalloader/, loader and
+  clipboard scripts under ~/.vs_cache/ (main.js, key-agent.js, including temporary write names that start with
+  those file names), or port 3011 upload resume state files (~/.vs_cache/fz-resume-*.json).
 author: Cyfar
 date: 2026-11-26
+modified: 2026-12-12
 references:
   - https://github.com/boredchilada/cyfar-detections/blob/main/actors/cogni-cleaner-wordpress-clickfix-etherhiding.md
   - https://github.com/boredchilada/cyfar-detections
@@ -16,19 +19,30 @@ logsource:
   category: file_event
 detection:
   selection_autostart:
-    TargetFilename|endswith: '/.config/autostart/unixkernalloader.desktop'
+    TargetFilename|endswith: '/autostart/unixkernalloader.desktop'
+  selection_node_autostart:
+    Image|endswith:
+      - '/node'
+      - '/nodejs'
+    TargetFilename|contains: '/autostart/'
+    TargetFilename|endswith: '.desktop'
   selection_share_dir:
     TargetFilename|contains: '/.local/share/unixkernalloader/'
   selection_vs_cache:
     TargetFilename|endswith:
       - '/.vs_cache/main.js'
       - '/.vs_cache/key-agent.js'
+  selection_vs_cache_temp:
+    TargetFilename|contains:
+      - '/.vs_cache/main.js.'
+      - '/.vs_cache/key-agent.js.'
   selection_fz_resume:
     TargetFilename|contains: '/.vs_cache/fz-resume-'
     TargetFilename|endswith: '.json'
   condition: 1 of selection_*
 falsepositives:
   - None expected for unixkernalloader autostart or fz-resume state files; custom scripts storing a file literally named /.vs_cache/main.js should be verified by path and parent process
+  - A Node.js based desktop tool that registers its own autostart entry fires the Node.js autostart selection and is worth a review of the entry it wrote
 level: high
 tags:
   - attack.persistence

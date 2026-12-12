@@ -6,12 +6,15 @@
 # Usage: sh cogni-cleaner-wordpress-clickfix-etherhiding.sh [<WP_ROOT>] [--sql-dump <FILE>] [--access-log <FILE>] [--endpoint-home <DIR>]
 #
 # Does not execute PHP, WP-CLI, Node.js, or database queries against live tables.
+# SQL dumps and access logs may be gzip-compressed (rotated logs, .sql.gz backups); they are searched through gzip.
+# A dump or log compressed with bzip2, xz, or zstd is not searched and raises a coverage error instead of a clean result.
 # Inspects WordPress plugin folders (including lite-speed-cache-cogni-disabled-*), MU-plugins, wp-config.php,
 # wp-content/uploads/cogni-cleaner-report.txt, optional SQL-dump or web-log files, and optional Linux/macOS
 # user home directories (unixkernalloader.desktop, com.AppleAccountSync.plist, .vs_cache, .cache/rt, .clipwatcher).
 # Exit codes:
 #   0  all inspected stores readable and no markers found
-#   1  at least one marker found (coverage warnings, if any, stay on stderr)
+#   1  at least one marker found (coverage warnings, if any, stay on stderr; a REVIEW line for WP_CACHE set to false
+#      is printed only together with a marker)
 #   2  invalid arguments, invalid WP_ROOT, or unreadable required/requested store or file when clean
 
 LC_ALL=C
@@ -78,6 +81,7 @@ fi
 
 found=0
 incomplete=0
+cache_review=''
 
 say_found() {
   printf 'FOUND: %s\n' "$1"
@@ -87,6 +91,32 @@ say_found() {
 warn_cov() {
   printf 'COVERAGE ERROR: %s\n' "$1" >&2
   incomplete=1
+}
+
+# grep_store <file> <regex>: grep -qE over a text store that may be gzip-compressed.
+# bzip2, xz, and zstd files cannot be searched here, so they raise a coverage error instead of a silent miss.
+grep_store() {
+  gs_file=$1
+  gs_re=$2
+  case "$(od -An -tx1 -N4 "$gs_file" 2>/dev/null | tr -d ' \n')" in
+    1f8b*)
+      if ! command -v gzip >/dev/null 2>&1; then
+        warn_cov "gzip is not installed, so this compressed file was not searched: $gs_file"
+        return 1
+      fi
+      if ! gzip -t "$gs_file" 2>/dev/null; then
+        warn_cov "gzip file is truncated or corrupt, only the readable part was searched: $gs_file"
+      fi
+      gzip -dc "$gs_file" 2>/dev/null | grep -qE "$gs_re"
+      ;;
+    425a68*|fd377a58*|28b52ffd*)
+      warn_cov "File is compressed with bzip2, xz, or zstd and was not searched; decompress it first: $gs_file"
+      return 1
+      ;;
+    *)
+      grep -qE "$gs_re" "$gs_file" 2>/dev/null
+      ;;
+  esac
 }
 
 scan_tree_files() {
@@ -196,7 +226,7 @@ if [ -e "$wp_cfg" ]; then
       say_found "upload lock comment (lsc-cogni-upload-lock) in $wp_cfg"
     fi
     if grep -qE "define\([[:space:]]*['\"]WP_CACHE['\"][[:space:]]*,[[:space:]]*false[[:space:]]*\)" "$wp_cfg" 2>/dev/null; then
-      printf 'REVIEW: WP_CACHE set to false in %s\n' "$wp_cfg"
+      cache_review=$wp_cfg
     fi
   fi
 else
@@ -211,7 +241,7 @@ if [ -n "$SQL_DUMP" ]; then
   if [ ! -f "$SQL_DUMP" ] || [ ! -r "$SQL_DUMP" ]; then
     warn_cov "SQL dump missing or unreadable: $SQL_DUMP"
   else
-    if grep -qE 'cogni_captcha_js|cogni_rival_kill_js|lsc_cogni_uploads_locked|litespeed_cache_rival_cleanup_v5' "$SQL_DUMP" 2>/dev/null; then
+    if grep_store "$SQL_DUMP" 'cogni_captcha_js|cogni_rival_kill_js|lsc_cogni_uploads_locked|litespeed_cache_rival_cleanup_v5'; then
       say_found "kit wp_options marker found in SQL dump: $SQL_DUMP"
     fi
   fi
@@ -222,7 +252,7 @@ if [ -n "$ACCESS_LOG" ]; then
   if [ ! -f "$ACCESS_LOG" ] || [ ! -r "$ACCESS_LOG" ]; then
     warn_cov "Access log missing or unreadable: $ACCESS_LOG"
   else
-    if grep -qE 'cogni-cleaner-report\.txt|lsc_cogni_self_update_ping|lsc_cogni_self_update_push|lsc_cogni_lock_uploads' "$ACCESS_LOG" 2>/dev/null; then
+    if grep_store "$ACCESS_LOG" 'cogni-cleaner-report\.txt|lsc_cogni_self_update_ping|lsc_cogni_self_update_push|lsc_cogni_lock_uploads'; then
       say_found "kit HTTP endpoint or AJAX marker found in access log: $ACCESS_LOG"
     fi
   fi
@@ -268,6 +298,9 @@ if [ -n "$ENDPOINT_HOMES" ]; then
 fi
 
 if [ "$found" -eq 1 ]; then
+  if [ -n "$cache_review" ]; then
+    printf 'REVIEW: WP_CACHE set to false in %s\n' "$cache_review"
+  fi
   exit 1
 fi
 if [ "$incomplete" -eq 1 ]; then

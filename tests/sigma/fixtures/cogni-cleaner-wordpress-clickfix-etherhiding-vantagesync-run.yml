@@ -40,3 +40,53 @@ cases:
     event:
       TargetObject: HKU\S-1-5-21-1000\Software\Microsoft\Windows\CurrentVersion\Run\CacheMaintTask
       Details: '"C:\Program Files\Maintenance\cachemaint.exe" --quiet'
+  - name: Stage 5 launcher under a renamed Run value with the 8.3 alias of the WinSvcCache folder
+    expect: true
+    event:
+      TargetObject: HKU\S-1-5-21-1000\Software\Microsoft\Windows\CurrentVersion\Run\OneDriveCacheSync
+      Details: 'wscript.exe //B C:\Users\VICTIM~1\AppData\Local\WINSVC~1\main.vbs'
+  - name: Stage 5 launcher under a renamed Run value with the long WinSvcCache path
+    expect: true
+    event:
+      TargetObject: HKU\S-1-5-21-1000\Software\Microsoft\Windows\CurrentVersion\Run\OneDriveCacheSync
+      Details: 'wscript.exe //B "C:\Users\victim\AppData\Local\WinSvcCache\main.vbs"'
+  - name: Stage 5 launcher under a renamed Run value in the legacy .vs_cache folder
+    expect: true
+    event:
+      TargetObject: HKU\S-1-5-21-1000\Software\Microsoft\Windows\CurrentVersion\Run\WindowsSyncService
+      Details: 'wscript.exe "C:\Users\victim\.vs_cache\main.vbs"'
+  - name: predecessor VMware Tools Core Run value set to hbsync.exe --background
+    expect: true
+    event:
+      TargetObject: HKU\S-1-5-21-1000\Software\Microsoft\Windows\CurrentVersion\Run\VMware Tools Core
+      Details: '"C:\Users\victim\AppData\Local\hb\hbsync.exe" --background'
+  - name: predecessor Collector Run value set to SpoolHelp.exe --background
+    expect: true
+    event:
+      TargetObject: HKU\S-1-5-21-1000\Software\Microsoft\Windows\CurrentVersion\Run\Collector
+      Details: '"C:\Users\victim\AppData\Local\SpoolHelp\SpoolHelp.exe" --background'
+  - name: hbsync.exe --background under an arbitrary new Run value name
+    expect: true
+    event:
+      TargetObject: HKU\S-1-5-21-1000\Software\Microsoft\Windows\CurrentVersion\Run\NvidiaTelemetryHelper
+      Details: '"C:\Users\victim\AppData\Local\Vantage\VantageSync\{6f6eb883-458c-4201-8b4e-e397cbee286b}\hbsync.exe" --background'
+  - name: benign Logitech Run value with a --background flag
+    expect: false
+    event:
+      TargetObject: HKU\S-1-5-21-1000\Software\Microsoft\Windows\CurrentVersion\Run\LGHUB
+      Details: '"C:\Program Files\LGHUB\lghub.exe" --background'
+  - name: benign corporate Run value launching a main.vbs from another folder
+    expect: false
+    event:
+      TargetObject: HKU\S-1-5-21-1000\Software\Microsoft\Windows\CurrentVersion\Run\CorpPrinterMap
+      Details: 'wscript.exe "C:\ProgramData\CorpIT\printers\main.vbs"'
+  - name: hbsync.exe without --background under an arbitrary Run value
+    expect: false
+    event:
+      TargetObject: HKU\S-1-5-21-1000\Software\Microsoft\Windows\CurrentVersion\Run\SomeTool
+      Details: '"C:\Tools\hbsync.exe" --version'
+  - name: WinSvcCache main.vbs value outside the Run key
+    expect: false
+    event:
+      TargetObject: HKU\S-1-5-21-1000\Software\Vendor\Settings\Launcher
+      Details: 'wscript.exe "C:\Users\victim\AppData\Local\WinSvcCache\main.vbs"'

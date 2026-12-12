@@ -30,3 +30,43 @@ cases:
     event:
       Image: /usr/share/code/code
       TargetFilename: /home/user/.vscode/extensions/ms-python.python/out/client/main.js
+  - name: Stage 5 RAT writes the autostart entry with a corrected file name through a system node binary
+    expect: true
+    event:
+      Image: /usr/bin/node
+      TargetFilename: /home/alex/.config/autostart/unixkernelloader.desktop
+  - name: Debian-style nodejs binary writes an autostart entry
+    expect: true
+    event:
+      Image: /usr/bin/nodejs
+      TargetFilename: /home/alex/.config/autostart/update-helper.desktop
+  - name: unixkernalloader.desktop written to an autostart folder under a non-default XDG config home
+    expect: true
+    event:
+      Image: /root/.cache/rt/n/bin/node
+      TargetFilename: /root/.xdg/autostart/unixkernalloader.desktop
+  - name: Stage 4 loader writes main.js through a temporary file name
+    expect: true
+    event:
+      Image: /home/alex/.cache/rt/n/bin/node
+      TargetFilename: /home/alex/.vs_cache/main.js.8f3a1c.tmp
+  - name: benign GNOME autostart entry written by a desktop tool
+    expect: false
+    event:
+      Image: /usr/bin/gnome-tweaks
+      TargetFilename: /home/alex/.config/autostart/org.gnome.Evolution-alarm-notify.desktop
+  - name: benign VS Code extension main.js under .vscode
+    expect: false
+    event:
+      Image: /usr/share/code/code
+      TargetFilename: /home/alex/.vscode/extensions/ms-python.vscode-python-envs-1.30.0/dist/main.js
+  - name: benign FileZilla queue database
+    expect: false
+    event:
+      Image: /usr/bin/filezilla
+      TargetFilename: /home/alex/.config/filezilla/queue.sqlite3
+  - name: benign main.json next to a .vs_cache folder name
+    expect: false
+    event:
+      Image: /usr/bin/python3
+      TargetFilename: /home/alex/.vs_cache/main.json

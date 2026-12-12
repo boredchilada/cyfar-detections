@@ -3,12 +3,14 @@ id: c8e3d1b7-4a92-4f6e-8c05-7b2a9d4e6f18
 status: experimental
 description: >-
   Detects Windows Registry Run-key modifications installing either the Stage 5 OtterCookie-lineage Node.js
-  loader (CacheMaintTask or legacy Microsoft Realtime Aggregator / Agreegator launching WinSvcCache\main.vbs
-  or .vs_cache\main.vbs) or the VantageSync C++ collector suite (hbsync.exe, SpoolHelp.exe, PrintHost.exe
-  with --background under VantageSync Agent, HarborSync, PrintSpoolHost, SpoolHelp, or TraceSync).
+  loader (any Run value, including CacheMaintTask and legacy Microsoft Realtime Aggregator / Agreegator,
+  launching WinSvcCache\main.vbs or .vs_cache\main.vbs) or the VantageSync C++ collector suite (hbsync.exe with
+  --background under any Run value, or SpoolHelp.exe or PrintHost.exe with --background under VantageSync Agent,
+  HarborSync, PrintSpoolHost, SpoolHelp, TraceSync, Collector, or VMware Tools Core).
   Covers Windows registry_set logs only.
 author: Cyfar
 date: 2026-11-27
+modified: 2026-12-12
 references:
   - https://github.com/boredchilada/cyfar-detections/blob/main/actors/cogni-cleaner-wordpress-clickfix-etherhiding.md
   - https://github.com/boredchilada/cyfar-detections
@@ -16,6 +18,8 @@ logsource:
   product: windows
   category: registry_set
 detection:
+  selection_run_any:
+    TargetObject|contains: '\Microsoft\Windows\CurrentVersion\Run\'
   selection_vs_key:
     TargetObject|endswith:
       - '\Microsoft\Windows\CurrentVersion\Run\VantageSync Agent'
@@ -23,6 +27,8 @@ detection:
       - '\Microsoft\Windows\CurrentVersion\Run\PrintSpoolHost'
       - '\Microsoft\Windows\CurrentVersion\Run\SpoolHelp'
       - '\Microsoft\Windows\CurrentVersion\Run\TraceSync'
+      - '\Microsoft\Windows\CurrentVersion\Run\Collector'
+      - '\Microsoft\Windows\CurrentVersion\Run\VMware Tools Core'
   selection_vs_exe:
     Details|contains:
       - 'hbsync.exe'
@@ -30,18 +36,18 @@ detection:
       - 'PrintHost.exe'
   selection_vs_flag:
     Details|contains: '--background'
-  selection_stage5_key:
-    TargetObject|endswith:
-      - '\Microsoft\Windows\CurrentVersion\Run\CacheMaintTask'
-      - '\Microsoft\Windows\CurrentVersion\Run\Microsoft Realtime Aggregator'
-      - '\Microsoft\Windows\CurrentVersion\Run\Microsoft Realtime Agreegator'
+  selection_hbsync_background:
+    Details|contains|all:
+      - 'hbsync.exe'
+      - '--background'
   selection_stage5_vbs:
     Details|contains:
       - '\WinSvcCache\main.vbs'
+      - '\WINSVC~1\main.vbs'
       - '\.vs_cache\main.vbs'
-  condition: (selection_vs_key and selection_vs_exe and selection_vs_flag) or (selection_stage5_key and selection_stage5_vbs)
+  condition: (selection_vs_key and selection_vs_exe and selection_vs_flag) or (selection_run_any and selection_hbsync_background) or (selection_run_any and selection_stage5_vbs)
 falsepositives:
-  - None expected for legitimate Windows installations pairing VantageSync or HarborSync Run value names with hbsync.exe --background or CacheMaintTask with WinSvcCache\main.vbs
+  - None expected for legitimate Windows installations pairing a Run value with hbsync.exe --background, a VantageSync or HarborSync value name with SpoolHelp.exe or PrintHost.exe --background, or any Run value with WinSvcCache\main.vbs
 level: high
 tags:
   - attack.persistence

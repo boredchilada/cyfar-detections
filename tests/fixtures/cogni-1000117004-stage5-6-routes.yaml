@@ -1,6 +1,6 @@
 name: "cogni-cleaner Stage 6 module HTTP download routes across any port"
 rule: >-
-  alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"CYFAR MALWARE cogni-cleaner Stage 6 module HTTP download request"; flow:established,to_server; http.method; content:"GET"; http.uri; content:"/download-"; startswith; fast_pattern; pcre:"/^\/download-(?:abe-payload|collector|nsm|cam-grab|cam-list|win-key|mac-key|linux-key|mac-clipwatcher)(?:$|\?)/"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/cogni-cleaner-wordpress-clickfix-etherhiding.md; classtype:trojan-activity; priority:1; sid:1000117004; rev:1; metadata:created_at 2026_11_24, updated_at 2026_11_24, deployment Egress;)
+  alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"CYFAR MALWARE cogni-cleaner Stage 6 module HTTP download request"; flow:established,to_server; http.method; content:"GET"; http.uri; content:"/download-"; startswith; nocase; fast_pattern; pcre:"/^\/download-(?:abe-payload|collector|nsm|cam-grab|cam-list|win-key|mac-key|linux-key|mac-clipwatcher)\/?(?:$|\?)/i"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/cogni-cleaner-wordpress-clickfix-etherhiding.md; classtype:trojan-activity; priority:1; sid:1000117004; rev:2; metadata:created_at 2026_11_24, updated_at 2026_12_12, deployment Egress;)
 tests:
   - name: "positive-download-collector-5000"
     expected_sids: [1000117004]
@@ -71,3 +71,43 @@ tests:
       server_ip: 198.51.100.80
       headers:
         User-Agent: VendorUpdater/2.1
+  - name: "positive-mixed-case-path-with-trailing-slash-and-query"
+    expected_sids: [1000117004]
+    request:
+      method: GET
+      uri: /Download-Abe-Payload/?v=2
+      host: 198.51.100.60
+      port: 5000
+      client_ip: 10.0.0.1
+      server_ip: 198.51.100.60
+      headers:
+        User-Agent: axios/1.13.2
+  - name: "positive-upper-case-path"
+    expected_sids: [1000117004]
+    request:
+      method: GET
+      uri: /DOWNLOAD-LINUX-KEY
+      host: 198.51.100.60
+      port: 5056
+      client_ip: 10.0.0.1
+      server_ip: 198.51.100.60
+  - name: "negative-download-linux-vendor-page"
+    expected_sids: []
+    request:
+      method: GET
+      uri: /download-linux
+      host: www.example-vendor.com
+      port: 80
+      client_ip: 10.0.0.1
+      server_ip: 198.51.100.82
+      headers:
+        User-Agent: Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0
+  - name: "negative-download-collector-longer-name"
+    expected_sids: []
+    request:
+      method: GET
+      uri: /download-collector-extra/
+      host: 198.51.100.60
+      port: 5000
+      client_ip: 10.0.0.1
+      server_ip: 198.51.100.60

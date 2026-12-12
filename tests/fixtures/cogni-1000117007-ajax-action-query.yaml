@@ -1,0 +1,93 @@
+name: "WordPress cogni-cleaner AJAX action carried in the URL query"
+rule: >-
+  alert http any any -> $HOME_NET any (msg:"CYFAR ATTACK WordPress cogni-cleaner AJAX action in URL query"; flow:established,to_server; http.uri; content:"/wp-admin/admin-ajax.php"; fast_pattern; pcre:"/[?&]action=lsc_cogni_(?:self_update_(?:ping|push)|lock_uploads)(?:&|$)/"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/cogni-cleaner-wordpress-clickfix-etherhiding.md; classtype:attempted-admin; priority:1; sid:1000117007; rev:1; metadata:created_at 2026_12_12, updated_at 2026_12_12, deployment Ingress;)
+tests:
+  - name: "positive-post-lock-uploads-action-in-query-nonce-in-body"
+    expected_sids: [1000117007]
+    request:
+      method: POST
+      uri: /wp-admin/admin-ajax.php?action=lsc_cogni_lock_uploads
+      host: example.com
+      client_ip: 198.51.100.10
+      server_ip: 10.0.0.2
+      headers:
+        Content-Type: application/x-www-form-urlencoded
+      body: "_ajax_nonce=3b7f9c2d1e"
+  - name: "positive-get-self-update-ping"
+    expected_sids: [1000117007]
+    request:
+      method: GET
+      uri: /wp-admin/admin-ajax.php?action=lsc_cogni_self_update_ping
+      host: example.com
+      client_ip: 198.51.100.10
+      server_ip: 10.0.0.2
+  - name: "positive-self-update-push-action-after-other-parameters"
+    expected_sids: [1000117007]
+    request:
+      method: POST
+      uri: /wp-admin/admin-ajax.php?ts=1763292427&action=lsc_cogni_self_update_push&sig=deadbeef
+      host: example.com
+      client_ip: 198.51.100.10
+      server_ip: 10.0.0.2
+      headers:
+        Content-Type: application/x-www-form-urlencoded
+      body: "zip=UEs="
+  - name: "negative-heartbeat-action-in-query"
+    expected_sids: []
+    request:
+      method: POST
+      uri: /wp-admin/admin-ajax.php?action=heartbeat
+      host: example.com
+      client_ip: 198.51.100.10
+      server_ip: 10.0.0.2
+      headers:
+        Content-Type: application/x-www-form-urlencoded
+      body: "_nonce=a1b2c3d4e5"
+  - name: "negative-cogni-name-in-other-query-parameter"
+    expected_sids: []
+    request:
+      method: GET
+      uri: /wp-admin/admin-ajax.php?action=save_post&note=lsc_cogni_lock_uploads
+      host: example.com
+      client_ip: 198.51.100.10
+      server_ip: 10.0.0.2
+  - name: "negative-parameter-name-only-ends-in-action"
+    expected_sids: []
+    request:
+      method: GET
+      uri: /wp-admin/admin-ajax.php?my_action=lsc_cogni_lock_uploads
+      host: example.com
+      client_ip: 198.51.100.10
+      server_ip: 10.0.0.2
+  - name: "negative-action-value-has-longer-name"
+    expected_sids: []
+    request:
+      method: GET
+      uri: /wp-admin/admin-ajax.php?action=lsc_cogni_lock_uploads_status
+      host: example.com
+      client_ip: 198.51.100.10
+      server_ip: 10.0.0.2
+  - name: "negative-same-query-on-unrelated-script"
+    expected_sids: []
+    request:
+      method: GET
+      uri: /index.php?action=lsc_cogni_lock_uploads
+      host: example.com
+      client_ip: 198.51.100.10
+      server_ip: 10.0.0.2
+  - name: "positive-percent-encoded-action-value"
+    expected_sids: [1000117007]
+    request:
+      method: GET
+      uri: /wp-admin/admin-ajax.php?action=%6c%73%63%5f%63%6f%67%6e%69%5f%6c%6f%63%6b%5f%75%70%6c%6f%61%64%73
+      host: example.com
+      client_ip: 198.51.100.10
+      server_ip: 10.0.0.2
+  - name: "positive-percent-encoded-underscores"
+    expected_sids: [1000117007]
+    request:
+      method: GET
+      uri: /wp-admin/admin-ajax.php?action=lsc%5Fcogni%5Fself%5Fupdate%5Fping
+      host: example.com
+      client_ip: 198.51.100.10
+      server_ip: 10.0.0.2

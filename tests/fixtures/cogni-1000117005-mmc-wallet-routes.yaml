@@ -1,6 +1,6 @@
 name: "cogni-cleaner mco wallet patcher HTTP routes across any port"
 rule: >-
-  alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"CYFAR C2 cogni-cleaner mco wallet patcher HTTP request"; flow:established,to_server; http.method; pcre:"/^(?:GET|POST)$/"; http.uri; content:"/api/mmc/"; startswith; fast_pattern; pcre:"/^\/api\/mmc\/(?:mco\/[0-9]+|report|progress|txalert)(?:$|\?)/"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/cogni-cleaner-wordpress-clickfix-etherhiding.md; classtype:trojan-activity; priority:1; sid:1000117005; rev:1; metadata:created_at 2026_11_24, updated_at 2026_11_24, deployment Egress;)
+  alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"CYFAR C2 cogni-cleaner mco wallet patcher HTTP request"; flow:established,to_server; http.method; pcre:"/^(?:GET|POST)$/"; http.uri; content:"/api/mmc/"; startswith; nocase; fast_pattern; pcre:"/^\/api\/mmc\/(?:mco\/[0-9]+|report|progress|txalert)\/?(?:$|\?)/i"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/cogni-cleaner-wordpress-clickfix-etherhiding.md; classtype:trojan-activity; priority:1; sid:1000117005; rev:2; metadata:created_at 2026_11_24, updated_at 2026_12_12, deployment Egress;)
 tests:
   - name: "positive-get-mco-104-5000"
     expected_sids: [1000117005]
@@ -69,3 +69,44 @@ tests:
       client_ip: 10.0.0.1
       server_ip: 198.51.100.81
       body: '{"report":"daily"}'
+  - name: "positive-upper-case-path-other-campaign-number"
+    expected_sids: [1000117005]
+    request:
+      method: GET
+      uri: /API/MMC/MCO/107
+      host: 198.51.100.60
+      port: 5000
+      client_ip: 10.0.0.1
+      server_ip: 198.51.100.60
+      headers:
+        User-Agent: axios/1.13.2
+  - name: "positive-trailing-slash-report"
+    expected_sids: [1000117005]
+    request:
+      method: POST
+      uri: /api/mmc/report/
+      host: 198.51.100.60
+      port: 5000
+      client_ip: 10.0.0.1
+      server_ip: 198.51.100.60
+      body: '{"report":"daily"}'
+  - name: "negative-mmc-devices-query"
+    expected_sids: []
+    request:
+      method: GET
+      uri: /api/mmc/devices?page=2
+      host: mdm.corp.example.com
+      port: 80
+      client_ip: 10.0.0.1
+      server_ip: 198.51.100.83
+      headers:
+        User-Agent: Mozilla/5.0
+  - name: "negative-mco-without-campaign-number"
+    expected_sids: []
+    request:
+      method: GET
+      uri: /api/mmc/mco/
+      host: 198.51.100.60
+      port: 5000
+      client_ip: 10.0.0.1
+      server_ip: 198.51.100.60
