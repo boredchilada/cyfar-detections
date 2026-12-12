@@ -23,7 +23,7 @@ Self-blocking Docker Engine API abuse led to host escape and delivered the VoidL
 | [`yara/voidlink-ddos-botnet-docker-abuse.yar`](../yara/voidlink-ddos-botnet-docker-abuse.yar) | YARA | `CYFAR_MALWARE_DockerPwn_v2_Universal_Persistence_Script` | Universal Docker Pwn Script v2 SSH-key implant and Docker port closure script |
 | [`yara/voidlink-ddos-botnet-docker-abuse.yar`](../yara/voidlink-ddos-botnet-docker-abuse.yar) | YARA | `CYFAR_MALWARE_VoidLink_FleetAgent` | VoidLink Go DDoS-for-hire botnet agent ELF |
 | [`yara/voidlink-ddos-botnet-docker-abuse.yar`](../yara/voidlink-ddos-botnet-docker-abuse.yar) | YARA | `CYFAR_MALWARE_VoidLink_FleetAgent_Bootstrap` | VoidLink bootstrap dropper script installing the agent and `libhide`, including copies that rename the service, agent path, state directory and library |
-| [`yara/voidlink-ddos-botnet-docker-abuse.yar`](../yara/voidlink-ddos-botnet-docker-abuse.yar) | YARA | `CYFAR_MALWARE_VoidLink_LibHide_Rootkit` | VoidLink `libhide.so` `LD_PRELOAD` userland rootkit |
+| [`yara/voidlink-ddos-botnet-docker-abuse.yar`](../yara/voidlink-ddos-botnet-docker-abuse.yar) | YARA | `CYFAR_MALWARE_VoidLink_LibHide_Rootkit` | VoidLink `libhide.so` `LD_PRELOAD` userland rootkit: an ELF under 100 KB with the PID state file name (`.hidepids`, or `.hidepid` in the legacy build), the `/var/cache/systemd-network` state directory and the `readdir` and `dlsym` hooks |
 | [`host/voidlink-ddos-botnet-docker-abuse.sh`](../host/voidlink-ddos-botnet-docker-abuse.sh) | Host | `daemon.json.disabled-by-dockerpwn fallback artifact` | `daemon.json.disabled-by-dockerpwn` backup files left under `/etc/docker` |
 | [`host/voidlink-ddos-botnet-docker-abuse.sh`](../host/voidlink-ddos-botnet-docker-abuse.sh) | Host | `docker logs audit for PWN COMPLETE / dockerpwn` | `PWN COMPLETE`, `PWN INCOMPLETE`, or `dockerpwn` strings in journal logs |
 | [`host/voidlink-ddos-botnet-docker-abuse.sh`](../host/voidlink-ddos-botnet-docker-abuse.sh) | Host | `dockerpwn managed ssh marker in sshd_config` | `dockerpwn managed ssh` marker in SSH daemon configuration files |
@@ -53,6 +53,7 @@ Shared rule: `sid:1000231001` is counted once under this report. [A Miner Was On
 - `sid:1000231013`: `tests/fixtures/voidlink-1013-bootstrap-token-shape.yaml`
 - `sid:1000231014`: `tests/fixtures/voidlink-1014-host-mounts.yaml` and `tests/fixtures/docker-api-encoded-paths.yaml`
 - `CYFAR_MALWARE_VoidLink_FleetAgent_Bootstrap`: `tests/yara/fixtures/voidlink-bootstrap-script.yml`, run with `tests/yara/yara_validate.py`
+- `CYFAR_MALWARE_VoidLink_LibHide_Rootkit`: `tests/yara/fixtures/voidlink-libhide-rootkit.yml`
 
 ## Known limits
 
@@ -65,3 +66,4 @@ Shared rule: `sid:1000231001` is counted once under this report. [A Miner Was On
 - `sid:1000231005` and `-006` match the plaintext script. The base64-delivered build hides both markers, and `sid:1000231001` and `-003` still alert on that create request.
 - `CYFAR_MALWARE_DockerPwn_v2_Universal_Persistence_Script` is an exact-hash and literal-marker rule. A script rewritten to split both the byline and the key across variables no longer matches.
 - The Docker systemd override check lists every `override.conf` under `/etc/systemd/system/docker.service.d`. Compare the output with the host baseline, because Docker's own remote-access setup creates the same file.
+- `CYFAR_MALWARE_VoidLink_LibHide_Rootkit` needs the state directory path and the PID state file name. A library that moves its state elsewhere or renames the file is not matched. The rule was built from the library source that the bootstrap script compiles with `gcc`, so a library compiled from different source is not covered.

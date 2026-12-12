@@ -1,0 +1,140 @@
+# Boatnet rules. The packed rule needs two UPX! markers and the 16-byte suffix near the end of an ELF under 1 MB;
+# the unpacked rule needs the family marker, or the Polygon contract, selector and two RPC providers.
+rules: boatnet-docker-etherhiding.yar
+cases:
+  - name: packed ELF that ends with the suffix
+    expect: [CYFAR_MALWARE_Boatnet_Packed_Suffix]
+    chunks:
+      - {hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"}
+      - "UPX!"
+      - {fill: "00", count: 2000}
+      - "UPX!"
+      - {fill: "00", count: 2000}
+      - "BN4/mG7otq7uVCjF"
+  - name: packed ELF with 16 bytes appended after the suffix
+    expect: [CYFAR_MALWARE_Boatnet_Packed_Suffix]
+    chunks:
+      - {hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"}
+      - "UPX!"
+      - {fill: "00", count: 2000}
+      - "UPX!"
+      - {fill: "00", count: 2000}
+      - "BN4/mG7otq7uVCjF"
+      - {fill: "00", count: 16}
+  - name: packed ELF with 60000 bytes appended after the suffix, inside the 64 KiB window
+    expect: [CYFAR_MALWARE_Boatnet_Packed_Suffix]
+    chunks:
+      - {hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"}
+      - "UPX!"
+      - {fill: "00", count: 2000}
+      - "UPX!"
+      - {fill: "00", count: 2000}
+      - "BN4/mG7otq7uVCjF"
+      - {fill: "00", count: 60000}
+  - name: packed ELF with 70000 bytes appended after the suffix, outside the window
+    expect: []
+    chunks:
+      - {hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"}
+      - "UPX!"
+      - {fill: "00", count: 2000}
+      - "UPX!"
+      - {fill: "00", count: 2000}
+      - "BN4/mG7otq7uVCjF"
+      - {fill: "00", count: 70000}
+  - name: packed ELF shorter than 64 KiB that ends with the suffix
+    expect: [CYFAR_MALWARE_Boatnet_Packed_Suffix]
+    chunks:
+      - {hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"}
+      - "UPX!"
+      - "UPX!"
+      - "BN4/mG7otq7uVCjF"
+  - name: packed ELF without the suffix
+    expect: []
+    chunks:
+      - {hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"}
+      - "UPX!"
+      - {fill: "00", count: 2000}
+      - "UPX!"
+      - {fill: "00", count: 2000}
+  - name: ELF with one UPX! marker and the suffix
+    expect: []
+    chunks:
+      - {hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"}
+      - "UPX!"
+      - {fill: "00", count: 2000}
+      - "BN4/mG7otq7uVCjF"
+  - name: suffix near the start of a 200 KB packed ELF
+    expect: []
+    chunks:
+      - {hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"}
+      - "UPX!"
+      - "UPX!"
+      - "BN4/mG7otq7uVCjF"
+      - {fill: "00", count: 200000}
+  - name: packed ELF over 1 MB that ends with the suffix
+    expect: []
+    chunks:
+      - {hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"}
+      - "UPX!"
+      - {fill: "00", count: 1100000}
+      - "UPX!"
+      - "BN4/mG7otq7uVCjF"
+  - name: packed layout with the suffix in a file that is not an ELF
+    expect: []
+    chunks:
+      - {fill: "00", count: 8}
+      - "UPX!"
+      - {fill: "00", count: 2000}
+      - "UPX!"
+      - "BN4/mG7otq7uVCjF"
+  - name: unpacked ELF with the family marker
+    expect: [CYFAR_MALWARE_Boatnet_Unpacked_EtherHiding]
+    chunks:
+      - {hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"}
+      - {hex: "00"}
+      - "boatnet-unit-v2"
+  - name: unpacked ELF with the contract address in lower case, the selector and two RPC providers
+    expect: [CYFAR_MALWARE_Boatnet_Unpacked_EtherHiding]
+    chunks:
+      - {hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"}
+      - {hex: "00"}
+      - "0x5d5abc33a4e5c602a002815d93806b204324d1a1"
+      - {hex: "00"}
+      - "6d4ce63c"
+      - {hex: "00"}
+      - "polygon.drpc.org"
+      - {hex: "00"}
+      - "polygon-bor.publicnode.com"
+  - name: unpacked ELF with the contract, the selector and one RPC provider
+    expect: []
+    chunks:
+      - {hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"}
+      - {hex: "00"}
+      - "0x5D5abC33a4e5C602a002815d93806b204324D1a1"
+      - {hex: "00"}
+      - "6d4ce63c"
+      - {hex: "00"}
+      - "polygon.drpc.org"
+  - name: unpacked ELF with the contract and two RPC providers and no selector
+    expect: []
+    chunks:
+      - {hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"}
+      - {hex: "00"}
+      - "0x5D5abC33a4e5C602a002815d93806b204324D1a1"
+      - {hex: "00"}
+      - "polygon.drpc.org"
+      - {hex: "00"}
+      - "polygon-bor.publicnode.com"
+  - name: family marker in a file that is not an ELF
+    expect: []
+    chunks:
+      - {hex: "00"}
+      - {hex: "00"}
+      - "boatnet-unit-v2"
+  - name: unpacked ELF over 4 MB with the family marker
+    expect: []
+    chunks:
+      - {hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"}
+      - {fill: "00", count: 4200000}
+      - {hex: "00"}
+      - "boatnet-unit-v2"

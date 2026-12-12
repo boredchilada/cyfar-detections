@@ -39,18 +39,22 @@ rule CYFAR_MALWARE_SNOWLIGHT_Shell_Loader_Base64 {
 
 rule CYFAR_MALWARE_SNOWLIGHT_Loader_ELF {
     meta:
-        description = "Detects SNOWLIGHT in-memory ELF loaders across x86-64, x86, ARM64, and ARMv7"
+        description = "Detects SNOWLIGHT in-memory ELF loaders, WebSocket and TCP transport builds, across x86-64, x86, ARM64, and ARMv7"
         author = "Cyfar"
         category = "malware"
         date = "2026-10-21"
+        modified = "2026-12-12"
         reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/highway-to-vshell-cpanel-cron-jobs-a-docker-upload-and-snowlight.md"
     strings:
         $guard = "/tmp/log_de.log" ascii
         $proc  = "[kworker/0:2]" ascii
+        $fexec = "fexecve" ascii
+        // WebSocket builds fetch the payload with this HTTP GET and User-Agent; TCP builds carry neither
         $fmt   = "GET /?a=%s&h=%s&t=%s&p=%d HTTP/1.1" ascii
         $ua    = "Mozilla/5.0 (Windows NT 6.1; rv:48.0) Gecko/20100101 Firefox/48.0" ascii
     condition:
-        uint32(0) == 0x464c457f and filesize < 25KB and all of them
+        uint32(0) == 0x464c457f and filesize < 256KB and
+        $guard and $proc and ($fexec or ($fmt and $ua))
 }
 
 rule CYFAR_MALWARE_VShell_4_9_3_Served_ELF {

@@ -9,7 +9,8 @@ Fixture file: optional top-level rules (a glob under yara/, default tdgate*.yar)
 that fixture, then cases.
 
 Case fields: name, expect (list of rule names), and either content (text) or chunks (a list joined in order; each
-item is a text string, or a mapping {hex: "7f 45 4c 46 ..."} for raw bytes, so a case can hold an ELF header).
+item is a text string, a mapping {hex: "7f 45 4c 46 ..."} for raw bytes, so a case can hold an ELF header, or a
+mapping {fill: "00", count: 70000} that repeats the given bytes, so a case can reach a file-size bound).
 Options for content: encoding (utf-8 default, utf-16le adds a BOM), base64_wrap (true wraps the content as
 "#!/bin/sh / echo '<base64>' | base64 -d | sh"), crlf (true converts every LF to CRLF). Chunk cases take no options.
 """
@@ -30,7 +31,12 @@ def build_chunks(case):
         sys.exit(f"case '{case['name']}': chunks cannot be combined with encoding, base64_wrap or crlf")
     data = b""
     for chunk in case["chunks"]:
-        data += bytes.fromhex(chunk["hex"]) if isinstance(chunk, dict) else chunk.encode("utf-8")
+        if not isinstance(chunk, dict):
+            data += chunk.encode("utf-8")
+        elif "fill" in chunk:
+            data += bytes.fromhex(chunk["fill"]) * chunk["count"]
+        else:
+            data += bytes.fromhex(chunk["hex"])
     return data
 
 

@@ -1,0 +1,119 @@
+# VoidLink libhide.so rule. Synthetic shared objects hold the strings the rule reads: the PID state file name
+# (.hidepids, or .hidepid in the legacy build), the state directory, and the readdir and dlsym hooks.
+rules: voidlink*.yar
+cases:
+  - name: current build with the .hidepids state file
+    expect: [CYFAR_MALWARE_VoidLink_LibHide_Rootkit]
+    chunks:
+      - {hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"}
+      - {hex: "00"}
+      - "/var/cache/systemd-network/.hidepids"
+      - {hex: "00"}
+      - "/var/cache/systemd-network/.hidepid"
+      - {hex: "00"}
+      - "readdir"
+      - {hex: "00"}
+      - "dlsym"
+  - name: legacy build with only the .hidepid state file
+    expect: [CYFAR_MALWARE_VoidLink_LibHide_Rootkit]
+    chunks:
+      - {hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"}
+      - {hex: "00"}
+      - "/var/cache/systemd-network/.hidepid"
+      - {hex: "00"}
+      - "readdir"
+      - {hex: "00"}
+      - "dlsym"
+  - name: current build without the legacy state file name
+    expect: [CYFAR_MALWARE_VoidLink_LibHide_Rootkit]
+    chunks:
+      - {hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"}
+      - {hex: "00"}
+      - "/var/cache/systemd-network/.hidepids"
+      - {hex: "00"}
+      - "readdir"
+      - {hex: "00"}
+      - "dlsym"
+  - name: build that also names ld.so.preload and a /proc stat format
+    expect: [CYFAR_MALWARE_VoidLink_LibHide_Rootkit]
+    chunks:
+      - {hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"}
+      - {hex: "00"}
+      - "/var/cache/systemd-network/.hidepids"
+      - {hex: "00"}
+      - "readdir"
+      - {hex: "00"}
+      - "dlsym"
+      - {hex: "00"}
+      - "/etc/ld.so.preload"
+      - {hex: "00"}
+      - "/proc/%s/stat"
+  - name: state directory and hooks without a PID state file name
+    expect: []
+    chunks:
+      - {hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"}
+      - {hex: "00"}
+      - "/var/cache/systemd-network"
+      - {hex: "00"}
+      - "readdir"
+      - {hex: "00"}
+      - "dlsym"
+  - name: PID state file name and hooks in another directory
+    expect: []
+    chunks:
+      - {hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"}
+      - {hex: "00"}
+      - "/var/lib/app/.hidepids"
+      - {hex: "00"}
+      - "readdir"
+      - {hex: "00"}
+      - "dlsym"
+  - name: PID state file and state directory without the readdir hook
+    expect: []
+    chunks:
+      - {hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"}
+      - {hex: "00"}
+      - "/var/cache/systemd-network/.hidepids"
+      - {hex: "00"}
+      - "dlsym"
+  - name: PID state file and state directory without dlsym
+    expect: []
+    chunks:
+      - {hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"}
+      - {hex: "00"}
+      - "/var/cache/systemd-network/.hidepids"
+      - {hex: "00"}
+      - "readdir"
+  - name: preload library that hooks readdir with dlsym and names ld.so.preload
+    expect: []
+    chunks:
+      - {hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"}
+      - {hex: "00"}
+      - "readdir"
+      - {hex: "00"}
+      - "dlsym"
+      - {hex: "00"}
+      - "/etc/ld.so.preload"
+      - {hex: "00"}
+      - "/proc/%s/stat"
+  - name: all four strings in an ELF over 100 KB
+    expect: []
+    chunks:
+      - {hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"}
+      - {fill: "00", count: 110000}
+      - {hex: "00"}
+      - "/var/cache/systemd-network/.hidepids"
+      - {hex: "00"}
+      - "readdir"
+      - {hex: "00"}
+      - "dlsym"
+  - name: all four strings in a text file that is not an ELF
+    expect: []
+    chunks:
+      - {hex: "00"}
+      - {hex: "00"}
+      - "/var/cache/systemd-network/.hidepids"
+      - {hex: "00"}
+      - "readdir"
+      - {hex: "00"}
+      - "dlsym"

@@ -59,3 +59,24 @@ rule CYFAR_MALWARE_AdaptixC2_Gopher_Encrypted_Profile
         and 1 of ($profile_*)
         and 3 of ($task_bof, $task_screenshot, $job_tunnel, $job_terminal)
 }
+
+rule CYFAR_MALWARE_AdaptixC2_Gopher_Agent
+{
+    meta:
+        description = "AdaptixC2 Gopher agent (Go ELF) by its task and job handler names, whatever the encrypted profile"
+        author = "Cyfar"
+        category = "malware"
+        date = "2026-12-12"
+        reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/a-miner-was-only-the-first-clue-from-docker-to-hermes-and-adaptixc2.md"
+
+    strings:
+        $task_bof = "main.taskExecBof" ascii
+        $task_screenshot = "main.taskScreenshot" ascii
+        $job_tunnel = "main.jobTunnel" ascii
+        $job_terminal = "main.jobTerminal" ascii
+
+    condition:
+        uint32(0) == 0x464C457F
+        and filesize > 3MB and filesize < 15MB
+        and 3 of them
+}

@@ -161,7 +161,7 @@ Actor page: [actors/a-miner-was-only-the-first-clue-from-docker-to-hermes-and-ad
 
 | File | Type | Rules |
 |------|------|-------|
-| `yara/docker-hermes-adaptixc2.yar` | YARA | 2 (Hermes internal console plugin, AdaptixC2 Gopher encrypted profile) |
+| `yara/docker-hermes-adaptixc2.yar` | YARA | 3 (Hermes internal console plugin, AdaptixC2 Gopher encrypted profile, AdaptixC2 Gopher agent by its Go handler names) |
 | `host/docker-hermes-adaptixc2.sh` | Host | 1 (hermes-internal binary and unit, plugin directories including `/opt/data` and Docker volumes, any plugin that exposes a shell route, `kworker` masquerade by process title, miner placements, credential stealer output, cron by content) |
 
 The report's Suricata rule is SID 1000231001, listed in the VoidLink section above.
@@ -199,7 +199,7 @@ Actor page: [actors/highway-to-vshell-cpanel-cron-jobs-a-docker-upload-and-snowl
 | File | Type | Rules |
 |------|------|-------|
 | `suricata/snowlight-vshell-access-cluster.rules` | Suricata | 8 (cPanel CVE-2026-41940 Basic Auth CR/LF session injection, cPanel JSON-API Cron `add_line` stager persistence, `/slw` architecture selector request, SNOWLIGHT stage request, Docker API stageless download command; cPanel Cron `add_line` stager in a POST body, JSON Unicode-escaped Docker container command, VShell stageless download parameters in a Docker container command) |
-| `yara/snowlight-vshell-access-cluster.yar` | YARA | 4 (Base64-wrapped `/slw` shell loader, `/slw` shell loader, SNOWLIGHT ELF loader across amd64/386/arm64/armv7, decoded VShell 4.9.3 builds sharing the 20,480-byte AES-128-CBC configuration blob) |
+| `yara/snowlight-vshell-access-cluster.yar` | YARA | 4 (Base64-wrapped `/slw` shell loader, `/slw` shell loader, SNOWLIGHT ELF loader (WebSocket and TCP builds) across amd64/386/arm64/armv7, decoded VShell 4.9.3 builds sharing the 20,480-byte AES-128-CBC configuration blob) |
 | `sigma/snowlight-vshell-access-cluster-cron.yml` | Sigma | 1 (curl or wget fetch of `/slw` or `/slt`, `RCEOK` cron probe, stage URL, `<8-hex>ws` and `<8-hex>tcp` loader names) |
 | `host/snowlight-vshell-access-cluster.sh` | Host | 1 (memfd-backed processes other than runc and kernel-thread-named processes, `<8-hex>ws`/`<8-hex>tcp` loader files, line-break-injected cPanel session files, crontab and `add_line` checks) |
 
@@ -255,7 +255,7 @@ Rules for files that Cyfar WordPress honeypots caught but no report covers. Cont
 | `yara/misc/wordpress-php-backdoors.yar` | YARA | 6 (`wt_*` WordPress backdoor with its base64 dropper plugin and database dumper, fake Sucuri hidden-administrator plugin, Easypost SEO implant, User-Agent and cookie gated PHP backdoor, `pearcmd.php` `config-create` request body, CSS `@font-face` traversal that drops a PHP file) |
 | `semgrep/misc/wordpress-php.yml` | Semgrep | 8 (request input reaching code or command execution, backdated file times, decoded payload written into `mu-plugins` or a drop-in, hiding a fixed account from administrators, administrator created in code, off-screen SEO link block, function names split into string pieces, and `disable_functions` probing as context) |
 
-**Totals:** 87 Suricata rules, 46 YARA rules, 8 Semgrep rules, 16 Sigma rules, 23 host hunt commands. More rules land as new engagement reports publish.
+**Totals:** 87 Suricata rules, 47 YARA rules, 8 Semgrep rules, 16 Sigma rules, 23 host hunt commands. More rules land as new engagement reports publish.
 
 ## Rule naming
 

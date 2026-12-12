@@ -154,22 +154,21 @@ rule CYFAR_MALWARE_VoidLink_LibHide_Rootkit
         author = "Cyfar"
         category = "malware"
         date = "2026-06-10"
+        modified = "2026-12-12"
         description = "VoidLink libhide.so LD_PRELOAD rootkit (hides agent PIDs)"
         reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md"
         family = "VoidLink"
 
     strings:
-        $hidepids    = ".hidepids" ascii
-        $preload     = "/etc/ld.so.preload" ascii
+        // The PID state file: ".hidepids", or ".hidepid" in the legacy build, both in the state directory
+        $pid_file    = ".hidepid" ascii
+        $cache_dir   = "/var/cache/systemd-network" ascii
         $readdir     = "readdir" ascii
         $dlsym       = "dlsym" ascii
-        $proc_stat   = "/proc/%s/stat" ascii
-        $legacy_pid  = ".hidepid" ascii
-        $cache_dir   = "/var/cache/systemd-network" ascii
 
     condition:
         uint32(0) == 0x464C457F  // ELF
         and filesize < 100KB
-        and 5 of them
+        and all of them
 }
 

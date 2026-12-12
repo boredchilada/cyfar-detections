@@ -26,6 +26,7 @@ Note: The packed agent (UPX and garble) has no dedicated YARA rule. Detect UPX p
 
 ## Known limits
 
+- The packed agent is detectable only after unpacking. A rule on the UPX header bytes of the observed packed builds (the four `PackHeader` bytes after `UPX!` are `4c 0c 0e 16`) would match them, but those bytes follow the packer build and its settings, so a repacked agent would escape it and none is published. Scanners that do not unpack miss the on-disk agent; unpack first.
 - The YARA script rules match literal strings. A script rewritten with shell quoting or split variables for its paths, URLs, or addresses is not matched.
 - A watchdog script that is Base64-encoded and piped to `sh` is not matched by `CYFAR_MALWARE_n4d_Persistence_Watchdog`. Decode it before scanning.
 - `CYFAR_MALWARE_n4d_SSH_Key` also matches a file that lists the key as a key entry for another purpose, such as an sshd `RevokedKeys` file. Point scans at `authorized_keys*` files.

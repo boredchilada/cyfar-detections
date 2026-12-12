@@ -5,10 +5,11 @@
 rule CYFAR_MALWARE_Boatnet_Packed_Suffix
 {
     meta:
-        description = "Boatnet UPX-packed ELF carrying the shared 16-byte trailing suffix that breaks stock UPX unpacking"
+        description = "Boatnet UPX-packed ELF carrying the shared 16-byte suffix at or near the end of the file, the suffix that breaks stock UPX unpacking"
         author = "Cyfar"
         category = "malware"
         date = "2026-09-25"
+        modified = "2026-12-12"
         reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/get-boated-docker-delivered-mirai-linked-malware-with-etherhiding-c2.md"
         sha256 = "132ce4e05bfb237b59417ef958ad0a4eb753a0084dc827f8d36eb57971b7707f"
 
@@ -20,7 +21,8 @@ rule CYFAR_MALWARE_Boatnet_Packed_Suffix
         uint32(0) == 0x464c457f and
         filesize < 1MB and
         #upx >= 2 and
-        $suffix at (filesize - 16)
+        // The sample ends with the suffix; allow bytes appended after it, which change the hash but not the family
+        $suffix in (filesize - 65536 .. filesize)
 }
 
 rule CYFAR_MALWARE_Boatnet_Unpacked_EtherHiding

@@ -587,7 +587,7 @@ cases:
       - "main.taskExecBof"
       - hex: "00"
       - "main.jobTunnel"
-  - name: three Go names with a different profile key
+  - name: small synthetic ELF with three Go names and a different profile key, below the size floor of the Gopher agent rule
     expect: []
     chunks:
       - hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"
@@ -599,7 +599,7 @@ cases:
       - "main.jobTunnel"
       - hex: "00"
       - "main.jobTerminal"
-  - name: three Go names and no profile bytes
+  - name: small synthetic ELF with three Go names and no profile bytes, below the size floor of the Gopher agent rule
     expect: []
     chunks:
       - hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"
@@ -620,4 +620,91 @@ cases:
       - hex: "00"
       - "main.jobTunnel"
       - hex: "00"
+      - "main.jobTerminal"
+# AdaptixC2 Gopher agent rule: synthetic Go ELF files padded to real build sizes (the shipped builds are about 6 MB).
+  - name: synthetic 6 MB ELF with all four Go names and a profile key not in the profile rule
+    expect: [CYFAR_MALWARE_AdaptixC2_Gopher_Agent]
+    chunks:
+      - {hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"}
+      - {fill: "00", count: 6000000}
+      - {hex: "00"}
+      - "main.taskExecBof"
+      - {hex: "00"}
+      - "main.taskScreenshot"
+      - {hex: "00"}
+      - "main.jobTunnel"
+      - {hex: "00"}
+      - "main.jobTerminal"
+      - {hex: "09 11 22 33 44 55 66 77 88 99 AA BB CC DD EE FF 1F 01 C5 55 62 53 37 E2 9A 1F 49 26"}
+  - name: synthetic 6 MB ELF with the x86-64 profile bytes and all four Go names matches both Gopher rules
+    expect: [CYFAR_MALWARE_AdaptixC2_Gopher_Agent, CYFAR_MALWARE_AdaptixC2_Gopher_Encrypted_Profile]
+    chunks:
+      - {hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"}
+      - {fill: "00", count: 6000000}
+      - {hex: "08 C7 39 4F 11 71 00 02 6C FF 6B A3 48 2D 34 70 1F 01 C5 55 62 53 37 E2 9A 1F 49 26"}
+      - {hex: "00"}
+      - "main.taskExecBof"
+      - {hex: "00"}
+      - "main.taskScreenshot"
+      - {hex: "00"}
+      - "main.jobTunnel"
+      - {hex: "00"}
+      - "main.jobTerminal"
+  - name: synthetic 6 MB ELF with three of the four Go names
+    expect: [CYFAR_MALWARE_AdaptixC2_Gopher_Agent]
+    chunks:
+      - {hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"}
+      - {fill: "00", count: 6000000}
+      - {hex: "00"}
+      - "main.taskExecBof"
+      - {hex: "00"}
+      - "main.jobTunnel"
+      - {hex: "00"}
+      - "main.jobTerminal"
+  - name: synthetic 6 MB ELF with two of the four Go names
+    expect: []
+    chunks:
+      - {hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"}
+      - {fill: "00", count: 6000000}
+      - {hex: "00"}
+      - "main.jobTunnel"
+      - {hex: "00"}
+      - "main.jobTerminal"
+  - name: synthetic ELF with all four Go names just under the 3 MB floor
+    expect: []
+    chunks:
+      - {hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"}
+      - {fill: "00", count: 2900000}
+      - {hex: "00"}
+      - "main.taskExecBof"
+      - {hex: "00"}
+      - "main.taskScreenshot"
+      - {hex: "00"}
+      - "main.jobTunnel"
+      - {hex: "00"}
+      - "main.jobTerminal"
+  - name: synthetic ELF with all four Go names over the 15 MB ceiling
+    expect: []
+    chunks:
+      - {hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"}
+      - {fill: "00", count: 16000000}
+      - {hex: "00"}
+      - "main.taskExecBof"
+      - {hex: "00"}
+      - "main.taskScreenshot"
+      - {hex: "00"}
+      - "main.jobTunnel"
+      - {hex: "00"}
+      - "main.jobTerminal"
+  - name: all four Go names in a 6 MB file that is not an ELF
+    expect: []
+    chunks:
+      - {fill: "00", count: 6000000}
+      - {hex: "00"}
+      - "main.taskExecBof"
+      - {hex: "00"}
+      - "main.taskScreenshot"
+      - {hex: "00"}
+      - "main.jobTunnel"
+      - {hex: "00"}
       - "main.jobTerminal"

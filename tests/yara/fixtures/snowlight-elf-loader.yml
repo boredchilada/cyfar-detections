@@ -1,0 +1,131 @@
+# SNOWLIGHT ELF loader rule. Synthetic ELF files hold only the strings the rule reads: the WebSocket build fetches with
+# an HTTP GET and a fixed User-Agent, the TCP build carries neither and is told apart by the guard file, the
+# kernel-thread name and fexecve.
+rules: snowlight-vshell-access-cluster.yar
+cases:
+  - name: WebSocket build with the guard file, thread name, fexecve, HTTP GET format and User-Agent
+    expect: [CYFAR_MALWARE_SNOWLIGHT_Loader_ELF]
+    chunks:
+      - {hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"}
+      - {hex: "00"}
+      - "/tmp/log_de.log"
+      - {hex: "00"}
+      - "[kworker/0:2]"
+      - {hex: "00"}
+      - "fexecve"
+      - {hex: "00"}
+      - "GET /?a=%s&h=%s&t=%s&p=%d HTTP/1.1"
+      - {hex: "00"}
+      - "Mozilla/5.0 (Windows NT 6.1; rv:48.0) Gecko/20100101 Firefox/48.0"
+  - name: WebSocket build that resolves fexecve at run time and keeps the HTTP GET format and User-Agent
+    expect: [CYFAR_MALWARE_SNOWLIGHT_Loader_ELF]
+    chunks:
+      - {hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"}
+      - {hex: "00"}
+      - "/tmp/log_de.log"
+      - {hex: "00"}
+      - "[kworker/0:2]"
+      - {hex: "00"}
+      - "GET /?a=%s&h=%s&t=%s&p=%d HTTP/1.1"
+      - {hex: "00"}
+      - "Mozilla/5.0 (Windows NT 6.1; rv:48.0) Gecko/20100101 Firefox/48.0"
+  - name: TCP build with the guard file, thread name and fexecve and no HTTP strings
+    expect: [CYFAR_MALWARE_SNOWLIGHT_Loader_ELF]
+    chunks:
+      - {hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"}
+      - {hex: "00"}
+      - "/tmp/log_de.log"
+      - {hex: "00"}
+      - "[kworker/0:2]"
+      - {hex: "00"}
+      - "fexecve"
+      - {hex: "00"}
+      - "linux_amd64_tcp.c"
+  - name: TCP build with a 64 KiB overlay
+    expect: [CYFAR_MALWARE_SNOWLIGHT_Loader_ELF]
+    chunks:
+      - {hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"}
+      - {hex: "00"}
+      - "/tmp/log_de.log"
+      - {hex: "00"}
+      - "[kworker/0:2]"
+      - {hex: "00"}
+      - "fexecve"
+      - {fill: "00", count: 65536}
+  - name: TCP build with a 300 KB overlay, over the size cap
+    expect: []
+    chunks:
+      - {hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"}
+      - {hex: "00"}
+      - "/tmp/log_de.log"
+      - {hex: "00"}
+      - "[kworker/0:2]"
+      - {hex: "00"}
+      - "fexecve"
+      - {fill: "00", count: 300000}
+  - name: guard file and thread name only
+    expect: []
+    chunks:
+      - {hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"}
+      - {hex: "00"}
+      - "/tmp/log_de.log"
+      - {hex: "00"}
+      - "[kworker/0:2]"
+  - name: guard file and fexecve without the thread name
+    expect: []
+    chunks:
+      - {hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"}
+      - {hex: "00"}
+      - "/tmp/log_de.log"
+      - {hex: "00"}
+      - "fexecve"
+  - name: thread name and fexecve without the guard file
+    expect: []
+    chunks:
+      - {hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"}
+      - {hex: "00"}
+      - "[kworker/0:2]"
+      - {hex: "00"}
+      - "fexecve"
+  - name: thread name, HTTP GET format and User-Agent without the guard file
+    expect: []
+    chunks:
+      - {hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"}
+      - {hex: "00"}
+      - "[kworker/0:2]"
+      - {hex: "00"}
+      - "GET /?a=%s&h=%s&t=%s&p=%d HTTP/1.1"
+      - {hex: "00"}
+      - "Mozilla/5.0 (Windows NT 6.1; rv:48.0) Gecko/20100101 Firefox/48.0"
+  - name: guard file, thread name and the HTTP GET format without the User-Agent and without fexecve
+    expect: []
+    chunks:
+      - {hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"}
+      - {hex: "00"}
+      - "/tmp/log_de.log"
+      - {hex: "00"}
+      - "[kworker/0:2]"
+      - {hex: "00"}
+      - "GET /?a=%s&h=%s&t=%s&p=%d HTTP/1.1"
+  - name: fexecve alone, as a legitimate loader would carry it
+    expect: []
+    chunks:
+      - {hex: "7f 45 4c 46 02 01 01 00 00 00 00 00 00 00 00 00 02 00 3e 00"}
+      - {hex: "00"}
+      - "fexecve"
+      - {hex: "00"}
+      - "/tmp/app.log"
+  - name: every loader string in a shell script that is not an ELF
+    expect: []
+    chunks:
+      - {hex: "00"}
+      - {hex: "00"}
+      - "/tmp/log_de.log"
+      - {hex: "00"}
+      - "[kworker/0:2]"
+      - {hex: "00"}
+      - "fexecve"
+      - {hex: "00"}
+      - "GET /?a=%s&h=%s&t=%s&p=%d HTTP/1.1"
+      - {hex: "00"}
+      - "Mozilla/5.0 (Windows NT 6.1; rv:48.0) Gecko/20100101 Firefox/48.0"
