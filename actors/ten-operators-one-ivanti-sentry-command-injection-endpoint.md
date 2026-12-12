@@ -26,6 +26,7 @@ Known limits:
 - Webshells that build the command class or method name at run time (`Class.forName("java.la" + "ng.Run" + "time")` with `getMethod("ex" + "ec")`), write `Runtime` or `exec` as Java `\uXXXX` escapes, or call `system` through a variable function (`$f = 'sys' . 'tem'; $f($_POST['c'])`) are not matched by either YARA rule. A rule broad enough to match them also matches ordinary JDBC and internationalised pages.
 - A JSP that starts a process with a fixed command and also reads any request value matches the JSP rule.
 - The base64 bash dropper that writes the JSP is not matched; the decoded JSP is.
+- `sid:1000844002` also alerts on a legitimate administrator who manages MICS from an address outside `$HOME_NET`. Include management networks in `$HOME_NET`, or suppress the rule for those sources.
 - The cryptominer hunt in the host script looks for the names in this report (`runnv`, `sys-kernel-debug`, `.fontconfig`). A miner kit installed under other names is not found by it.
 
 ## Tests
