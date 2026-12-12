@@ -11,7 +11,7 @@ for f in /etc/.* /var/cache/.* /var/lib/.* /usr/bin/.* /root/.cache/.* /home/*/.
 
 # Persistence
 grep -rls "boatnet-unit-v2" /etc/systemd/system && echo "[!] Boatnet systemd unit"
-grep -rlsE '^\*/5 \* \* \* \* root /[^[:space:]]*/\.[^[:space:]]+ >/dev/null 2>&1$' /etc/cron.d && echo "[!] Suspicious hidden-binary cron entry"
+grep -rlsE '^\*/5 \* \* \* \* root /[^[:space:]]*/\.[^[:space:]]+([[:space:]].*)?$' /etc/cron.d && echo "[!] Suspicious hidden-binary cron entry"
 
 # Fake kworker process: userland PID claiming a kernel worker name
-ps -eo pid,ppid,comm,args | awk '$3 == "kworker/1:1" && $2 != 2 { print "[!] Suspicious userland kworker:", $0 }'
+ps -eo pid,ppid,comm,args | awk '$3 ~ /^kworker\/[0-9]+:[0-9]+$/ && $2 != 2 { print "[!] Suspicious userland kworker:", $0 }'

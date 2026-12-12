@@ -1,7 +1,7 @@
 name: "Boatnet 1000262001 — Docker API archive upload into a host-mounted path"
 
 rule: >-
-  alert http $EXTERNAL_NET any -> $HOME_NET 2375 (msg:"CYFAR ATTACK Docker API archive upload into host-mounted path"; flow:established,to_server; http.method; content:"PUT"; http.uri; content:"archive"; fast_pattern; pcre:"/\/(?:v[0-9.]+(?:\/|%2f))?containers(?:\/|%2f)[^\/?]+(?:\/|%2f)archive\?(?:[^#]*&)?path=(?:\/|%2f)host(?:\/|%2f)/i"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/get-boated-docker-delivered-mirai-linked-malware-with-etherhiding-c2.md; classtype:attempted-admin; sid:1000262001; rev:2; metadata:created_at 2026_09_25, updated_at 2026_12_11;)
+  alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"CYFAR ATTACK Docker API archive upload into host-mounted path"; flow:established,to_server; http.method; content:"PUT"; http.uri; content:"archive"; fast_pattern; pcre:"/\/(?:v[0-9.]+(?:\/|%2f))?containers(?:\/|%2f)[^\/?]+(?:\/|%2f)archive\?(?:[^#]*&)?path=(?:(?:\/|%2f)|\.{1,2}(?:\/|%2f))*host(?:\/|%2f|&|$)/i"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/get-boated-docker-delivered-mirai-linked-malware-with-etherhiding-c2.md; classtype:attempted-admin; sid:1000262001; rev:3; metadata:created_at 2026_09_25, updated_at 2026_12_12;)
 
 tests:
   - name: "positive-dkprobe-upload-host-tmp"
@@ -31,11 +31,223 @@ tests:
       body: >-
         tar-body
 
+  - name: "positive-param-order-encoded-path"
+    expected_sids: [1000262001]
+    request:
+      method: PUT
+      uri: /containers/a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90/archive?noOverwriteDirNonDir=true&copyUIDGID=false&path=%2Fhost%2Ftmp
+      host: 198.51.100.10
+      port: 2375
+      client_ip: "1.2.3.4"
+      headers:
+        Content-Type: application/x-tar
+        User-Agent: Docker-Client/24.0.0
+      body: >-
+        .dkprobe-placeholder-tar-body
+
+  - name: "positive-percent-encoded-letters-in-path"
+    expected_sids: [1000262001]
+    request:
+      method: PUT
+      uri: /containers/a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90/archive?path=/%68ost/%74mp
+      host: 198.51.100.10
+      port: 2375
+      client_ip: "1.2.3.4"
+      headers:
+        Content-Type: application/x-tar
+        User-Agent: Docker-Client/24.0.0
+      body: >-
+        .dkprobe-placeholder-tar-body
+
+  - name: "positive-relative-host-path"
+    expected_sids: [1000262001]
+    request:
+      method: PUT
+      uri: /containers/abc123/archive?path=host/tmp
+      host: 198.51.100.10
+      port: 2375
+      client_ip: "1.2.3.4"
+      headers:
+        Content-Type: application/x-tar
+      body: >-
+        tar-body
+
+  - name: "positive-double-slash-host-path"
+    expected_sids: [1000262001]
+    request:
+      method: PUT
+      uri: /containers/abc123/archive?path=//host/tmp
+      host: 198.51.100.10
+      port: 2375
+      client_ip: "1.2.3.4"
+      headers:
+        Content-Type: application/x-tar
+      body: >-
+        tar-body
+
+  - name: "positive-dot-segment-host-path"
+    expected_sids: [1000262001]
+    request:
+      method: PUT
+      uri: /containers/abc123/archive?path=/./host/tmp
+      host: 198.51.100.10
+      port: 2375
+      client_ip: "1.2.3.4"
+      headers:
+        Content-Type: application/x-tar
+      body: >-
+        tar-body
+
+  - name: "positive-leading-dot-dot-host-path"
+    expected_sids: [1000262001]
+    request:
+      method: PUT
+      uri: /containers/abc123/archive?path=../host/tmp
+      host: 198.51.100.10
+      port: 2375
+      client_ip: "1.2.3.4"
+      headers:
+        Content-Type: application/x-tar
+      body: >-
+        tar-body
+
+  - name: "positive-host-root-without-trailing-slash"
+    expected_sids: [1000262001]
+    request:
+      method: PUT
+      uri: /containers/abc123/archive?path=/host
+      host: 198.51.100.10
+      port: 2375
+      client_ip: "1.2.3.4"
+      headers:
+        Content-Type: application/x-tar
+      body: >-
+        tar-body
+
+  - name: "positive-host-root-followed-by-parameter"
+    expected_sids: [1000262001]
+    request:
+      method: PUT
+      uri: /containers/abc123/archive?path=/host&noOverwriteDirNonDir=1
+      host: 198.51.100.10
+      port: 2375
+      client_ip: "1.2.3.4"
+      headers:
+        Content-Type: application/x-tar
+      body: >-
+        tar-body
+
+  - name: "positive-daemon-on-port-4243"
+    expected_sids: [1000262001]
+    request:
+      method: PUT
+      uri: /containers/a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90/archive?path=/host/tmp
+      host: 198.51.100.10
+      port: 4243
+      client_ip: "1.2.3.4"
+      headers:
+        Content-Type: application/x-tar
+        User-Agent: Docker-Client/24.0.0
+      body: >-
+        .dkprobe-placeholder-tar-body
+
   - name: "negative-upload-container-tmp"
     expected_sids: []
     request:
       method: PUT
       uri: /containers/a1b2c3d4e5f60718293a4b5c6d7e8f90a1b2c3d4e5f60718293a4b5c6d7e8f90/archive?path=/tmp
+      host: 198.51.100.10
+      port: 2375
+      client_ip: "1.2.3.4"
+      headers:
+        Content-Type: application/x-tar
+      body: >-
+        tar-body
+
+  - name: "negative-upload-versioned-config-tmp"
+    expected_sids: []
+    request:
+      method: PUT
+      uri: /v1.43/containers/webapp/archive?path=/tmp
+      host: 198.51.100.10
+      port: 2375
+      client_ip: "1.2.3.4"
+      headers:
+        Content-Type: application/x-tar
+        User-Agent: Docker-Client/24.0.0
+      body: >-
+        app.conf-placeholder-tar-body
+
+  - name: "negative-upload-app-config"
+    expected_sids: []
+    request:
+      method: PUT
+      uri: /containers/abc123/archive?path=/app/config
+      host: 198.51.100.10
+      port: 2375
+      client_ip: "1.2.3.4"
+      headers:
+        Content-Type: application/x-tar
+      body: >-
+        tar-body
+
+  - name: "negative-upload-etc-hosts"
+    expected_sids: []
+    request:
+      method: PUT
+      uri: /containers/abc123/archive?path=/etc/hosts
+      host: 198.51.100.10
+      port: 2375
+      client_ip: "1.2.3.4"
+      headers:
+        Content-Type: application/x-tar
+      body: >-
+        tar-body
+
+  - name: "negative-upload-directory-starting-with-host"
+    expected_sids: []
+    request:
+      method: PUT
+      uri: /containers/abc123/archive?path=/hostname/data
+      host: 198.51.100.10
+      port: 2375
+      client_ip: "1.2.3.4"
+      headers:
+        Content-Type: application/x-tar
+      body: >-
+        tar-body
+
+  - name: "negative-upload-directory-named-host-dot-d"
+    expected_sids: []
+    request:
+      method: PUT
+      uri: /containers/abc123/archive?path=/host.d/conf
+      host: 198.51.100.10
+      port: 2375
+      client_ip: "1.2.3.4"
+      headers:
+        Content-Type: application/x-tar
+      body: >-
+        tar-body
+
+  - name: "negative-upload-host-below-another-directory"
+    expected_sids: []
+    request:
+      method: PUT
+      uri: /containers/abc123/archive?path=/opt/host/data
+      host: 198.51.100.10
+      port: 2375
+      client_ip: "1.2.3.4"
+      headers:
+        Content-Type: application/x-tar
+      body: >-
+        tar-body
+
+  - name: "negative-upload-host-below-nested-directory"
+    expected_sids: []
+    request:
+      method: PUT
+      uri: /containers/abc123/archive?path=/srv/app/host/
       host: 198.51.100.10
       port: 2375
       client_ip: "1.2.3.4"
@@ -52,3 +264,25 @@ tests:
       host: 198.51.100.10
       port: 2375
       client_ip: "1.2.3.4"
+
+  - name: "negative-archive-read-logs"
+    expected_sids: []
+    request:
+      method: GET
+      uri: /v1.43/containers/web/archive?path=/var/log/nginx/access.log
+      host: 198.51.100.10
+      port: 2375
+      client_ip: "1.2.3.4"
+      headers:
+        User-Agent: Docker-Client/24.0.0
+
+  - name: "negative-container-inventory"
+    expected_sids: []
+    request:
+      method: GET
+      uri: /v1.43/containers/json?all=1
+      host: 198.51.100.10
+      port: 2375
+      client_ip: "1.2.3.4"
+      headers:
+        User-Agent: Docker-Client/24.0.0
