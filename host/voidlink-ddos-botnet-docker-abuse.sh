@@ -3,7 +3,7 @@
 # Self-Blocking Docker API Abuse Delivers the VoidLink DDoS-for-Hire Botnet
 
 # --- daemon.json.disabled-by-dockerpwn fallback artifact ---
-sudo find /etc/docker -name 'daemon.json*' -ls
+sudo find /etc/docker -name 'daemon.json.disabled-by-dockerpwn' -ls
 
 # --- docker logs audit for PWN COMPLETE / dockerpwn ---
 sudo journalctl --since "30 days ago" | grep -E 'PWN (COMPLETE|INCOMPLETE)|dockerpwn'

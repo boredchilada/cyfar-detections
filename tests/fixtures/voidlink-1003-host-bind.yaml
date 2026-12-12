@@ -3,7 +3,7 @@ name: "voidlink 1003: Docker create body binds host root filesystem"
 # The rule matches any source. Addresses default to hosts inside HOME_NET; the external
 # source test sets client_ip.
 rule: |-
-  alert http any any -> $HOME_NET 2375 (msg:"CYFAR ATTACK Docker API container create binds host root filesystem";  flow:to_server,established;  http.method; content:"POST";  http.uri; content:"create"; pcre:"/\/(?:v[0-9.]+(?:\/|%2f))?containers(?:\/|%2f)create(?:\?|$)/i";  http.request_body; content:"\"Binds\""; content:"\"/:/"; distance:0; within:30;  reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md;  classtype:attempted-admin; sid:1000231003; rev:4;  metadata:created_at 2026_05_28, updated_at 2026_12_11;)
+  alert http any any -> $HOME_NET 2375 (msg:"CYFAR ATTACK Docker API container create binds host root filesystem";  flow:to_server,established;  http.method; content:"POST";  http.uri; content:"create"; pcre:"/\/(?:v[0-9.]+(?:\/|%2f))?containers(?:\/|%2f)create(?:\?|$)/i";  http.request_body; content:"\"binds\""; nocase; pcre:"/\"binds\"\s*:\s*\[(?:\s*\"[^\"]*\"\s*,)*\s*\"\/:\//i";  reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md;  classtype:attempted-admin; sid:1000231003; rev:5;  metadata:created_at 2026_05_28, updated_at 2026_12_12;)
 
 tests:
   - name: "positive-bind-host"
@@ -54,3 +54,188 @@ tests:
         Content-Type: application/json
       body: >-
         {"Image":"postgres","HostConfig":{"Binds":["/var/lib/pgdata:/var/lib/postgresql/data"]}}
+
+  - name: "positive-lowercase-keys"
+    expected_sids: [1000231003]
+    # encoding/json in the Docker daemon matches keys without regard to case.
+    request:
+      client_ip: 198.51.100.10
+      method: POST
+      uri: /v1.47/containers/create
+      host: 203.0.113.9:2375
+      port: 2375
+      headers:
+        Content-Type: application/json
+        User-Agent: Docker-Client/29.2.1 (linux)
+      body: >-
+        {"image":"alpine","cmd":["chroot","/host","/bin/sh"],"hostconfig":{"binds":["/:/host"],"networkmode":"host","autoremove":true}}
+
+  - name: "positive-root-bind-last-in-long-list"
+    expected_sids: [1000231003]
+    request:
+      method: POST
+      uri: /v1.47/containers/create
+      host: 198.51.100.10
+      port: 2375
+      headers:
+        Content-Type: application/json
+      body: >-
+        {"Image":"alpine","HostConfig":{"Binds":["/var/lib/app/data:/data","/var/log/nginx:/log","/:/host"]}}
+
+  - name: "positive-root-bind-second-with-spacing"
+    expected_sids: [1000231003]
+    request:
+      method: POST
+      uri: /v1.47/containers/create
+      host: 198.51.100.10
+      port: 2375
+      headers:
+        Content-Type: application/json
+      body: >-
+        {"Image":"alpine","HostConfig":{"Binds" : [ "/etc/localtime:/etc/localtime:ro" , "/:/host:rw" ]}}
+
+  - name: "positive-pretty-printed-json"
+    expected_sids: [1000231003]
+    request:
+      client_ip: 198.51.100.10
+      method: POST
+      uri: /v1.47/containers/create
+      host: 203.0.113.9:2375
+      port: 2375
+      headers:
+        Content-Type: application/json
+      body: |-
+        {
+          "Image" : "alpine" ,
+          "Cmd" : [ "chroot" , "/host" , "/bin/sh" ] ,
+          "HostConfig" : {
+            "NetworkMode" : "host" ,
+            "Binds" : [ "/:/host" ]
+          }
+        }
+
+  - name: "positive-nsenter-instead-of-chroot"
+    expected_sids: [1000231003]
+    request:
+      client_ip: 198.51.100.10
+      method: POST
+      uri: /v1.47/containers/create
+      host: 203.0.113.9:2375
+      port: 2375
+      headers:
+        Content-Type: application/json
+      body: >-
+        {"Image":"alpine","Cmd":["sh","-c","nsenter -t 1 -m -u -n -i /bin/bash"],"HostConfig":{"Binds":["/:/host"],"NetworkMode":"host","AutoRemove":true}}
+
+  - name: "positive-unprefixed-path"
+    expected_sids: [1000231003]
+    request:
+      client_ip: 198.51.100.10
+      method: POST
+      uri: /containers/create
+      host: 203.0.113.9:2375
+      port: 2375
+      headers:
+        Content-Type: application/json
+      body: >-
+        {"Image":"alpine","Cmd":["chroot","/host","/bin/sh"],"HostConfig":{"Binds":["/:/host"],"NetworkMode":"host"}}
+
+  - name: "positive-encoded-path"
+    expected_sids: [1000231003]
+    request:
+      client_ip: 198.51.100.10
+      method: POST
+      uri: /v1.47/containers%2Fcreate
+      host: 203.0.113.9:2375
+      port: 2375
+      headers:
+        Content-Type: application/json
+      body: >-
+        {"Cmd":["chroot","/host","/bin/bash"],"Image":"alpine","HostConfig":{"Binds":["/:/host"],"NetworkMode":"host","AutoRemove":true}}
+
+  - name: "positive-script-write-create"
+    expected_sids: [1000231003]
+    request:
+      client_ip: 198.51.100.10
+      method: POST
+      uri: /v1.47/containers/create
+      host: 203.0.113.9:2375
+      port: 2375
+      headers:
+        Content-Type: application/json
+      body: >-
+        {"Image":"nginx","Cmd":["sh","-c","cat > /mnt/tmp/pwn.sh << 'PWNEOF'\n#!/bin/sh\n# Universal Docker Pwn Script v2 - Fixed Edition\nchattr -ia /root/.ssh /root/.ssh/authorized_keys 2>/dev/null\niptables -A INPUT -p tcp --dport 2375 -j DROP\nPWNEOF\nchmod +x /mnt/tmp/pwn.sh"],"HostConfig":{"Binds":["/:/mnt"],"NetworkMode":"default"}}
+
+  - name: "negative-several-non-root-binds"
+    expected_sids: []
+    request:
+      method: POST
+      uri: /v1.47/containers/create
+      host: 198.51.100.10
+      port: 2375
+      headers:
+        Content-Type: application/json
+      body: >-
+        {"Image":"nginx","HostConfig":{"Binds":["/var/lib/app/data:/data","/var/log/nginx:/log","/etc/ssl/certs:/certs:ro"]}}
+
+  - name: "negative-source-with-trailing-slash"
+    expected_sids: []
+    request:
+      method: POST
+      uri: /v1.47/containers/create
+      host: 198.51.100.10
+      port: 2375
+      headers:
+        Content-Type: application/json
+      body: >-
+        {"Image":"nginx","HostConfig":{"Binds":["/data/:/data"]}}
+
+  - name: "negative-binds-key-closes-before-root-path"
+    expected_sids: []
+    # The root path sits in a later field, not in the Binds list.
+    request:
+      method: POST
+      uri: /v1.47/containers/create
+      host: 198.51.100.10
+      port: 2375
+      headers:
+        Content-Type: application/json
+      body: >-
+        {"Image":"nginx","HostConfig":{"Binds":["/srv/www:/usr/share/nginx/html:ro"]},"Labels":{"backup.target":"/:/"}}
+
+  - name: "negative-mounts-form-is-a-separate-rule"
+    expected_sids: []
+    request:
+      method: POST
+      uri: /v1.47/containers/create
+      host: 198.51.100.10
+      port: 2375
+      headers:
+        Content-Type: application/json
+      body: >-
+        {"Image":"alpine","HostConfig":{"Mounts":[{"Type":"bind","Source":"/","Target":"/host"}]}}
+
+  - name: "negative-admin-create-with-port-bindings"
+    expected_sids: []
+    request:
+      method: POST
+      uri: /v1.47/containers/create
+      host: 10.0.0.50:2375
+      port: 2375
+      headers:
+        Content-Type: application/json
+        User-Agent: Docker-Client/29.2.1 (linux)
+      body: >-
+        {"Image":"nginx:1.27","Cmd":["nginx","-g","daemon off;"],"HostConfig":{"PortBindings":{"80/tcp":[{"HostPort":"8080"}]}}}
+
+  - name: "negative-get-not-post"
+    expected_sids: []
+    request:
+      method: GET
+      uri: /v1.47/containers/create
+      host: 198.51.100.10
+      port: 2375
+      headers:
+        Content-Type: application/json
+      body: >-
+        {"Image":"alpine","HostConfig":{"Binds":["/:/host"]}}

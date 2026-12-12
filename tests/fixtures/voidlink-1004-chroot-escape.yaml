@@ -3,7 +3,7 @@ name: "voidlink 1004: Docker create body uses chroot for host-namespace escape"
 # The rule matches any source. Addresses default to hosts inside HOME_NET; the external
 # source test sets client_ip.
 rule: |-
-  alert http any any -> $HOME_NET 2375 (msg:"CYFAR ATTACK Docker API container create uses chroot for host-namespace escape";  flow:to_server,established;  http.method; content:"POST";  http.uri; content:"create"; pcre:"/\/(?:v[0-9.]+(?:\/|%2f))?containers(?:\/|%2f)create(?:\?|$)/i";  http.request_body; content:"\"chroot\""; content:"\"/host\""; distance:0; within:40;  reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md;  classtype:attempted-admin; sid:1000231004; rev:4;  metadata:created_at 2026_05_28, updated_at 2026_12_11;)
+  alert http any any -> $HOME_NET 2375 (msg:"CYFAR ATTACK Docker API container create uses chroot for host-namespace escape";  flow:to_server,established;  http.method; content:"POST";  http.uri; content:"create"; pcre:"/\/(?:v[0-9.]+(?:\/|%2f))?containers(?:\/|%2f)create(?:\?|$)/i";  http.request_body; content:"\"chroot\""; pcre:"/\"chroot\"\s*,\s*\"\/(?:host|mnt)\"/";  reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md;  classtype:attempted-admin; sid:1000231004; rev:5;  metadata:created_at 2026_05_28, updated_at 2026_12_12;)
 
 tests:
   - name: "positive-chroot-host"
@@ -66,3 +66,124 @@ tests:
         Content-Type: application/json
       body: >-
         {"Image":"alpine","Cmd":["ls","/host"]}
+
+  - name: "positive-chroot-mnt"
+    expected_sids: [1000231004]
+    # The second escape variant in the report mounts the host root at /mnt and chroots there.
+    request:
+      method: POST
+      uri: /v1.47/containers/create
+      host: 198.51.100.10
+      port: 2375
+      headers:
+        Content-Type: application/json
+      body: >-
+        {"Image":"alpine","Cmd":["chroot","/mnt","/bin/sh"],"HostConfig":{"Binds":["/:/mnt"]}}
+
+  - name: "positive-full-create-body"
+    expected_sids: [1000231004]
+    request:
+      client_ip: 198.51.100.10
+      method: POST
+      uri: /v1.47/containers/create
+      host: 203.0.113.9:2375
+      port: 2375
+      headers:
+        Content-Type: application/json
+        User-Agent: Docker-Client/29.2.1 (linux)
+      body: >-
+        {"Hostname":"","AttachStdin":true,"AttachStdout":true,"AttachStderr":true,"Tty":true,"OpenStdin":true,"StdinOnce":true,"Cmd":["chroot","/host","/bin/bash"],"Image":"alpine","HostConfig":{"Binds":["/:/host"],"NetworkMode":"host","AutoRemove":true,"ConsoleSize":[53,183],"Privileged":false},"NetworkingConfig":{"EndpointsConfig":{}}}
+
+  - name: "positive-lowercase-keys"
+    expected_sids: [1000231004]
+    request:
+      client_ip: 198.51.100.10
+      method: POST
+      uri: /v1.47/containers/create
+      host: 203.0.113.9:2375
+      port: 2375
+      headers:
+        Content-Type: application/json
+      body: >-
+        {"image":"alpine","cmd":["chroot","/host","/bin/sh"],"hostconfig":{"binds":["/:/host"],"networkmode":"host","autoremove":true}}
+
+  - name: "positive-pretty-printed-json"
+    expected_sids: [1000231004]
+    request:
+      client_ip: 198.51.100.10
+      method: POST
+      uri: /v1.47/containers/create
+      host: 203.0.113.9:2375
+      port: 2375
+      headers:
+        Content-Type: application/json
+      body: |-
+        {
+          "Image" : "alpine" ,
+          "Cmd" : [ "chroot" , "/host" , "/bin/sh" ] ,
+          "HostConfig" : {
+            "NetworkMode" : "host" ,
+            "Binds" : [ "/:/host" ]
+          }
+        }
+
+  - name: "positive-chroot-mnt-mounts-form"
+    expected_sids: [1000231004]
+    request:
+      method: POST
+      uri: /v1.47/containers/create
+      host: 198.51.100.10
+      port: 2375
+      headers:
+        Content-Type: application/json
+      body: >-
+        {"Image":"alpine","Cmd":["chroot","/mnt","/bin/sh"],"HostConfig":{"Mounts":[{"Type":"bind","Source":"/","Target":"/mnt"}]}}
+
+  - name: "negative-chroot-below-mnt"
+    expected_sids: []
+    request:
+      method: POST
+      uri: /v1.47/containers/create
+      host: 198.51.100.10
+      port: 2375
+      headers:
+        Content-Type: application/json
+      body: >-
+        {"Image":"alpine","Cmd":["chroot","/mnt/build/rootfs","/bin/sh"]}
+
+  - name: "negative-chroot-below-host"
+    expected_sids: []
+    request:
+      method: POST
+      uri: /v1.47/containers/create
+      host: 198.51.100.10
+      port: 2375
+      headers:
+        Content-Type: application/json
+      body: >-
+        {"Image":"alpine","Cmd":["chroot","/host/rootfs","/bin/sh"]}
+
+  - name: "negative-mnt-without-chroot"
+    expected_sids: []
+    request:
+      method: POST
+      uri: /v1.47/containers/create
+      host: 198.51.100.10
+      port: 2375
+      headers:
+        Content-Type: application/json
+      body: >-
+        {"Image":"alpine","Cmd":["ls","/mnt"],"HostConfig":{"Binds":["/srv/data:/mnt"]}}
+
+  - name: "negative-admin-create-with-port-bindings"
+    expected_sids: []
+    request:
+      method: POST
+      uri: /v1.47/containers/create
+      host: 10.0.0.50:2375
+      port: 2375
+      headers:
+        Content-Type: application/json
+        User-Agent: Docker-Client/29.2.1 (linux)
+      body: >-
+        {"Image":"nginx:1.27","Cmd":["nginx","-g","daemon off;"],"HostConfig":{"PortBindings":{"80/tcp":[{"HostPort":"8080"}]}}}

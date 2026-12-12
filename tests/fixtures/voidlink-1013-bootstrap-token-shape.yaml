@@ -3,7 +3,7 @@ name: "voidlink 1013: bootstrap fetch with a 54-character token-shape key (exper
 # The client defaults to a host inside HOME_NET. The server is an external documentation
 # address. Keys are synthetic: the redacted shape from the report and a mixed-alphabet key.
 rule: |-
-  alert http $HOME_NET any -> any 3100 (msg:"CYFAR MALWARE VoidLink bootstrap fetch with 54-character token key";  flow:to_server,established;  http.method; content:"GET";  http.uri; content:"/api/bootstrap-install-script?key="; pcre:"/[?&]key=[A-Za-z0-9_-]{54}(?:&|$)/";  reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md;  classtype:trojan-activity; sid:1000231013; rev:3;  metadata:created_at 2026_06_08, updated_at 2026_11_23, confidence Medium;)
+  alert http $HOME_NET any -> any 3100 (msg:"CYFAR MALWARE VoidLink bootstrap fetch with 54-character token key";  flow:to_server,established;  http.method; content:"GET";  http.uri; content:"/api/bootstrap-install-script"; pcre:"/[?&]key=[A-Za-z0-9_-]{54}(?:&|$)/";  reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md;  classtype:trojan-activity; sid:1000231013; rev:4;  metadata:created_at 2026_06_08, updated_at 2026_12_12, confidence Medium;)
 
 tests:
   - name: "positive-54-char-key-redacted-shape"
@@ -38,6 +38,50 @@ tests:
       port: 3100
       headers:
         User-Agent: curl/7.68.0
+
+  - name: "positive-54-char-key-after-other-parameter"
+    expected_sids: [1000231013]
+    request:
+      server_ip: 203.0.113.9
+      method: GET
+      uri: "/api/bootstrap-install-script?build=latest&key=q7Fz4xVb2Nm9Kp0Rd8Hs3Lw5Ye6Tg1Uj4Io7Za2Qc9Xe0Bv5Ny-_A1"
+      host: 203.0.113.9
+      port: 3100
+      headers:
+        User-Agent: curl/8.12.1
+
+  - name: "negative-53-char-key-after-other-parameter"
+    expected_sids: []
+    request:
+      server_ip: 203.0.113.9
+      method: GET
+      uri: "/api/bootstrap-install-script?build=latest&key=q7Fz4xVb2Nm9Kp0Rd8Hs3Lw5Ye6Tg1Uj4Io7Za2Qc9Xe0Bv5Ny-_A"
+      host: 203.0.113.9
+      port: 3100
+      headers:
+        User-Agent: curl/8.12.1
+
+  - name: "negative-parameter-name-only-ends-in-key"
+    expected_sids: []
+    request:
+      server_ip: 203.0.113.9
+      method: GET
+      uri: "/api/bootstrap-install-script?apikey=q7Fz4xVb2Nm9Kp0Rd8Hs3Lw5Ye6Tg1Uj4Io7Za2Qc9Xe0Bv5Ny-_A1"
+      host: 203.0.113.9
+      port: 3100
+      headers:
+        User-Agent: curl/8.12.1
+
+  - name: "negative-health-poll-on-same-port"
+    expected_sids: []
+    request:
+      server_ip: 10.0.0.60
+      method: GET
+      uri: /healthz
+      host: 10.0.0.60
+      port: 3100
+      headers:
+        User-Agent: kube-probe/1.29
 
   - name: "negative-53-char-key"
     expected_sids: []

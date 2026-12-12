@@ -1,7 +1,7 @@
 name: "voidlink 1010 — VoidLink bootstrap install script fetch"
 
 rule: >-
-  alert http $HOME_NET any -> any 3100 (msg:"CYFAR MALWARE VoidLink bootstrap install script fetch";  flow:to_server,established;  http.method; content:"GET";  http.uri; content:"/api/bootstrap-install-script?key=";  reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md;  classtype:trojan-activity; sid:1000231010; rev:2;  metadata:created_at 2026_06_07, updated_at 2026_11_23;)
+  alert http $HOME_NET any -> any 3100 (msg:"CYFAR MALWARE VoidLink bootstrap install script fetch";  flow:to_server,established;  http.method; content:"GET";  http.uri; content:"/api/bootstrap-install-script"; pcre:"/[?&]key=/";  reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md;  classtype:trojan-activity; sid:1000231010; rev:3;  metadata:created_at 2026_06_07, updated_at 2026_12_12;)
 
 tests:
   - name: "positive-bootstrap-fetch"
@@ -55,3 +55,43 @@ tests:
         Content-Type: application/json
       body: >-
         {"key":"abc"}
+
+  - name: "positive-key-after-other-parameter"
+    expected_sids: [1000231010]
+    request:
+      method: GET
+      uri: /api/bootstrap-install-script?build=latest&key=q7Fz4xVb2Nm9Kp0Rd8Hs3Lw5Ye6Tg1Uj4Io7Za2Qc9Xe0Bv5Ny-_A1
+      host: 213.108.21.95
+      port: 3100
+      headers:
+        User-Agent: curl/8.12.1
+
+  - name: "positive-key-first-with-trailing-parameter"
+    expected_sids: [1000231010]
+    request:
+      method: GET
+      uri: /api/bootstrap-install-script?key=q7Fz4xVb2Nm9Kp0Rd8Hs3Lw5Ye6Tg1Uj4Io7Za2Qc9Xe0Bv5Ny-_A1&arch=arm64
+      host: 213.108.21.95
+      port: 3100
+      headers:
+        User-Agent: Wget/1.21.2
+
+  - name: "negative-parameter-name-only-ends-in-key"
+    expected_sids: []
+    request:
+      method: GET
+      uri: /api/bootstrap-install-script?apikey=q7Fz4xVb2Nm9Kp0Rd8Hs3Lw5Ye6Tg1Uj4Io7Za2Qc9Xe0Bv5Ny-_A1
+      host: 213.108.21.95
+      port: 3100
+      headers:
+        User-Agent: curl/8.12.1
+
+  - name: "negative-other-service-health-poll"
+    expected_sids: []
+    request:
+      method: GET
+      uri: /healthz
+      host: 10.0.0.60:3100
+      port: 3100
+      headers:
+        User-Agent: kube-probe/1.29

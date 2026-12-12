@@ -121,6 +121,7 @@ rule CYFAR_MALWARE_VoidLink_FleetAgent_Bootstrap
         author = "Cyfar"
         category = "malware"
         date = "2026-06-10"
+        modified = "2026-12-12"
         description = "VoidLink bootstrap/dropper script (installs fleet-agent + libhide rootkit)"
         reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md"
         family = "VoidLink"
@@ -135,6 +136,12 @@ rule CYFAR_MALWARE_VoidLink_FleetAgent_Bootstrap
         $fleet_url   = "FLEET_SERVER_URL" ascii
         $fleet_token = "FLEET_ENROLLMENT_TOKEN" ascii
         $reset_fail  = "systemctl reset-failed" ascii
+        // Strings tied to the agent and panel contract rather than the masquerade names the operator can rename
+        $fleet_mode  = "FLEET_AGENT_MODE" ascii
+        $fleet_sudo  = "FLEET_ALLOWED_SUDO" ascii
+        $state_file  = ".journal.state" ascii
+        $dl_path     = "/downloads/fleet-agent-" ascii
+        $enroll_ep   = "/api/agents/enroll" ascii
 
     condition:
         filesize < 50KB

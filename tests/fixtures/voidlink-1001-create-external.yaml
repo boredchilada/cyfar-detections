@@ -3,7 +3,7 @@ name: "voidlink 1001: Docker Engine API container create from external source"
 # Source and destination addresses default to hosts inside HOME_NET. Tests that need an
 # external client set client_ip.
 rule: |-
-  alert http $EXTERNAL_NET any -> $HOME_NET 2375 (msg:"CYFAR ATTACK Docker Engine API container create from external source";  flow:to_server,established;  http.method; content:"POST";  http.uri; content:"create"; pcre:"/\/(?:v[0-9.]+(?:\/|%2f))?containers(?:\/|%2f)create(?:\?|$)/i";  classtype:attempted-admin; priority:2; sid:1000231001; rev:4;  reference:url,docs.docker.com/engine/api/v1.47/; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md;  metadata:created_at 2026_05_28, updated_at 2026_12_11;)
+  alert http $EXTERNAL_NET any -> $HOME_NET [2375,2376,4243] (msg:"CYFAR ATTACK Docker Engine API container create from external source";  flow:to_server,established;  http.method; content:"POST";  http.uri; content:"create"; pcre:"/\/(?:v[0-9.]+(?:\/|%2f))?containers(?:\/|%2f)create(?:\?|$)/i";  classtype:attempted-admin; priority:2; sid:1000231001; rev:5;  reference:url,docs.docker.com/engine/api/v1.47/; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md;  metadata:created_at 2026_05_28, updated_at 2026_12_12;)
 
 tests:
   - name: "positive-create-external"
@@ -98,3 +98,57 @@ tests:
       uri: /v1.47/containers/create
       host: 198.51.100.10
       port: 2375
+
+  - name: "positive-legacy-port-4243"
+    expected_sids: [1000231001]
+    request:
+      client_ip: 198.51.100.10
+      method: POST
+      uri: /v1.47/containers/create
+      host: 203.0.113.9:4243
+      port: 4243
+      headers:
+        Content-Type: application/json
+        User-Agent: Docker-Client/29.2.1 (linux)
+      body: >-
+        {"Image":"alpine","Cmd":["chroot","/host","/bin/bash"],"HostConfig":{"Binds":["/:/host"],"NetworkMode":"host","AutoRemove":true}}
+
+  - name: "positive-plaintext-port-2376"
+    expected_sids: [1000231001]
+    request:
+      client_ip: 198.51.100.10
+      method: POST
+      uri: /v1.47/containers/create
+      host: 203.0.113.9:2376
+      port: 2376
+      headers:
+        Content-Type: application/json
+      body: >-
+        {"Image":"alpine","Cmd":["sh"]}
+
+  - name: "negative-reverse-proxy-port-8080"
+    expected_sids: []
+    # An application that serves its own /containers/create on an unrelated port.
+    request:
+      client_ip: 198.51.100.10
+      method: POST
+      uri: /api/v2/containers/create
+      host: 203.0.113.9:8080
+      port: 8080
+      headers:
+        Content-Type: application/json
+      body: >-
+        {"name":"pallet-7","site":"warehouse-2"}
+
+  - name: "negative-legacy-port-internal-source"
+    expected_sids: []
+    # No client_ip: the default client is inside HOME_NET, so $EXTERNAL_NET does not match.
+    request:
+      method: POST
+      uri: /v1.47/containers/create
+      host: 203.0.113.9:4243
+      port: 4243
+      headers:
+        Content-Type: application/json
+      body: >-
+        {"Image":"alpine"}

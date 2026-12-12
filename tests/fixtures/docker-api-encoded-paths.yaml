@@ -2,11 +2,13 @@
 # (/exec%2F<id>%2Fstart and /exec/<id>%2Fstart) and archive upload with an encoded path or ?path= value.
 # Suricata keeps %2F encoded in http.uri, so the rules match "/" or "%2f" between path segments.
 name: Published Docker rules - URL-encoded API path separators
-rule: 'alert http any any -> $HOME_NET 2375 (msg:"CYFAR ATTACK Docker API container create binds host root filesystem";  flow:to_server,established;  http.method; content:"POST";  http.uri; content:"create"; pcre:"/\/(?:v[0-9.]+(?:\/|%2f))?containers(?:\/|%2f)create(?:\?|$)/i";  http.request_body; content:"\"Binds\""; content:"\"/:/"; distance:0; within:30;  reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md;  classtype:attempted-admin; sid:1000231003; rev:4;  metadata:created_at 2026_05_28, updated_at 2026_12_11;)
+rule: 'alert http any any -> $HOME_NET 2375 (msg:"CYFAR ATTACK Docker API container create binds host root filesystem";  flow:to_server,established;  http.method; content:"POST";  http.uri; content:"create"; pcre:"/\/(?:v[0-9.]+(?:\/|%2f))?containers(?:\/|%2f)create(?:\?|$)/i";  http.request_body; content:"\"binds\""; nocase; pcre:"/\"binds\"\s*:\s*\[(?:\s*\"[^\"]*\"\s*,)*\s*\"\/:\//i";  reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md;  classtype:attempted-admin; sid:1000231003; rev:5;  metadata:created_at 2026_05_28, updated_at 2026_12_12;)
 
-  alert http any any -> $HOME_NET 2375 (msg:"CYFAR ATTACK Docker API container create uses chroot for host-namespace escape";  flow:to_server,established;  http.method; content:"POST";  http.uri; content:"create"; pcre:"/\/(?:v[0-9.]+(?:\/|%2f))?containers(?:\/|%2f)create(?:\?|$)/i";  http.request_body; content:"\"chroot\""; content:"\"/host\""; distance:0; within:40;  reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md;  classtype:attempted-admin; sid:1000231004; rev:4;  metadata:created_at 2026_05_28, updated_at 2026_12_11;)
+  alert http any any -> $HOME_NET 2375 (msg:"CYFAR ATTACK Docker API container create uses chroot for host-namespace escape";  flow:to_server,established;  http.method; content:"POST";  http.uri; content:"create"; pcre:"/\/(?:v[0-9.]+(?:\/|%2f))?containers(?:\/|%2f)create(?:\?|$)/i";  http.request_body; content:"\"chroot\""; pcre:"/\"chroot\"\s*,\s*\"\/(?:host|mnt)\"/";  reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md;  classtype:attempted-admin; sid:1000231004; rev:5;  metadata:created_at 2026_05_28, updated_at 2026_12_12;)
 
-  alert http $EXTERNAL_NET any -> $HOME_NET 2375 (msg:"CYFAR ATTACK Docker Engine API container create from external source";  flow:to_server,established;  http.method; content:"POST";  http.uri; content:"create"; pcre:"/\/(?:v[0-9.]+(?:\/|%2f))?containers(?:\/|%2f)create(?:\?|$)/i";  classtype:attempted-admin; priority:2; sid:1000231001; rev:4;  reference:url,docs.docker.com/engine/api/v1.47/; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md;  metadata:created_at 2026_05_28, updated_at 2026_12_11;)
+  alert http any any -> $HOME_NET 2375 (msg:"CYFAR ATTACK Docker API container create binds host root filesystem via Mounts";  flow:to_server,established;  http.method; content:"POST";  http.uri; content:"create"; pcre:"/\/(?:v[0-9.]+(?:\/|%2f))?containers(?:\/|%2f)create(?:\?|$)/i";  http.request_body; content:"\"mounts\""; nocase; pcre:"/\"mounts\"\s*:\s*\[[^\]]*?\"source\"\s*:\s*\"\/\"/i";  reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md;  classtype:attempted-admin; sid:1000231014; rev:1;  metadata:created_at 2026_12_12, updated_at 2026_12_12;)
+
+  alert http $EXTERNAL_NET any -> $HOME_NET [2375,2376,4243] (msg:"CYFAR ATTACK Docker Engine API container create from external source";  flow:to_server,established;  http.method; content:"POST";  http.uri; content:"create"; pcre:"/\/(?:v[0-9.]+(?:\/|%2f))?containers(?:\/|%2f)create(?:\?|$)/i";  classtype:attempted-admin; priority:2; sid:1000231001; rev:5;  reference:url,docs.docker.com/engine/api/v1.47/; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md;  metadata:created_at 2026_05_28, updated_at 2026_12_12;)
 
   alert http $EXTERNAL_NET any -> $HOME_NET 2375 (msg:"CYFAR ATTACK Docker Engine API exec/start from external source";  flow:to_server,established;  http.method; content:"POST";  http.uri; content:"exec"; content:"start"; distance:0; pcre:"/\/(?:v[0-9.]+(?:\/|%2f))?exec(?:\/|%2f)[^\/?]+(?:\/|%2f)start(?:\?|$)/i";  reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md;  classtype:attempted-admin; priority:2; sid:1000231002; rev:5;  metadata:created_at 2026_05_28, updated_at 2026_12_11;)
 
@@ -94,6 +96,31 @@ tests:
     headers:
       Content-Type: application/json
     body: '{"Image": "alpine", "Cmd": ["chroot", "/host", "sh"], "HostConfig": {"Binds": ["/srv:/host"]}}'
+- name: create-host-root-mounts-encoded
+  expected_sids:
+  - 1000231001
+  - 1000231014
+  request:
+    method: POST
+    uri: /v1.47%2Fcontainers%2Fcreate
+    host: 10.0.0.2:2375
+    client_ip: 198.51.100.10
+    port: 2375
+    headers:
+      Content-Type: application/json
+    body: '{"Image": "alpine", "HostConfig": {"Mounts": [{"Type": "bind", "Source": "/", "Target": "/mnt"}]}}'
+- name: create-legacy-port-external-encoded
+  expected_sids:
+  - 1000231001
+  request:
+    method: POST
+    uri: /containers%2Fcreate
+    host: 10.0.0.2:4243
+    client_ip: 198.51.100.10
+    port: 4243
+    headers:
+      Content-Type: application/json
+    body: '{"Image": "alpine"}'
 - name: exec-start-external-encoded-both
   expected_sids:
   - 1000231002

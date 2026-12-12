@@ -1,0 +1,150 @@
+name: "voidlink 1014: Docker create body binds host root filesystem through HostConfig.Mounts"
+
+# The rule matches any source. Addresses default to hosts inside HOME_NET; tests that need an
+# external client set client_ip.
+rule: |-
+  alert http any any -> $HOME_NET 2375 (msg:"CYFAR ATTACK Docker API container create binds host root filesystem via Mounts";  flow:to_server,established;  http.method; content:"POST";  http.uri; content:"create"; pcre:"/\/(?:v[0-9.]+(?:\/|%2f))?containers(?:\/|%2f)create(?:\?|$)/i";  http.request_body; content:"\"mounts\""; nocase; pcre:"/\"mounts\"\s*:\s*\[[^\]]*?\"source\"\s*:\s*\"\/\"/i";  reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md;  classtype:attempted-admin; sid:1000231014; rev:1;  metadata:created_at 2026_12_12, updated_at 2026_12_12;)
+
+tests:
+  - name: "positive-mounts-root-bind"
+    expected_sids: [1000231014]
+    request:
+      method: POST
+      uri: /v1.47/containers/create
+      host: 198.51.100.10
+      port: 2375
+      headers:
+        Content-Type: application/json
+      body: >-
+        {"Image":"busybox","Cmd":["chroot","/host","/bin/sh"],"HostConfig":{"NetworkMode":"host","Mounts":[{"Type":"bind","Source":"/","Target":"/host"}]}}
+
+  - name: "positive-mounts-key-order-source-first"
+    expected_sids: [1000231014]
+    request:
+      client_ip: 198.51.100.10
+      method: POST
+      uri: /v1.47/containers/create
+      host: 203.0.113.9:2375
+      port: 2375
+      headers:
+        Content-Type: application/json
+      body: >-
+        {"Image":"alpine","HostConfig":{"Mounts":[{"Source":"/","Target":"/mnt","Type":"bind","ReadOnly":false}]}}
+
+  - name: "positive-lowercase-keys"
+    expected_sids: [1000231014]
+    request:
+      method: POST
+      uri: /v1.47/containers/create
+      host: 198.51.100.10
+      port: 2375
+      headers:
+        Content-Type: application/json
+      body: >-
+        {"image":"alpine","hostconfig":{"mounts":[{"type":"bind","source":"/","target":"/host"}]}}
+
+  - name: "positive-root-mount-after-other-mounts"
+    expected_sids: [1000231014]
+    request:
+      method: POST
+      uri: /v1.47/containers/create
+      host: 198.51.100.10
+      port: 2375
+      headers:
+        Content-Type: application/json
+      body: >-
+        {"Image":"alpine","HostConfig":{"Mounts":[{"Type":"bind","Source":"/var/log","Target":"/log"},{"Type":"volume","Source":"cache","Target":"/cache"},{"Type":"bind","Source":"/","Target":"/host"}]}}
+
+  - name: "positive-pretty-printed-json"
+    expected_sids: [1000231014]
+    request:
+      method: POST
+      uri: /v1.47/containers/create
+      host: 198.51.100.10
+      port: 2375
+      headers:
+        Content-Type: application/json
+      body: |-
+        {
+          "Image" : "alpine",
+          "HostConfig" : {
+            "Mounts" : [
+              { "Type" : "bind", "Source" : "/", "Target" : "/host" }
+            ]
+          }
+        }
+
+  - name: "positive-encoded-path"
+    expected_sids: [1000231014]
+    request:
+      client_ip: 198.51.100.10
+      method: POST
+      uri: /v1.47/containers%2Fcreate
+      host: 203.0.113.9:2375
+      port: 2375
+      headers:
+        Content-Type: application/json
+      body: >-
+        {"Image":"alpine","HostConfig":{"Mounts":[{"Type":"bind","Source":"/","Target":"/host"}]}}
+
+  - name: "negative-mounts-of-non-root-paths"
+    expected_sids: []
+    request:
+      method: POST
+      uri: /v1.47/containers/create
+      host: 198.51.100.10
+      port: 2375
+      headers:
+        Content-Type: application/json
+      body: >-
+        {"Image":"postgres","HostConfig":{"Mounts":[{"Type":"bind","Source":"/var/lib/pgdata","Target":"/var/lib/postgresql/data"},{"Type":"volume","Source":"pgbackup","Target":"/backup"}]}}
+
+  - name: "negative-root-source-outside-the-mounts-array"
+    expected_sids: []
+    # The array closes before the "Source":"/" pair, which belongs to a different field.
+    request:
+      method: POST
+      uri: /v1.47/containers/create
+      host: 198.51.100.10
+      port: 2375
+      headers:
+        Content-Type: application/json
+      body: >-
+        {"Image":"alpine","HostConfig":{"Mounts":[{"Type":"volume","Source":"cache","Target":"/cache"}]},"Labels":{"Source":"/"}}
+
+  - name: "negative-root-bind-in-binds-form-is-a-separate-rule"
+    expected_sids: []
+    request:
+      method: POST
+      uri: /v1.47/containers/create
+      host: 198.51.100.10
+      port: 2375
+      headers:
+        Content-Type: application/json
+      body: >-
+        {"Image":"alpine","HostConfig":{"Binds":["/:/host"]}}
+
+  - name: "negative-admin-create-with-port-bindings"
+    expected_sids: []
+    request:
+      method: POST
+      uri: /v1.47/containers/create
+      host: 10.0.0.50:2375
+      port: 2375
+      headers:
+        Content-Type: application/json
+        User-Agent: Docker-Client/29.2.1 (linux)
+      body: >-
+        {"Image":"nginx:1.27","Cmd":["nginx","-g","daemon off;"],"HostConfig":{"PortBindings":{"80/tcp":[{"HostPort":"8080"}]}}}
+
+  - name: "negative-get-not-post"
+    expected_sids: []
+    request:
+      method: GET
+      uri: /v1.47/containers/create
+      host: 198.51.100.10
+      port: 2375
+      headers:
+        Content-Type: application/json
+      body: >-
+        {"Image":"alpine","HostConfig":{"Mounts":[{"Type":"bind","Source":"/","Target":"/host"}]}}
