@@ -1,0 +1,174 @@
+name: "TDGate 1000876018 - operator server loader and agent downloads"
+
+# IP-pinned rule: server_ip is set to the rule destination on positives and to an unrelated address on the negative.
+rule: >-
+  alert http $HOME_NET any -> [130.94.37.220,149.104.111.71] any (msg:"CYFAR MALWARE TDGate operator server loader or agent download"; flow:to_server,established; http.method; content:"GET"; http.uri; pcre:"/^\/(?:stg2?\.sh|agent_dl\.bin|agent\.bin|win\.ps1|win_stager\.exe|nw\.exe|x|bin\/agent-linux-(?:x64|x86|arm64|armv7|armv6)(?:\.gz)?)(?:\?|$)/"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.md; classtype:trojan-activity; priority:2; sid:1000876018; rev:1; metadata:created_at 2026_12_11, updated_at 2026_12_11;)
+
+tests:
+  - name: "positive-stg-sh"
+    expected_sids: [1000876018]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "130.94.37.220"
+      port: 80
+      method: "GET"
+      uri: "/stg.sh"
+      host: "130.94.37.220"
+      headers:
+        User-Agent: "Wget/1.21.4"
+
+  - name: "positive-stg2-sh"
+    expected_sids: [1000876018]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "130.94.37.220"
+      port: 80
+      method: "GET"
+      uri: "/stg2.sh"
+      host: "130.94.37.220"
+      headers:
+        User-Agent: "curl/8.5.0"
+
+  - name: "positive-agent-dl-bin"
+    expected_sids: [1000876018]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "130.94.37.220"
+      port: 80
+      method: "GET"
+      uri: "/agent_dl.bin"
+      host: "130.94.37.220"
+      headers:
+        User-Agent: "Wget/1.21.4"
+
+  - name: "positive-agent-bin"
+    expected_sids: [1000876018]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "130.94.37.220"
+      port: 80
+      method: "GET"
+      uri: "/agent.bin"
+      host: "130.94.37.220"
+      headers:
+        User-Agent: "Wget/1.21.4"
+
+  - name: "positive-mirror-x64"
+    expected_sids: [1000876018]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "130.94.37.220"
+      port: 80
+      method: "GET"
+      uri: "/bin/agent-linux-x64"
+      host: "130.94.37.220"
+      headers:
+        User-Agent: "Wget/1.21.4"
+
+  - name: "positive-mirror-arm64-gz"
+    expected_sids: [1000876018]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "130.94.37.220"
+      port: 80
+      method: "GET"
+      uri: "/bin/agent-linux-arm64.gz"
+      host: "130.94.37.220"
+      headers:
+        User-Agent: "Wget/1.21.4"
+
+  - name: "positive-win-ps1"
+    expected_sids: [1000876018]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "130.94.37.220"
+      port: 80
+      method: "GET"
+      uri: "/win.ps1"
+      host: "130.94.37.220"
+      headers:
+        User-Agent: "Mozilla/5.0 (Windows NT 10.0; Microsoft Windows 10.0.17763; en-US) WindowsPowerShell/5.1.17763.6189"
+
+  - name: "positive-win-stager-exe"
+    expected_sids: [1000876018]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "130.94.37.220"
+      port: 80
+      method: "GET"
+      uri: "/win_stager.exe"
+      host: "130.94.37.220"
+      headers:
+        User-Agent: "Wget/1.21.4"
+
+  - name: "positive-nemesiis-loader-x"
+    expected_sids: [1000876018]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "149.104.111.71"
+      port: 80
+      method: "GET"
+      uri: "/x"
+      host: "149.104.111.71"
+      headers:
+        User-Agent: "Wget/1.21.4"
+
+  - name: "positive-nemesiis-nw-exe"
+    expected_sids: [1000876018]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "149.104.111.71"
+      port: 80
+      method: "GET"
+      uri: "/nw.exe"
+      host: "149.104.111.71"
+      headers:
+        User-Agent: "Wget/1.21.4"
+
+  - name: "negative-same-path-other-server"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/stg.sh"
+      host: "downloads.example.com"
+      headers:
+        User-Agent: "Wget/1.21.4"
+
+  - name: "negative-operator-ip-unrelated-path"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "130.94.37.220"
+      port: 80
+      method: "GET"
+      uri: "/index.html"
+      host: "130.94.37.220"
+      headers:
+        User-Agent: "Wget/1.21.4"
+
+  - name: "negative-operator-ip-path-prefix-only"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "130.94.37.220"
+      port: 80
+      method: "GET"
+      uri: "/stg.shell"
+      host: "130.94.37.220"
+      headers:
+        User-Agent: "Wget/1.21.4"
+
+  - name: "negative-post-method"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "130.94.37.220"
+      port: 80
+      method: "POST"
+      uri: "/stg.sh"
+      host: "130.94.37.220"
+      headers:
+        User-Agent: "Wget/1.21.4"

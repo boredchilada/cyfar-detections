@@ -1,0 +1,141 @@
+name: "TDGate 1000876008 - HTTPS gate and pool gate requests"
+
+rule: >-
+  alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"CYFAR C2 TDGate HTTPS gate or pool gate request"; flow:to_server,established; http.uri; content:"/Q1fc8a9OCb7AsC6f/"; startswith; fast_pattern; pcre:"/^\/Q1fc8a9OCb7AsC6f\/(?:httpsGate\?op=(?:open|poll|stream|data)(?:&|$)|poolGate(?:\?|$))/"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.md; classtype:trojan-activity; priority:1; sid:1000876008; rev:1; metadata:created_at 2026_12_11, updated_at 2026_12_11;)
+
+tests:
+  - name: "positive-httpsgate-open"
+    expected_sids: [1000876008]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "POST"
+      uri: "/Q1fc8a9OCb7AsC6f/httpsGate?op=open&token=ChangeMe_GateToken_9f3K&id=5b5ca3cb-434f-4492-a0f7-11c0b2e0f358"
+      host: "123872.xyz"
+      body: "x"
+
+  - name: "positive-httpsgate-poll"
+    expected_sids: [1000876008]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/Q1fc8a9OCb7AsC6f/httpsGate?op=poll&id=5b5ca3cb-434f-4492-a0f7-11c0b2e0f358"
+      host: "123872.xyz"
+
+  - name: "positive-httpsgate-stream"
+    expected_sids: [1000876008]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/Q1fc8a9OCb7AsC6f/httpsGate?op=stream&id=5b5ca3cb-434f-4492-a0f7-11c0b2e0f358"
+      host: "123872.xyz"
+
+  - name: "positive-httpsgate-data"
+    expected_sids: [1000876008]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "POST"
+      uri: "/Q1fc8a9OCb7AsC6f/httpsGate?op=data&id=5b5ca3cb-434f-4492-a0f7-11c0b2e0f358"
+      host: "123872.xyz"
+      body: "AAAA"
+
+  - name: "positive-poolgate-bare"
+    expected_sids: [1000876008]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/Q1fc8a9OCb7AsC6f/poolGate"
+      host: "888317.xyz"
+
+  - name: "positive-poolgate-query"
+    expected_sids: [1000876008]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/Q1fc8a9OCb7AsC6f/poolGate?token=ChangeMe_GateToken_9f3K"
+      host: "888317.xyz"
+
+  - name: "positive-direct-ip-host"
+    expected_sids: [1000876008]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 8443
+      method: "POST"
+      uri: "/Q1fc8a9OCb7AsC6f/httpsGate?op=open&token=ChangeMe_GateToken_9f3K&id=5b5ca3cb-434f-4492-a0f7-11c0b2e0f358"
+      host: "130.94.37.220:8443"
+      body: "x"
+
+  - name: "negative-unknown-op"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/Q1fc8a9OCb7AsC6f/httpsGate?op=close&id=5b5ca3cb-434f-4492-a0f7-11c0b2e0f358"
+      host: "123872.xyz"
+
+  - name: "negative-missing-path-token"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/httpsGate?op=open&token=ChangeMe_GateToken_9f3K&id=5b5ca3cb-434f-4492-a0f7-11c0b2e0f358"
+      host: "123872.xyz"
+
+  - name: "negative-nested-path"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/api/Q1fc8a9OCb7AsC6f/httpsGate?op=open&id=5b5ca3cb-434f-4492-a0f7-11c0b2e0f358"
+      host: "123872.xyz"
+
+  - name: "negative-poolgateway"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/Q1fc8a9OCb7AsC6f/poolGateway"
+      host: "123872.xyz"
+
+  - name: "negative-websocket-gate-other-rule"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/Q1fc8a9OCb7AsC6f/wsGate?token=ChangeMe_GateToken_9f3K&id=5b5ca3cb-434f-4492-a0f7-11c0b2e0f358"
+      host: "123872.xyz"
+      headers:
+        Upgrade: "websocket"
+        Connection: "Upgrade"
+
+  - name: "negative-unrelated-pool-api"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/api/poolGate?op=open"
+      host: "example.com"

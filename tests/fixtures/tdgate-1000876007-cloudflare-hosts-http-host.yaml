@@ -1,0 +1,127 @@
+name: "TDGate 1000876007 - Cloudflare bootstrap, tunnel and bucket hostname plain-HTTP request"
+
+rule: >-
+  alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"CYFAR MALWARE TDGate Cloudflare bootstrap, tunnel and bucket hostname plain-HTTP request"; flow:to_server,established; http.host.raw; pcre:"/^(?:td-pool-01\.f1push-eino\.workers\.dev|gcc-delivering-yet-silver\.trycloudflare\.com|pub-9f713b44098e49fc88246a955a24dd58\.r2\.dev)\.?(?::[0-9]+)?$/i"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.md; classtype:trojan-activity; priority:2; sid:1000876007; rev:1; metadata:created_at 2026_12_11, updated_at 2026_12_11;)
+
+tests:
+  - name: "positive-td-pool-01"
+    expected_sids: [1000876007]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/"
+      host: "td-pool-01.f1push-eino.workers.dev"
+
+  - name: "positive-gcc-delivering-yet-silve"
+    expected_sids: [1000876007]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/"
+      host: "gcc-delivering-yet-silver.trycloudflare.com"
+
+  - name: "positive-pub-9f713b44098e49fc8824"
+    expected_sids: [1000876007]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/bootstrap.txt"
+      host: "pub-9f713b44098e49fc88246a955a24dd58.r2.dev"
+
+  - name: "positive-bucket-agent-download"
+    expected_sids: [1000876007]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/agent-linux-arm64"
+      host: "pub-9f713b44098e49fc88246a955a24dd58.r2.dev"
+      headers:
+        User-Agent: "curl/8.5.0"
+
+  - name: "positive-host-with-port"
+    expected_sids: [1000876007]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 8080
+      method: "GET"
+      uri: "/pool"
+      host: "td-pool-01.f1push-eino.workers.dev:8080"
+
+  - name: "positive-uppercase-host"
+    expected_sids: [1000876007]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/"
+      host: "GCC-DELIVERING-YET-SILVER.TRYCLOUDFLARE.COM"
+
+  - name: "positive-trailing-dot-host"
+    expected_sids: [1000876007]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/bootstrap.txt"
+      host: "pub-9f713b44098e49fc88246a955a24dd58.r2.dev."
+
+  - name: "negative-other-r2-bucket"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/bootstrap.txt"
+      host: "pub-0123456789abcdef0123456789abcdef.r2.dev"
+
+  - name: "negative-other-workers-host"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/"
+      host: "api.example-corp.workers.dev"
+
+  - name: "negative-other-quick-tunnel"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/"
+      host: "random-words-here-now.trycloudflare.com"
+
+  - name: "negative-bucket-as-subdomain-of-another"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/"
+      host: "pub-9f713b44098e49fc88246a955a24dd58.r2.dev.example.com"
+
+  - name: "negative-host-name-in-path-only"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/redirect?to=td-pool-01.f1push-eino.workers.dev"
+      host: "downloads.example.com"

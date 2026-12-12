@@ -1,0 +1,128 @@
+name: "TDGate 1000876012 - loader and agent fetch by path token"
+
+rule: >-
+  alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"CYFAR MALWARE TDGate loader or agent fetch by path token"; flow:to_server,established; http.method; content:"GET"; http.uri; content:"/Q1fc8a9OCb7AsC6f/"; startswith; fast_pattern; pcre:"/^\/Q1fc8a9OCb7AsC6f\/(?:dl|assets)\/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}(?:\?[A-Za-z0-9=&_.-]{0,40})?$/i"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.md; classtype:trojan-activity; priority:2; sid:1000876012; rev:1; metadata:created_at 2026_12_11, updated_at 2026_12_11;)
+
+tests:
+  - name: "positive-dl-with-arch-query"
+    expected_sids: [1000876012]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/Q1fc8a9OCb7AsC6f/dl/a16d3d74-31e8-43a9-8256-62016f221415?a=x64"
+      host: "cdn.876553.xyz"
+      headers:
+        User-Agent: "Wget/1.21.4"
+
+  - name: "positive-dl-plain-domain-123872"
+    expected_sids: [1000876012]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/Q1fc8a9OCb7AsC6f/dl/73bcc7a5-b34d-42e2-b142-8a301ca41337"
+      host: "123872.xyz"
+
+  - name: "positive-assets-cloudfare-agency"
+    expected_sids: [1000876012]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/Q1fc8a9OCb7AsC6f/assets/88a5eff4-d1f1-4a16-8bb2-1c78a17f12d0"
+      host: "cloudfare.agency"
+
+  - name: "positive-dl-armv7-query"
+    expected_sids: [1000876012]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/Q1fc8a9OCb7AsC6f/dl/dbee0f0c-61d0-429d-97fc-93fb1c2b8970?a=armv7"
+      host: "123872.xyz"
+
+  - name: "positive-uppercase-uuid"
+    expected_sids: [1000876012]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/Q1fc8a9OCb7AsC6f/dl/DBEE0F0C-61D0-429D-97FC-93FB1C2B8970"
+      host: "123872.xyz"
+
+  - name: "positive-unlisted-host-shows-path-token-is-the-anchor"
+    expected_sids: [1000876012]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/Q1fc8a9OCb7AsC6f/dl/dbee0f0c-61d0-429d-97fc-93fb1c2b8970"
+      host: "198.51.100.77"
+
+  - name: "negative-no-path-token"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/downloads/dl/dbee0f0c-61d0-429d-97fc-93fb1c2b8970"
+      host: "example.com"
+
+  - name: "negative-not-a-uuid"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/Q1fc8a9OCb7AsC6f/dl/latest"
+      host: "123872.xyz"
+
+  - name: "negative-other-route-name"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/Q1fc8a9OCb7AsC6f/files/dbee0f0c-61d0-429d-97fc-93fb1c2b8970"
+      host: "123872.xyz"
+
+  - name: "negative-nested-path"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/mirror/Q1fc8a9OCb7AsC6f/dl/dbee0f0c-61d0-429d-97fc-93fb1c2b8970"
+      host: "123872.xyz"
+
+  - name: "negative-post-method"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "POST"
+      uri: "/Q1fc8a9OCb7AsC6f/dl/dbee0f0c-61d0-429d-97fc-93fb1c2b8970"
+      host: "123872.xyz"
+      body: "x"
+
+  - name: "negative-uuid-path-without-token"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/api/v1/assets/88a5eff4-d1f1-4a16-8bb2-1c78a17f12d0"
+      host: "example.com"

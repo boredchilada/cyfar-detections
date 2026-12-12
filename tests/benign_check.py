@@ -35,6 +35,15 @@ app-layer:
     http:
       enabled: yes
       ports: [80, 2375, 2376, 3100, 8000, 8080, 8443, 8545, 8888, 9090]
+    dns:
+      tcp:
+        enabled: yes
+        detection-ports:
+          dp: 53
+    tls:
+      enabled: yes
+      detection-ports:
+        dp: [443, 50031]
 
 outputs:
   - eve-log:

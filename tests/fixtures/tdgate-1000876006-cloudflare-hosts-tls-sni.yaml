@@ -1,0 +1,93 @@
+name: "TDGate 1000876006 - Cloudflare bootstrap, tunnel and bucket hostname TLS SNI"
+
+rule: >-
+  alert tls $HOME_NET any -> $EXTERNAL_NET any (msg:"CYFAR C2 TDGate Cloudflare bootstrap, tunnel and bucket hostname TLS SNI"; flow:to_server,established; tls.sni; pcre:"/^(?:td-pool-01\.f1push-eino\.workers\.dev|gcc-delivering-yet-silver\.trycloudflare\.com|pub-9f713b44098e49fc88246a955a24dd58\.r2\.dev)$/i"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.md; classtype:trojan-activity; priority:2; sid:1000876006; rev:1; metadata:created_at 2026_12_11, updated_at 2026_12_11;)
+
+tests:
+  - name: "positive-td-pool-01"
+    expected_sids: [1000876006]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "172.64.80.1"
+      port: 443
+      raw_hex: "160301005a0100005603030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2000000213010100002b00000027002500002274642d706f6f6c2d30312e6631707573682d65696e6f2e776f726b6572732e646576"
+
+  - name: "positive-gcc-delivering-yet-silve"
+    expected_sids: [1000876006]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "172.64.80.1"
+      port: 443
+      raw_hex: "16030100630100005f03030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2000000213010100003400000030002e00002b6763632d64656c69766572696e672d7965742d73696c7665722e747279636c6f7564666c6172652e636f6d"
+
+  - name: "positive-pub-9f713b44098e49fc8824"
+    expected_sids: [1000876006]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "172.64.80.1"
+      port: 443
+      raw_hex: "16030100630100005f03030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2000000213010100003400000030002e00002b7075622d39663731336234343039386534396663383832343661393535613234646435382e72322e646576"
+
+  - name: "positive-uppercase-bucket"
+    expected_sids: [1000876006]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "172.64.80.1"
+      port: 443
+      raw_hex: "16030100630100005f03030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2000000213010100003400000030002e00002b5055422d39463731334234343039384534394643383832343641393535413234444435382e52322e444556"
+
+  - name: "negative-other-r2-bucket"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "172.64.80.1"
+      port: 443
+      raw_hex: "16030100630100005f03030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2000000213010100003400000030002e00002b7075622d30313233343536373839616263646566303132333435363738396162636465662e72322e646576"
+
+  - name: "negative-other-workers-host"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "172.64.80.1"
+      port: 443
+      raw_hex: "16030100540100005003030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2000000213010100002500000021001f00001c6170692e6578616d706c652d636f72702e776f726b6572732e646576"
+
+  - name: "negative-other-quick-tunnel"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "172.64.80.1"
+      port: 443
+      raw_hex: "160301005f0100005b03030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f200000021301010000300000002c002a00002772616e646f6d2d776f7264732d686572652d6e6f772e747279636c6f7564666c6172652e636f6d"
+
+  - name: "negative-pool-host-as-subdomain-of-another"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "172.64.80.1"
+      port: 443
+      raw_hex: "16030100660100006203030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2000000213010100003700000033003100002e74642d706f6f6c2d30312e6631707573682d65696e6f2e776f726b6572732e6465762e6578616d706c652e636f6d"
+
+  - name: "negative-subdomain-of-pool-host"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "172.64.80.1"
+      port: 443
+      raw_hex: "160301005c0100005803030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2000000213010100002d000000290027000024782e74642d706f6f6c2d30312e6631707573682d65696e6f2e776f726b6572732e646576"
+
+  - name: "negative-bare-r2-dev"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "172.64.80.1"
+      port: 443
+      raw_hex: "160301003e0100003a03030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2000000213010100000f0000000b000900000672322e646576"
+
+  - name: "negative-unrelated-domain"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "172.64.80.1"
+      port: 443
+      raw_hex: "16030100430100003f03030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2000000213010100001400000010000e00000b6578616d706c652e636f6d"

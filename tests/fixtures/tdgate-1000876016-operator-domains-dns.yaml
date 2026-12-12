@@ -1,0 +1,86 @@
+name: "TDGate 1000876016 - C2 and delivery domain DNS lookup"
+
+# DNS over TCP/53 is used because the crafter builds TCP conversations. The rule is protocol-level (alert dns) and matches UDP lookups the same way.
+rule: >-
+  alert dns $HOME_NET any -> any any (msg:"CYFAR C2 TDGate C2 and delivery domain DNS lookup"; dns.query; pcre:"/(?:^|\.)(?:(?:876553|123872|888317)\.xyz|cloudfare\.agency)$/i"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.md; classtype:trojan-activity; priority:2; sid:1000876016; rev:1; metadata:created_at 2026_12_11, updated_at 2026_12_11;)
+
+tests:
+  - name: "positive-cdn-876553-xyz"
+    expected_sids: [1000876016]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "203.0.113.53"
+      port: 53
+      raw_hex: "00201234010000010000000000000363646e063837363535330378797a0000010001"
+
+  - name: "positive-apex-123872-xyz"
+    expected_sids: [1000876016]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "203.0.113.53"
+      port: 53
+      raw_hex: "001c123401000001000000000000063132333837320378797a0000010001"
+
+  - name: "positive-apex-888317-xyz"
+    expected_sids: [1000876016]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "203.0.113.53"
+      port: 53
+      raw_hex: "001c123401000001000000000000063838383331370378797a0000010001"
+
+  - name: "positive-cloudfare-agency"
+    expected_sids: [1000876016]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "203.0.113.53"
+      port: 53
+      raw_hex: "002212340100000100000000000009636c6f756466617265066167656e63790000010001"
+
+  - name: "positive-subdomain-cloudfare-agency"
+    expected_sids: [1000876016]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "203.0.113.53"
+      port: 53
+      raw_hex: "00261234010000010000000000000363646e09636c6f756466617265066167656e63790000010001"
+
+  - name: "positive-uppercase"
+    expected_sids: [1000876016]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "203.0.113.53"
+      port: 53
+      raw_hex: "00201234010000010000000000000343444e063132333837320358595a0000010001"
+
+  - name: "negative-lookalike-suffix"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "203.0.113.53"
+      port: 53
+      raw_hex: "001f123401000001000000000000096e6f743132333837320378797a0000010001"
+
+  - name: "negative-domain-as-subdomain-of-another"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "203.0.113.53"
+      port: 53
+      raw_hex: "0028123401000001000000000000063838383331370378797a076578616d706c6503636f6d0000010001"
+
+  - name: "negative-real-cloudflare"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "203.0.113.53"
+      port: 53
+      raw_hex: "00201234010000010000000000000a636c6f7564666c61726503636f6d0000010001"
+
+  - name: "negative-unrelated-domain"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "203.0.113.53"
+      port: 53
+      raw_hex: "001d123401000001000000000000076578616d706c6503636f6d0000010001"

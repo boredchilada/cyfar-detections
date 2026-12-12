@@ -1,0 +1,70 @@
+name: "TDGate 1000876017 - Cloudflare bootstrap, tunnel and bucket hostname DNS lookup"
+
+# DNS over TCP/53 is used because the crafter builds TCP conversations. The rule is protocol-level (alert dns) and matches UDP lookups the same way.
+rule: >-
+  alert dns $HOME_NET any -> any any (msg:"CYFAR C2 TDGate Cloudflare bootstrap, tunnel and bucket hostname DNS lookup"; dns.query; pcre:"/^(?:td-pool-01\.f1push-eino\.workers\.dev|gcc-delivering-yet-silver\.trycloudflare\.com|pub-9f713b44098e49fc88246a955a24dd58\.r2\.dev)$/i"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.md; classtype:trojan-activity; priority:2; sid:1000876017; rev:1; metadata:created_at 2026_12_11, updated_at 2026_12_11;)
+
+tests:
+  - name: "positive-td-pool-01"
+    expected_sids: [1000876017]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "203.0.113.53"
+      port: 53
+      raw_hex: "00341234010000010000000000000a74642d706f6f6c2d30310b6631707573682d65696e6f07776f726b657273036465760000010001"
+
+  - name: "positive-gcc-delivering-yet-silve"
+    expected_sids: [1000876017]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "203.0.113.53"
+      port: 53
+      raw_hex: "003d123401000001000000000000196763632d64656c69766572696e672d7965742d73696c7665720d747279636c6f7564666c61726503636f6d0000010001"
+
+  - name: "positive-pub-9f713b44098e49fc8824"
+    expected_sids: [1000876017]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "203.0.113.53"
+      port: 53
+      raw_hex: "003d123401000001000000000000247075622d3966373133623434303938653439666338383234366139353561323464643538027232036465760000010001"
+
+  - name: "negative-other-r2-bucket"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "203.0.113.53"
+      port: 53
+      raw_hex: "003d123401000001000000000000247075622d3031323334353637383961626364656630313233343536373839616263646566027232036465760000010001"
+
+  - name: "negative-other-workers-host"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "203.0.113.53"
+      port: 53
+      raw_hex: "002e123401000001000000000000036170690c6578616d706c652d636f727007776f726b657273036465760000010001"
+
+  - name: "negative-other-quick-tunnel"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "203.0.113.53"
+      port: 53
+      raw_hex: "00391234010000010000000000001572616e646f6d2d776f7264732d686572652d6e6f770d747279636c6f7564666c61726503636f6d0000010001"
+
+  - name: "negative-bucket-as-subdomain-of-another"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "203.0.113.53"
+      port: 53
+      raw_hex: "0049123401000001000000000000247075622d396637313362343430393865343966633838323436613935356132346464353802723203646576076578616d706c6503636f6d0000010001"
+
+  - name: "negative-unrelated-domain"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "203.0.113.53"
+      port: 53
+      raw_hex: "001d123401000001000000000000076578616d706c6503636f6d0000010001"

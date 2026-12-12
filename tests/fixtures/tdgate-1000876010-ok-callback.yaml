@@ -1,0 +1,125 @@
+name: "TDGate 1000876010 - loader post-install callback"
+
+rule: >-
+  alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"CYFAR MALWARE TDGate loader post-install callback request"; flow:to_server,established; http.method; content:"GET"; http.uri; content:"/r/ok_"; startswith; fast_pattern; pcre:"/^\/r\/ok_[A-Za-z0-9._-]{1,20}$/"; http.host.raw; pcre:"/^[0-9]{1,3}(?:\.[0-9]{1,3}){3}(?::[0-9]+)?$/"; http.user_agent; content:"curl/"; startswith; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.md; classtype:trojan-activity; priority:2; sid:1000876010; rev:1; metadata:created_at 2026_12_11, updated_at 2026_12_11;)
+
+tests:
+  - name: "positive-ok-hostname"
+    expected_sids: [1000876010]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/r/ok_web01"
+      host: "130.94.37.220"
+      headers:
+        User-Agent: "curl/8.5.0"
+
+  - name: "positive-ok-fqdn-fragment"
+    expected_sids: [1000876010]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/r/ok_ip-10-0-3-17.ec2.int"
+      host: "130.94.37.220"
+      headers:
+        User-Agent: "curl/8.5.0"
+
+  - name: "positive-ok-twenty-char-hostname"
+    expected_sids: [1000876010]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/r/ok_aaaaaaaaaaaaaaaaaaaa"
+      host: "130.94.37.220"
+      headers:
+        User-Agent: "curl/8.5.0"
+
+  - name: "positive-ok-host-with-port"
+    expected_sids: [1000876010]
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/r/ok_nas"
+      host: "130.94.37.220:8080"
+      headers:
+        User-Agent: "curl/8.5.0"
+
+  - name: "negative-ok-domain-host"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/r/ok_web01"
+      host: "downloads.example.com"
+      headers:
+        User-Agent: "curl/8.5.0"
+
+  - name: "negative-ok-non-curl-agent"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/r/ok_web01"
+      host: "130.94.37.220"
+      headers:
+        User-Agent: "Mozilla/5.0 (X11; Linux x86_64)"
+
+  - name: "negative-ok-hostname-too-long"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/r/ok_aaaaaaaaaaaaaaaaaaaaa"
+      host: "130.94.37.220"
+      headers:
+        User-Agent: "curl/8.5.0"
+
+  - name: "negative-ok-extra-path"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/r/ok_web01/extra"
+      host: "130.94.37.220"
+      headers:
+        User-Agent: "curl/8.5.0"
+
+  - name: "negative-okay-word"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "GET"
+      uri: "/r/okay"
+      host: "130.94.37.220"
+      headers:
+        User-Agent: "curl/8.5.0"
+
+  - name: "negative-post-method"
+    expected_sids: []
+    request:
+      client_ip: "10.0.0.10"
+      server_ip: "198.51.100.20"
+      port: 80
+      method: "POST"
+      uri: "/r/ok_web01"
+      host: "130.94.37.220"
+      headers:
+        User-Agent: "curl/8.5.0"

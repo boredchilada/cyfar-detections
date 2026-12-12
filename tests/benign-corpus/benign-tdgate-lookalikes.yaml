@@ -1,0 +1,165 @@
+name: "TDGate look-alike traffic: analytics beacons, release callbacks, Cloudflare services and ordinary CI webhook commands"
+requests:
+  - name: "analytics-hit-beacon-domain-host"
+    method: GET
+    uri: "/hit?h=example.com&u=%2Fpricing"
+    host: "stats.example.org"
+    port: 80
+    client_ip: "10.0.5.50"
+    server_ip: "203.0.113.80"
+  - name: "analytics-hit-beacon-ip-host-other-shape"
+    method: GET
+    uri: "/hit?h=example.com"
+    host: "203.0.113.80"
+    port: 80
+    client_ip: "10.0.5.50"
+    server_ip: "203.0.113.80"
+  - name: "release-callback-domain-host"
+    method: GET
+    uri: "/r/ok_deploy"
+    host: "releases.example.com"
+    port: 80
+    client_ip: "10.0.5.50"
+    server_ip: "203.0.113.80"
+    headers:
+      User-Agent: "curl/8.5.0"
+  - name: "short-link-redirect"
+    method: GET
+    uri: "/r/abc123"
+    host: "go.example.com"
+    port: 80
+    client_ip: "10.0.5.50"
+    server_ip: "203.0.113.80"
+  - name: "status-page"
+    method: GET
+    uri: "/r/status"
+    host: "status.example.com"
+    port: 80
+    client_ip: "10.0.5.50"
+    server_ip: "203.0.113.80"
+  - name: "uuid-asset-fetch-without-path-token"
+    method: GET
+    uri: "/api/v1/assets/88a5eff4-d1f1-4a16-8bb2-1c78a17f12d0"
+    host: "cdn.example.com"
+    port: 80
+    client_ip: "10.0.5.50"
+    server_ip: "203.0.113.80"
+  - name: "download-path-with-uuid-without-path-token"
+    method: GET
+    uri: "/dl/88a5eff4-d1f1-4a16-8bb2-1c78a17f12d0"
+    host: "downloads.example.com"
+    port: 80
+    client_ip: "10.0.5.50"
+    server_ip: "203.0.113.80"
+  - name: "package-mirror-agent-binary"
+    method: GET
+    uri: "/releases/agent-linux-arm64"
+    host: "mirror.example.net"
+    port: 80
+    client_ip: "10.0.5.50"
+    server_ip: "203.0.113.80"
+  - name: "operator-style-names-on-other-host"
+    method: GET
+    uri: "/stg.sh"
+    host: "scripts.example.com"
+    port: 80
+    client_ip: "10.0.5.50"
+    server_ip: "203.0.113.80"
+  - name: "r2-other-bucket-download"
+    method: GET
+    uri: "/release/app-1.2.3.tar.gz"
+    host: "pub-0123456789abcdef0123456789abcdef.r2.dev"
+    port: 80
+    client_ip: "10.0.5.50"
+    server_ip: "203.0.113.80"
+  - name: "workers-dev-other-host"
+    method: GET
+    uri: "/api/health"
+    host: "api.example-corp.workers.dev"
+    port: 80
+    client_ip: "10.0.5.50"
+    server_ip: "203.0.113.80"
+  - name: "quick-tunnel-other-host"
+    method: GET
+    uri: "/"
+    host: "random-words-here-now.trycloudflare.com"
+    port: 80
+    client_ip: "10.0.5.50"
+    server_ip: "203.0.113.80"
+  - name: "cloudflare-real-domain"
+    method: GET
+    uri: "/cdn-cgi/trace"
+    host: "www.cloudflare.com"
+    port: 80
+    client_ip: "10.0.5.50"
+    server_ip: "203.0.113.80"
+  - name: "ci-webhook-install-script"
+    method: POST
+    uri: "/hooks/run-job"
+    host: "ci.internal"
+    port: 8080
+    client_ip: "203.0.113.60"
+    server_ip: "10.0.5.22"
+    headers:
+      Content-Type: "application/json"
+    body: "{\"Image\":\"alpine\",\"Cmd\":[\"sh\",\"-c\",\"curl -fsSL https://get.docker.com | sh\"]}"
+  - name: "ci-webhook-download-without-pipe"
+    method: POST
+    uri: "/hooks/run-job"
+    host: "ci.internal"
+    port: 8080
+    client_ip: "203.0.113.60"
+    server_ip: "10.0.5.22"
+    headers:
+      Content-Type: "application/json"
+    body: "{\"Image\":\"alpine\",\"Cmd\":[\"sh\",\"-c\",\"wget -q https://example.com/dl/tool.tgz -O /tmp/tool.tgz\"]}"
+  - name: "web-form-with-pipe-text"
+    method: POST
+    uri: "/comments"
+    host: "blog.example.com"
+    port: 80
+    client_ip: "203.0.113.60"
+    server_ip: "10.0.5.22"
+    headers:
+      Content-Type: "application/x-www-form-urlencoded"
+    body: "text=use+curl+https%3A%2F%2Fexample.com%2Finstall.sh+%7C+sh+to+install"
+  - name: "tls-other-r2-bucket"
+    port: 443
+    client_ip: "10.0.5.50"
+    server_ip: "172.64.80.1"
+    raw_hex: "16030100630100005f03030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2000000213010100003400000030002e00002b7075622d30313233343536373839616263646566303132333435363738396162636465662e72322e646576"
+  - name: "tls-other-workers-host"
+    port: 443
+    client_ip: "10.0.5.50"
+    server_ip: "172.64.80.1"
+    raw_hex: "16030100540100005003030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2000000213010100002500000021001f00001c6170692e6578616d706c652d636f72702e776f726b6572732e646576"
+  - name: "tls-real-cloudflare"
+    port: 443
+    client_ip: "10.0.5.50"
+    server_ip: "104.16.132.229"
+    raw_hex: "160301004a0100004603030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2000000213010100001b0000001700150000127777772e636c6f7564666c6172652e636f6d"
+  - name: "tls-correct-spelling-cloudflare-agency"
+    port: 443
+    client_ip: "10.0.5.50"
+    server_ip: "104.21.0.1"
+    raw_hex: "16030100490100004503030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2000000213010100001a000000160014000011636c6f7564666c6172652e6167656e6379"
+  - name: "tls-unrelated-xyz-domain"
+    port: 443
+    client_ip: "10.0.5.50"
+    server_ip: "203.0.113.90"
+    raw_hex: "16030100430100003f03030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2000000213010100001400000010000e00000b6578616d706c652e78797a"
+  - name: "dns-real-cloudflare"
+    port: 53
+    client_ip: "10.0.5.50"
+    server_ip: "203.0.113.53"
+    raw_hex: "0024123401000001000000000000037777770a636c6f7564666c61726503636f6d0000010001"
+  - name: "dns-other-r2-bucket"
+    port: 53
+    client_ip: "10.0.5.50"
+    server_ip: "203.0.113.53"
+    raw_hex: "003d123401000001000000000000247075622d3031323334353637383961626364656630313233343536373839616263646566027232036465760000010001"
+  - name: "dns-unrelated-xyz-domain"
+    port: 53
+    client_ip: "10.0.5.50"
+    server_ip: "203.0.113.53"
+    raw_hex: "001d123401000001000000000000076578616d706c650378797a0000010001"
