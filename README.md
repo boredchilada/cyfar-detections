@@ -37,7 +37,7 @@ tests/
   benign-corpus/   Normal-traffic specs for false positive testing
   host/            Tests for the PowerShell host script (mocked cmdlets)
   sigma/           Sigma fixtures, benign events and the ECS field mapping
-  yara/            YARA fixtures for the TDGate loader rules and yara_validate.py, the runner that scans them
+  yara/            YARA fixtures and yara_validate.py, the runner that scans them
   validate.py      Test runner: builds pcaps, replays through Suricata, checks SIDs
   benign_check.py  FP checker: runs all rules against the benign corpus
   craft_pcap.py    Generates pcaps from YAML specs
@@ -54,9 +54,9 @@ Actor page: [actors/ten-operators-one-ivanti-sentry-command-injection-endpoint.m
 
 | File | Type | Rules |
 |------|------|-------|
-| `suricata/ivanti-sentry-cve-2026-10520.rules` | Suricata | 1 (pre-auth MICS handleMessage POST) |
+| `suricata/ivanti-sentry-cve-2026-10520.rules` | Suricata | 2 (pre-auth MICS handleMessage `commandexec` body, any external handleMessage POST) |
 | `yara/ivanti-sentry-cve-2026-10520.yar` | YARA | 2 (JSP + PHP webshell) |
-| `host/ivanti-sentry-cve-2026-10520.sh` | Host | 1 (UID-0 backdoor, webshell, history clearing) |
+| `host/ivanti-sentry-cve-2026-10520.sh` | Host | 1 (UID-0 backdoor, webshells including backdated and `.jspx` files, history clearing, `authorized_keys` and the implanted key, miner persistence) |
 
 ### TDGate delivered through Ivanti Sentry CVE-2026-10520
 
@@ -102,7 +102,7 @@ Actor page: [actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-fo
 
 | File | Type | Rules |
 |------|------|-------|
-| `suricata/voidlink-ddos-botnet-docker-abuse.rules` | Suricata | 13 (Docker API abuse, host escape, C2 enrollment, binary download, bootstrap fetch) |
+| `suricata/voidlink-ddos-botnet-docker-abuse.rules` | Suricata | 14 (Docker API abuse, host escape through `Binds` or `Mounts`, C2 enrollment, binary download, bootstrap fetch) |
 | `yara/voidlink-ddos-botnet-docker-abuse.yar` | YARA | 4 (DockerPwn persistence script, VoidLink fleet agent, bootstrap dropper, libhide rootkit) |
 | `host/voidlink-ddos-botnet-docker-abuse.sh` | Host | 8 (SSH markers, systemd overrides, rootkit hooks, on-disk artifacts) |
 
@@ -124,7 +124,7 @@ Actor page: [actors/n4dnadmesh-c2-coordinated-propagation-system-weaponizes-mcp.
 
 | File | Type | Rules |
 |------|------|-------|
-| `suricata/n4d-mcp-worm.rules` | Suricata | 3 (external MCP initialize, C2 + cdnorigin agent download) |
+| `suricata/n4d-mcp-worm.rules` | Suricata | 4 (n4d client MCP initialize, Unicode-escaped JSON-RPC method name, C2 and cdnorigin agent download) |
 | `yara/n4d-mcp-worm.yar` | YARA | 5 (unpacked agent, watchdog, updater, login hook, SSH key) |
 | `host/n4d-mcp-worm.sh` | Host | 4 (node-ID + binary self-copies, login hook, SSH key, cron updater) |
 
@@ -138,6 +138,7 @@ Actor page: [actors/cpanel-exploit-attempt-uncovers-alfa-team-shell-and-anonsec-
 
 | File | Type | Rules |
 |------|------|-------|
+| `suricata/cpanel-alfa-team-shell.rules` | Suricata | 2 (CVE-2026-41940 line-break injection in the Basic authorization credential, WHM JSON/XML-API `scripts/exec` request) |
 | `yara/cpanel-alfa-team-shell.yar` | YARA | 1 (Alfa Team Shell 4.1 Tesla source or Base64 wrapper) |
 
 ### Boatnet Docker-delivered bot with EtherHiding C2
@@ -160,7 +161,8 @@ Actor page: [actors/a-miner-was-only-the-first-clue-from-docker-to-hermes-and-ad
 
 | File | Type | Rules |
 |------|------|-------|
-| `host/docker-hermes-adaptixc2.sh` | Host | 1 (hermes-internal binary, unit and plugin directory, kworker miner masquerade, miner placements, credential stealer output, cron) |
+| `yara/docker-hermes-adaptixc2.yar` | YARA | 2 (Hermes internal console plugin, AdaptixC2 Gopher encrypted profile) |
+| `host/docker-hermes-adaptixc2.sh` | Host | 1 (hermes-internal binary and unit, plugin directories including `/opt/data` and Docker volumes, any plugin that exposes a shell route, `kworker` masquerade by process title, miner placements, credential stealer output, cron by content) |
 
 The report's Suricata rule is SID 1000231001, listed in the VoidLink section above.
 
@@ -172,7 +174,7 @@ Actor page: [actors/the-pitboss-pipeline-netscaler-log-poisoning-and-a-freebsd-s
 
 | File | Type | Rules |
 |------|------|-------|
-| `suricata/netscaler-cve-2026-88771.rules` | Suricata | 5 (Pitboss log poisoning in the request body and User-Agent, INDEX log smuggling header, pylrk[.]cc DNS lookup and TLS SNI) |
+| `suricata/netscaler-cve-2026-88771.rules` | Suricata | 6 (Pitboss log poisoning in the request body and request headers, INDEX log smuggling in request headers, pylrk[.]cc DNS lookup and TLS SNI) |
 | `yara/netscaler-cve-2026-88771.yar` | YARA | 2 (FreeBSD Sliver implant, shell loader) |
 | `host/netscaler-cve-2026-88771.sh` | Host | 1 (dropped files, web server handler changes, INDEX marker in access logs, loader files and boot entry) |
 
@@ -184,7 +186,7 @@ Actor page: [actors/scan-exploit-spread-inside-safenetv2.md](./actors/scan-explo
 
 | File | Type | Rules |
 |------|------|-------|
-| `suricata/safenet-multi-exploit-worm.rules` | Suricata | 3 (CVE-2025-55182 RCE oracle request, CVE-2025-55182 Node.js dropper deployment, forged JFrog Artifactory empty-hash-kid JOIN JWT) |
+| `suricata/safenet-multi-exploit-worm.rules` | Suricata | 5 (CVE-2025-55182 RCE oracle request, CVE-2025-55182 Node.js dropper deployment, CVE-2025-55182 Flight gadget chain, SafeNetv2 dropper environment hand-off, forged JFrog Artifactory empty-hash-kid JOIN JWT) |
 | `yara/safenet-multi-exploit-worm.yar` | YARA | 1 (SafeNetv2 `safenet/client` Go worm ELF across amd64, 386, and arm64) |
 | `host/safenet-multi-exploit-worm.sh` | Host | 1 (candidate temporary and process working directories, `SAFENET_*` environment keys, TCP/10001 sockets) |
 
@@ -196,9 +198,10 @@ Actor page: [actors/highway-to-vshell-cpanel-cron-jobs-a-docker-upload-and-snowl
 
 | File | Type | Rules |
 |------|------|-------|
-| `suricata/snowlight-vshell-access-cluster.rules` | Suricata | 5 (cPanel CVE-2026-41940 Basic Auth CR/LF session injection, cPanel JSON-API Cron `add_line` stager persistence, `/slw` architecture selector request, SNOWLIGHT stage request, Docker API stageless download command) |
-| `yara/snowlight-vshell-access-cluster.yar` | YARA | 3 (`/slw` shell loader, SNOWLIGHT ELF loader across amd64/386/arm64/armv7, decoded VShell 4.9.3 builds sharing the 20,480-byte AES-128-CBC configuration blob) |
-| `host/snowlight-vshell-access-cluster.sh` | Host | 1 (`/memfd:a (deleted)` `[kworker/0:2]` process check, `/tmp/log_de.log` and `a19b30acws` file check, cPanel raw session and crontab checks) |
+| `suricata/snowlight-vshell-access-cluster.rules` | Suricata | 8 (cPanel CVE-2026-41940 Basic Auth CR/LF session injection, cPanel JSON-API Cron `add_line` stager persistence, `/slw` architecture selector request, SNOWLIGHT stage request, Docker API stageless download command; cPanel Cron `add_line` stager in a POST body, JSON Unicode-escaped Docker container command, VShell stageless download parameters in a Docker container command) |
+| `yara/snowlight-vshell-access-cluster.yar` | YARA | 4 (Base64-wrapped `/slw` shell loader, `/slw` shell loader, SNOWLIGHT ELF loader across amd64/386/arm64/armv7, decoded VShell 4.9.3 builds sharing the 20,480-byte AES-128-CBC configuration blob) |
+| `sigma/snowlight-vshell-access-cluster-cron.yml` | Sigma | 1 (curl or wget fetch of `/slw` or `/slt`, `RCEOK` cron probe, stage URL, `<8-hex>ws` and `<8-hex>tcp` loader names) |
+| `host/snowlight-vshell-access-cluster.sh` | Host | 1 (memfd-backed processes other than runc and kernel-thread-named processes, `<8-hex>ws`/`<8-hex>tcp` loader files, line-break-injected cPanel session files, crontab and `add_line` checks) |
 
 ### WordPress cogni-cleaner ClickFix kit, Polygon EtherHiding, and VantageSync collector
 
@@ -208,7 +211,7 @@ Actor page: [actors/cogni-cleaner-wordpress-clickfix-etherhiding.md](./actors/co
 
 | File | Type | Rules |
 |------|------|-------|
-| `suricata/cogni-cleaner-wordpress-clickfix-etherhiding.rules` | Suricata | 6 (WordPress self-update/upload-lock AJAX, Polygon contract `eth_call` pairs, `VantageSync` HTTP check-in, Stage 6 `/download-*` module fetches, `/api/mmc/*` wallet patcher routes, and private QuikNode Polygon RPC TLS SNI) |
+| `suricata/cogni-cleaner-wordpress-clickfix-etherhiding.rules` | Suricata | 7 (`lsc_cogni_*` AJAX action in the URL query, WordPress self-update/upload-lock AJAX, Polygon contract `eth_call` pairs, `VantageSync` HTTP check-in, Stage 6 `/download-*` module fetches, `/api/mmc/*` wallet patcher routes, and private QuikNode Polygon RPC TLS SNI) |
 | `yara/cogni-cleaner-wordpress-clickfix-etherhiding.yar` | YARA | 5 (unpacked `cogni-cleaner` WordPress plugin/MU/JS files across contract rotations, native x64 `HarborSync`/`VantageSync` `hbsync.exe`/`hbcore.dll`/`hbscan.dll` collector suite, `abe_payload.dll` COM helper, macOS Swift `mac-clipwatcher`, and forged VS Code `package.json` `"sessions"` Stage 5 C2 responses) |
 | `sigma/cogni-cleaner-wordpress-clickfix-etherhiding-node-rt.yml` | Sigma | 1 (Windows `process_creation` for `\rt\w.cmd`, `\rt\h.vbs`, or `node.exe` running `\rt\d.js --source=`) |
 | `sigma/cogni-cleaner-wordpress-clickfix-etherhiding-vantagesync-run.yml` | Sigma | 1 (Windows `registry_set` Run key persistence for Stage 5 `CacheMaintTask`/`Agreegator` or `VantageSync` `--background`) |
@@ -252,7 +255,7 @@ Rules for files that Cyfar WordPress honeypots caught but no report covers. Cont
 | `yara/misc/wordpress-php-backdoors.yar` | YARA | 6 (`wt_*` WordPress backdoor with its base64 dropper plugin and database dumper, fake Sucuri hidden-administrator plugin, Easypost SEO implant, User-Agent and cookie gated PHP backdoor, `pearcmd.php` `config-create` request body, CSS `@font-face` traversal that drops a PHP file) |
 | `semgrep/misc/wordpress-php.yml` | Semgrep | 8 (request input reaching code or command execution, backdated file times, decoded payload written into `mu-plugins` or a drop-in, hiding a fixed account from administrators, administrator created in code, off-screen SEO link block, function names split into string pieces, and `disable_functions` probing as context) |
 
-**Totals:** 75 Suricata rules, 43 YARA rules, 8 Semgrep rules, 15 Sigma rules, 23 host hunt commands. More rules land as new engagement reports publish.
+**Totals:** 87 Suricata rules, 46 YARA rules, 8 Semgrep rules, 16 Sigma rules, 23 host hunt commands. More rules land as new engagement reports publish.
 
 ## Rule naming
 
@@ -373,7 +376,7 @@ cases:
 
 ## Running the YARA tests
 
-`tests/yara/yara_validate.py` compiles the TDGate rules in `yara/tdgate*.yar` and matches them against small byte strings that it builds in memory. Each case in `tests/yara/fixtures/*.yml` lists the rule names that must match; an empty list means no TDGate rule may match. The cases cover the shell and PowerShell loaders in their plain, Base64-wrapped, CRLF and UTF-16 forms, next to benign scripts that must stay quiet. Nothing is executed and no sample is needed.
+`tests/yara/yara_validate.py` compiles the rule files named by each fixture and matches them against small byte strings that it builds in memory. Each fixture file in `tests/yara/fixtures/*.yml` names its rule files with `rules:` (a glob under `yara/`; without it, `yara/tdgate*.yar`). Each case lists the rule names that must match; an empty list means no rule in those files may match. The cases cover loaders, webshells, plugins and persistence files in their plain and wrapped forms, synthetic binary headers, and benign files that must stay quiet. Nothing is executed and no sample is needed.
 
 ```bash
 pip install yara-python pyyaml
@@ -404,7 +407,7 @@ cases:
       sh /tmp/install.sh --prefix /opt/app
 ```
 
-Optional case fields: `encoding: utf-16le` (saves the text as UTF-16LE with a byte order mark), `base64_wrap: true` (wraps the content as `echo '<base64>' | base64 -d | sh`) and `crlf: true` (converts every line ending to CRLF).
+Optional case fields: `encoding: utf-16le` (saves the text as UTF-16LE with a byte order mark), `base64_wrap: true` (wraps the content as `echo '<base64>' | base64 -d | sh`) and `crlf: true` (converts every line ending to CRLF). Instead of `content`, a case can give `chunks:`, a list of text strings or `{hex: "..."}` items joined in order, for binary input such as an ELF header; `chunks` cannot be combined with `encoding`, `base64_wrap` or `crlf`.
 
 ## Running the Windows host script tests
 
