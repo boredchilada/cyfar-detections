@@ -8,6 +8,7 @@ Each rule traces back to a specific engagement on the blog. The report has the c
 
 - [Ten Operators, One Ivanti Sentry Command-Injection Endpoint](./actors/ten-operators-one-ivanti-sentry-command-injection-endpoint.md)
 - [Self-Deleting After C2 Check-In: TDGate Delivery Commands Targeting Ivanti Sentry CVE-2026-10520](./actors/self-deleting-after-c2-check-in-tdgate-delivery-commands-targeting-ivanti.md)
+- [TDGate's Operator Server, C2 Rotations, and Shared NemesIIS Sources](./actors/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.md)
 - [Self-Blocking Docker API Abuse Delivers the VoidLink DDoS-for-Hire Botnet](./actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md)
 - [Cross-Service Credential Replay: Operator Targets Hypervisor Using Harvested LLM Endpoint Secrets](./actors/cross-service-credential-replay-operator-targets-hypervisor-using-harvested-llm.md)
 - [n4d/NadMesh: C2-Coordinated Propagation System Weaponizes MCP](./actors/n4dnadmesh-c2-coordinated-propagation-system-weaponizes-mcp.md)
@@ -29,10 +30,12 @@ yara/              YARA rules for file-level detection
 sigma/             Sigma rules for process-creation, registry-set, and file-creation logs
 semgrep/           Semgrep/Opengrep rules for source code
   misc/            Rules from honeypot captures with no engagement report
-host/              Shell hunt commands for post-compromise triage
+host/              Shell and PowerShell hunt scripts for post-compromise triage
 tests/
   fixtures/        YAML test cases (positive + negative) per Suricata rule
   benign-corpus/   Normal-traffic specs for false positive testing
+  host/            Tests for the PowerShell host script (mocked cmdlets)
+  sigma/           Sigma fixtures, benign events and the ECS field mapping
   validate.py      Test runner: builds pcaps, replays through Suricata, checks SIDs
   benign_check.py  FP checker: runs all rules against the benign corpus
   craft_pcap.py    Generates pcaps from YAML specs
@@ -62,13 +65,32 @@ Actor page: [actors/self-deleting-after-c2-check-in-tdgate-delivery-commands-tar
 | File | Type | Rules |
 |------|------|-------|
 | `suricata/ivanti-sentry-cve-2026-10520.rules` | Suricata | 1 shared MICS command-execution rule |
-| `suricata/tdgate-ivanti-sentry-rust-agent.rules` | Suricata | 5 (WebSocket gate/tunnel, fake local SNI, cleartext handshake, C2/delivery SNI, plain-HTTP delivery Host) |
-| `yara/tdgate-ivanti-sentry-rust-agent.yar` | YARA | 3 (configured build, family behavior, build environment) |
+| `suricata/tdgate-ivanti-sentry-rust-agent.rules` | Suricata | 5 (WebSocket gate/tunnel, fake local SNI, cleartext handshake, C2/delivery SNI, plain-HTTP delivery Host; the SNI and Host rules also cover the Part 2 domains) |
+| `yara/tdgate-ivanti-sentry-rust-agent.yar` | YARA | 3 (configured build, family behavior, build environment; Linux ELF and Windows PE) |
 | `sigma/tdgate-ivanti-sentry-rust-agent-delivery.yml` | Sigma | 1 (delivery commands or temporary-path launch) |
 | `sigma/tdgate-ivanti-sentry-rust-agent-miner.yml` | Sigma | 1 (miner launch, installer, and masquerade commands) |
 | `host/tdgate-ivanti-sentry-rust-agent.sh` | Host | 1 fail-loud Linux triage script (refuses to run outside the host PID and mount namespaces) |
 
 The shared MICS rule is counted under the earlier Ivanti Sentry report in the repository totals.
+
+### TDGate operator server, Windows and PHP builds, and the NemesIIS overlap
+
+[TDGate's Operator Server, C2 Rotations, and Shared NemesIIS Sources](https://cyfar.ca/engagements/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources)
+
+Actor page: [actors/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.md](./actors/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.md)
+
+| File | Type | Rules |
+|------|------|-------|
+| `suricata/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.rules` | Suricata | 14 (Cloudflare bootstrap, tunnel and bucket hostnames over TLS SNI, HTTP Host and DNS, `/httpsGate` and `/poolGate` requests, loader stage beacons, `/r/ok_` and `/hit` callbacks, `/dl/` and `/assets/` fetches, inbound delivery commands in the body, URI, headers and Cookie, operator-domain DNS lookups, operator-server downloads) |
+| `yara/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.yar` | YARA | 7 (HTTPS gate fallback, pool and bootstrap slots, Windows PE, PHP edition stub and decoded form, Linux shell loaders, PowerShell loader) |
+| `sigma/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources-linux-persistence.yml` | Sigma | 1 (cron watchdog, crontab installer, `.tdins.sh` and `.td-agent` commands) |
+| `sigma/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources-linux-files.yml` | Sigma | 1 (`.td-agent`, `.tdins.sh`, `.td.log`, lock and host-UUID files) |
+| `sigma/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources-windows-agent-launch.yml` | Sigma | 1 (temp-path agent launch with `--bypass` or `--nosb`, ProgramData miner helper) |
+| `sigma/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources-windows-iis-delivery.yml` | Sigma | 1 (`w3wp.exe` shells, `'-f[char]47` loader, `certutil` staging) |
+| `sigma/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources-windows-powershell.yml` | Sigma | 1 (PowerShell script blocks that fetch and start the Windows agent) |
+| `host/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.ps1` | Host | 1 read-only Windows and IIS triage script (processes, temp, web-root and miner files, autostarts, indicator connections and DNS cache, optional event log search) |
+
+Part 2 also extends these Part 1 artifacts, which stay in the Part 1 files and are counted under Part 1: Suricata SIDs `1000876004` and `1000876005` (new domains), the three YARA rules (Windows PE builds), the Linux delivery Sigma rule (untagged `/dl/`, `/assets/`, operator addresses, `.td-agent`), and the Linux triage script (`.td-agent`, `.tdins.sh`, `--bypass` processes, cron entries, `/etc/hosts` pin).
 
 ### VoidLink DDoS-for-hire botnet + Docker Engine API abuse
 
@@ -214,7 +236,7 @@ Rules for files that Cyfar WordPress honeypots caught but no report covers. Cont
 | `yara/misc/wordpress-php-backdoors.yar` | YARA | 6 (`wt_*` WordPress backdoor with its base64 dropper plugin and database dumper, fake Sucuri hidden-administrator plugin, Easypost SEO implant, User-Agent and cookie gated PHP backdoor, `pearcmd.php` `config-create` request body, CSS `@font-face` traversal that drops a PHP file) |
 | `semgrep/misc/wordpress-php.yml` | Semgrep | 8 (request input reaching code or command execution, backdated file times, decoded payload written into `mu-plugins` or a drop-in, hiding a fixed account from administrators, administrator created in code, off-screen SEO link block, function names split into string pieces, and `disable_functions` probing as context) |
 
-**Totals:** 44 Suricata rules, 34 YARA rules, 8 Semgrep rules, 5 Sigma rules, 20 host hunt commands. More rules land as new engagement reports publish.
+**Totals:** 63 Suricata rules, 41 YARA rules, 8 Semgrep rules, 13 Sigma rules, 22 host hunt commands. More rules land as new engagement reports publish.
 
 ## Rule naming
 
@@ -235,7 +257,7 @@ Format by artifact type:
 - YARA (`.yar`): rule names use `CYFAR_<CATEGORY>_<Subject>` with letters, digits, and underscores. The `meta` block sets `author = "Cyfar"`, `category` (one of `info`, `technique`, `exploit`, `tool`, `malware`), `date` in `YYYY-MM-DD` format, and `reference` to the actor page HTTPS URL. Example: `CYFAR_MALWARE_TDGate_High_Confidence`. Scanners that read `category`, such as AssemblyLine, use it to weight a match; YARA itself ignores it.
 - Sigma (`.yml`): `title` uses `CYFAR <CATEGORY> <subject>`. Each rule sets `author: Cyfar`, a UUID `id`, `date` in `YYYY-MM-DD` format, and includes the actor page HTTPS URL in `references`. Example: `CYFAR MALWARE TDGate delivery or temporary-path launch`.
 - Semgrep (`.yml`): `id` uses `CYFAR_<CATEGORY>_<Subject>` and is unique across the repository. `severity` is `ERROR` (malicious on its own), `WARNING` (suspicious) or `INFO`. `metadata` sets `author: Cyfar`, `date` in `YYYY-MM-DD` format, and `reference` to the actor page HTTPS URL. Example: `CYFAR_MALWARE_WordPress_Backdated_File_Times`.
-- Host script (`.sh`): the first comment line (after an optional `#!/bin/sh` shebang) is `# CYFAR HUNTING <subject>`, and the next line holds the actor page HTTPS URL. Example: `# CYFAR HUNTING TDGate host triage`.
+- Host script (`.sh` or `.ps1`): the first comment line (after an optional `#!/bin/sh` shebang) is `# CYFAR HUNTING <subject>`, and the next line holds the actor page HTTPS URL. Example: `# CYFAR HUNTING TDGate host triage`.
 
 Running `docker compose run --rm naming-check` from `tests/` enforces this standard across all rules and host scripts.
 
@@ -245,11 +267,11 @@ Running `docker compose run --rm naming-check` from `tests/` enforces this stand
 
 **YARA:** Point your scanner at `yara/` and include subfolders: `yara/misc/` holds rules from honeypot captures with no report. The rules are self-contained, no imports or module dependencies.
 
-**Sigma:** Each `.yml` rule names its log source: Linux or Windows `process_creation` (`Image`, `CommandLine`), Windows `registry_set` (`TargetObject`, `Details`), or Linux `file_event` (`TargetFilename`). Convert them with your SIEM's Sigma backend and map those fields, or use the queries `sigma-convert` writes for Splunk, Elastic and Microsoft.
+**Sigma:** Each `.yml` rule names its log source: Linux or Windows `process_creation` (`Image`, `CommandLine`, `ParentImage`), Windows `registry_set` (`TargetObject`, `Details`), Windows `ps_script` (`ScriptBlockText`, PowerShell event 4104), or Linux `file_event` (`TargetFilename`). Convert them with your SIEM's Sigma backend and map those fields, or use the queries `sigma-convert` writes for Splunk, Elastic and Microsoft.
 
 **Semgrep:** `opengrep scan --config semgrep/ <path>` or `semgrep scan --config semgrep/ <path>`. The rules target PHP. AssemblyLine's Semgrep service (kam193) can load the folder as an update source.
 
-**Host:** The `.sh` files are collections of hunt commands, not scripts to execute blindly. Read them, understand what each command checks for, and run the relevant ones on hosts you suspect may be compromised.
+**Host:** The `.sh` files are collections of hunt commands, not scripts to execute blindly. Read them, understand what each command checks for, and run the relevant ones on hosts you suspect may be compromised. The `.ps1` triage script is read-only and exits 0 (clean), 1 (findings) or 2 (incomplete coverage with no finding); run it from an elevated session.
 
 ## Running the Suricata tests
 
@@ -332,6 +354,14 @@ cases:
 ```
 
 `docker compose run --rm sigma-replay` runs every rule over your own JSON-lines events placed in `tests/sigma/replay/` (git-ignored) and reports hits per rule.
+
+## Running the Windows host script tests
+
+`tests/host/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.Tests.ps1` runs the PowerShell triage script in the same process. It replaces `Get-CimInstance`, `Get-ScheduledTask`, `Get-Item` (Run keys), `Get-NetTCPConnection`, `Get-DnsClientCache`, `Get-WinEvent` and the read-error path of `Get-ChildItem` with functions that return synthetic records, so the test starts no process and creates no registry key, task or service. File checks use a short-lived fixture folder under `tests/host/`.
+
+```powershell
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests\host\tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.Tests.ps1
+```
 
 ## Provenance
 
