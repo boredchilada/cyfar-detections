@@ -1,0 +1,358 @@
+name: "EXPLOIT cPanel/WHM CVE-2026-41940 Authentication Bypass Attempt (sid 1000638001)"
+
+# The rule decodes the Basic credential and looks for a line break followed by name=, so it does not depend on the
+# user, the password, the key names, their order, the line-break style or the Base64 alignment of the injected keys.
+# Requests come from an external address; the destination is a cPanel/WHM service port.
+
+rule: |-
+  alert http $EXTERNAL_NET any -> $HOME_NET [2082,2083,2086,2087,2095,2096] (msg:"CYFAR EXPLOIT cPanel/WHM CVE-2026-41940 Authentication Bypass Attempt"; flow:established,to_server; http.header; content:"authorization|3a|"; nocase; pcre:"/^[ \t]*basic[ \t]+/Ri"; base64_decode:bytes 2048,offset 0,relative; base64_data; pcre:"/[\r\n][A-Za-z0-9_]{2,64}=/"; reference:cve,2026-41940; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/cpanel-exploit-attempt-uncovers-alfa-team-shell-and-anonsec-lpe-chain.md; classtype:attempted-admin; sid:1000638001; rev:3; metadata:created_at 2026_09_25, updated_at 2026_12_12, deployment Ingress;)
+
+tests:
+  - name: "positive-captured-payload"
+    expected_sids: [1000638001]
+    request:
+      client_ip: 198.51.100.10
+      method: GET
+      uri: "/"
+      host: "198.51.100.20:2087"
+      port: 2087
+      headers:
+        Authorization: "Basic cm9vdDp4DQpzdWNjZXNzZnVsX2ludGVybmFsX2F1dGhfd2l0aF90aW1lc3RhbXA9OTk5OTk5OTk5OQ0KdXNlcj1yb290DQp0ZmFfdmVyaWZpZWQ9MQ0KaGFzcm9vdD0x"
+        User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36"
+        Connection: "close"
+
+  - name: "positive-two-character-password-shifts-base64-alignment"
+    expected_sids: [1000638001]
+    request:
+      client_ip: 198.51.100.10
+      method: GET
+      uri: "/"
+      host: "198.51.100.20:2087"
+      port: 2087
+      headers:
+        Authorization: "Basic cm9vdDp4eQ0Kc3VjY2Vzc2Z1bF9pbnRlcm5hbF9hdXRoX3dpdGhfdGltZXN0YW1wPTk5OTk5OTk5OTkNCnVzZXI9cm9vdA0KdGZhX3ZlcmlmaWVkPTENCmhhc3Jvb3Q9MQ=="
+        User-Agent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36"
+        Connection: "close"
+
+  - name: "positive-reordered-keys-lowercase-header-and-scheme"
+    expected_sids: [1000638001]
+    request:
+      client_ip: 198.51.100.10
+      method: GET
+      uri: "/"
+      host: "198.51.100.20:2087"
+      port: 2087
+      headers:
+        authorization: "basic cm9vdDpQYQ0KaGFzcm9vdD0xDQp0ZmFfdmVyaWZpZWQ9MQ0KdXNlcj1yb290DQpzdWNjZXNzZnVsX2ludGVybmFsX2F1dGhfd2l0aF90aW1lc3RhbXA9NDEwMjQ0NDgwMA=="
+        User-Agent: "curl/8.18.0"
+        Connection: "close"
+
+  - name: "positive-bare-lf-separators-plain-whm-port-2086"
+    expected_sids: [1000638001]
+    request:
+      client_ip: 198.51.100.10
+      method: GET
+      uri: "/"
+      host: "198.51.100.20:2086"
+      port: 2086
+      headers:
+        Authorization: "Basic cm9vdDp4CnN1Y2Nlc3NmdWxfaW50ZXJuYWxfYXV0aF93aXRoX3RpbWVzdGFtcD05OTk5OTk5OTk5CnVzZXI9cm9vdAp0ZmFfdmVyaWZpZWQ9MQpoYXNyb290PTE="
+        User-Agent: "Mozilla/5.0"
+        Connection: "close"
+
+  - name: "positive-cpanel-port-2083-other-user-login-uri"
+    expected_sids: [1000638001]
+    request:
+      client_ip: 198.51.100.10
+      method: GET
+      uri: /login/?login_only=1
+      host: "shop.example.net:2083"
+      port: 2083
+      headers:
+        Authorization: "Basic Y3B1c2VyMTp6DQpzdWNjZXNzZnVsX2ludGVybmFsX2F1dGhfd2l0aF90aW1lc3RhbXA9OTk5OTk5OTk5OQ0KdXNlcj1jcHVzZXIxDQp0ZmFfdmVyaWZpZWQ9MQ0KaGFzcm9vdD0xDQo="
+        User-Agent: "python-requests/2.32.3"
+        Connection: "close"
+
+  - name: "positive-four-spaces-after-basic-split-across-segments"
+    expected_sids: [1000638001]
+    request:
+      client_ip: 198.51.100.10
+      port: 2087
+      raw_segments:
+        - "GET / HTTP/1.1\nHost: 198.51.100.20:2087\nUser-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36\nAuthorization: Basic    cm9vdDp4DQpzdWNjZXNzZnVsX2ludGVybmFs"
+        - "X2F1dGhfd2l0aF90aW1lc3RhbXA9OTk5OTk5OTk5OQ0KdXNlcj1yb290DQp0ZmFfdmVyaWZpZWQ9MQ0KaGFzcm9vdD0x\nConnection: close\n\n"
+      server_response: "HTTP/1.1 200 OK\nContent-Length: 2\nConnection: close\n\nOK"
+
+  - name: "positive-public-poc-key-order-hasroot-first"
+    expected_sids: [1000638001]
+    request:
+      client_ip: 198.51.100.10
+      method: GET
+      uri: "/"
+      host: "198.51.100.20:2087"
+      port: 2087
+      headers:
+        Authorization: "Basic cm9vdDp4DQpoYXNyb290PTENCnRmYV92ZXJpZmllZD0xDQp1c2VyPXJvb3QNCmNwX3NlY3VyaXR5X3Rva2VuPS9jcHNlc3M5OTk5OTk5OTk5DQpzdWNjZXNzZnVsX2ludGVybmFsX2F1dGhfd2l0aF90aW1lc3RhbXA9MTc3NzQ2MjE0OQ=="
+        Connection: "close"
+
+  - name: "positive-public-poc-key-order-bare-lf"
+    expected_sids: [1000638001]
+    request:
+      client_ip: 198.51.100.10
+      method: GET
+      uri: "/"
+      host: "198.51.100.20:2087"
+      port: 2087
+      headers:
+        Authorization: "Basic cm9vdDp4Cmhhc3Jvb3Q9MQp0ZmFfdmVyaWZpZWQ9MQp1c2VyPXJvb3QKY3Bfc2VjdXJpdHlfdG9rZW49L2Nwc2Vzczk5OTk5OTk5OTkKc3VjY2Vzc2Z1bF9pbnRlcm5hbF9hdXRoX3dpdGhfdGltZXN0YW1wPTE3Nzc0NjIxNDk="
+        Connection: "close"
+
+  - name: "positive-wrong-password-before-the-injection"
+    expected_sids: [1000638001]
+    request:
+      client_ip: 198.51.100.10
+      method: GET
+      uri: "/"
+      host: "198.51.100.20:2087"
+      port: 2087
+      headers:
+        Authorization: "Basic cm9vdDp3cm9uZw0Kc3VjY2Vzc2Z1bF9pbnRlcm5hbF9hdXRoX3dpdGhfdGltZXN0YW1wPTk5OTk5OTk5OTkNCnVzZXI9cm9vdA0KdGZhX3ZlcmlmaWVkPTENCmhhc3Jvb3Q9MQ=="
+        Connection: "close"
+
+  - name: "positive-reseller-user"
+    expected_sids: [1000638001]
+    request:
+      client_ip: 198.51.100.10
+      method: GET
+      uri: "/"
+      host: "198.51.100.20:2087"
+      port: 2087
+      headers:
+        Authorization: "Basic cmVzZWxsZXIxOngNCnN1Y2Nlc3NmdWxfaW50ZXJuYWxfYXV0aF93aXRoX3RpbWVzdGFtcD05OTk5OTk5OTk5DQp1c2VyPXJlc2VsbGVyMQ0KdGZhX3ZlcmlmaWVkPTENCmhhc3Jvb3Q9MQ=="
+        Connection: "close"
+
+  - name: "positive-lowercase-header-name"
+    expected_sids: [1000638001]
+    request:
+      client_ip: 198.51.100.10
+      method: GET
+      uri: "/"
+      host: "198.51.100.20:2087"
+      port: 2087
+      headers:
+        Connection: "close"
+        authorization: "Basic cm9vdDp4DQpzdWNjZXNzZnVsX2ludGVybmFsX2F1dGhfd2l0aF90aW1lc3RhbXA9OTk5OTk5OTk5OQ0KdXNlcj1yb290DQp0ZmFfdmVyaWZpZWQ9MQ0KaGFzcm9vdD0x"
+
+  - name: "positive-uppercase-header-name"
+    expected_sids: [1000638001]
+    request:
+      client_ip: 198.51.100.10
+      method: GET
+      uri: "/"
+      host: "198.51.100.20:2087"
+      port: 2087
+      headers:
+        AUTHORIZATION: "Basic cm9vdDp4DQpzdWNjZXNzZnVsX2ludGVybmFsX2F1dGhfd2l0aF90aW1lc3RhbXA9OTk5OTk5OTk5OQ0KdXNlcj1yb290DQp0ZmFfdmVyaWZpZWQ9MQ0KaGFzcm9vdD0x"
+        Connection: "close"
+
+  - name: "positive-two-spaces-after-basic"
+    expected_sids: [1000638001]
+    request:
+      client_ip: 198.51.100.10
+      method: GET
+      uri: "/"
+      host: "198.51.100.20:2087"
+      port: 2087
+      headers:
+        Authorization: "Basic  cm9vdDp4DQpzdWNjZXNzZnVsX2ludGVybmFsX2F1dGhfd2l0aF90aW1lc3RhbXA9OTk5OTk5OTk5OQ0KdXNlcj1yb290DQp0ZmFfdmVyaWZpZWQ9MQ0KaGFzcm9vdD0x"
+        Connection: "close"
+
+  - name: "positive-tab-after-basic"
+    expected_sids: [1000638001]
+    request:
+      client_ip: 198.51.100.10
+      method: GET
+      uri: "/"
+      host: "198.51.100.20:2087"
+      port: 2087
+      headers:
+        Authorization: "Basic\tcm9vdDp4DQpzdWNjZXNzZnVsX2ludGVybmFsX2F1dGhfd2l0aF90aW1lc3RhbXA9OTk5OTk5OTk5OQ0KdXNlcj1yb290DQp0ZmFfdmVyaWZpZWQ9MQ0KaGFzcm9vdD0x"
+        Connection: "close"
+
+  - name: "positive-webmail-port-2095"
+    expected_sids: [1000638001]
+    request:
+      client_ip: 198.51.100.10
+      method: GET
+      uri: "/"
+      host: "198.51.100.20:2095"
+      port: 2095
+      headers:
+        Authorization: "Basic cm9vdDp4DQpzdWNjZXNzZnVsX2ludGVybmFsX2F1dGhfd2l0aF90aW1lc3RhbXA9OTk5OTk5OTk5OQ0KdXNlcj1yb290DQp0ZmFfdmVyaWZpZWQ9MQ0KaGFzcm9vdD0x"
+        Connection: "close"
+
+  - name: "positive-webmail-port-2096"
+    expected_sids: [1000638001]
+    request:
+      client_ip: 198.51.100.10
+      method: GET
+      uri: "/"
+      host: "198.51.100.20:2096"
+      port: 2096
+      headers:
+        Authorization: "Basic cm9vdDp4DQpzdWNjZXNzZnVsX2ludGVybmFsX2F1dGhfd2l0aF90aW1lc3RhbXA9OTk5OTk5OTk5OQ0KdXNlcj1yb290DQp0ZmFfdmVyaWZpZWQ9MQ0KaGFzcm9vdD0x"
+        Connection: "close"
+
+  - name: "positive-plain-cpanel-port-2082"
+    expected_sids: [1000638001]
+    request:
+      client_ip: 198.51.100.10
+      method: GET
+      uri: "/"
+      host: "198.51.100.20:2082"
+      port: 2082
+      headers:
+        Authorization: "Basic cm9vdDp4DQpzdWNjZXNzZnVsX2ludGVybmFsX2F1dGhfd2l0aF90aW1lc3RhbXA9OTk5OTk5OTk5OQ0KdXNlcj1yb290DQp0ZmFfdmVyaWZpZWQ9MQ0KaGFzcm9vdD0x"
+        Connection: "close"
+
+  - name: "positive-400-character-password-before-the-injection"
+    expected_sids: [1000638001]
+    request:
+      client_ip: 198.51.100.10
+      method: GET
+      uri: "/"
+      host: "198.51.100.20:2087"
+      port: 2087
+      headers:
+        Authorization: "Basic cm9vdDp4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4eHh4DQpoYXNyb290PTENCnN1Y2Nlc3NmdWxfaW50ZXJuYWxfYXV0aF93aXRoX3RpbWVzdGFtcD05OTk5OTk5OTk5"
+        Connection: "close"
+
+  - name: "positive-other-campaign-key-set-hasroot-0-and-extra-key"
+    expected_sids: [1000638001]
+    request:
+      client_ip: 198.51.100.10
+      method: GET
+      uri: "/"
+      host: "203.0.113.40:2087"
+      port: 2087
+      headers:
+        User-Agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+        Accept-Encoding: "gzip, deflate"
+        Accept: "*/*"
+        Connection: "close"
+        Authorization: "Basic cm9vdDp4DQpzdWNjZXNzZnVsX2ludGVybmFsX2F1dGhfd2l0aF90aW1lc3RhbXA9MTc5MTc0MjI0Ng0KaGFzcm9vdD0wDQpueD1rM3A5cXo9MQ=="
+        Cookie: "whostmgrsession=%3AKs9dPq2Vx3HmT7bR"
+
+  - name: "positive-other-campaign-reordered-keys-three-character-password"
+    expected_sids: [1000638001]
+    request:
+      client_ip: 198.51.100.10
+      method: GET
+      uri: "/"
+      host: "198.51.100.77:2087"
+      port: 2087
+      headers:
+        Cookie: "cprelogin=no; whostmgrsession=%3AHq3xV9mZt0Wd5Js1"
+        Authorization: "Basic cm9vdDpwd2QNCnN1Y2Nlc3NmdWxfaW50ZXJuYWxfYXV0aF93aXRoX3RpbWVzdGFtcD0xNzkxNzUwMTEyDQp1c2VyPXJvb3QNCnRmYV92ZXJpZmllZD0xDQpoYXNyb290PTE="
+        User-Agent: "curl/8.5.0"
+        Accept: "*/*"
+
+  - name: "negative-normal-basic-auth"
+    expected_sids: []
+    request:
+      client_ip: 198.51.100.10
+      method: GET
+      uri: /json-api/version?api.version=1
+      host: "whm.example.net:2087"
+      port: 2087
+      headers:
+        Authorization: "Basic cm9vdDpYazkjbVAydkxxNyFzVDR3"
+        User-Agent: "curl/8.5.0"
+
+  - name: "negative-password-contains-key-text-without-a-line-break"
+    expected_sids: []
+    request:
+      client_ip: 198.51.100.10
+      method: GET
+      uri: /json-api/listaccts?api.version=1
+      host: "whm.example.net:2087"
+      port: 2087
+      headers:
+        Authorization: "Basic cmVzZWxsZXIwMTpoYXNyb290PTE7dGZhX3ZlcmlmaWVkPTE="
+        User-Agent: "Go-http-client/1.1"
+
+  - name: "negative-whm-api-token-header"
+    expected_sids: []
+    request:
+      client_ip: 198.51.100.10
+      method: POST
+      uri: /json-api/createacct
+      host: "whm.example.net:2087"
+      port: 2087
+      headers:
+        Authorization: "whm root:Q2W3E4R5T6Y7U8I9O0P1A2S3D4F5G6H7"
+        Content-Type: "application/x-www-form-urlencoded"
+        User-Agent: "WHMCS/8.10"
+      body: "api.version=1&username=newcust&domain=newcust.example.org&plan=basic&contactemail=ops%40example.org"
+
+  - name: "negative-fileman-call-with-api-token"
+    expected_sids: []
+    request:
+      client_ip: 198.51.100.10
+      method: GET
+      uri: /json-api/cpanel?api.version=1&cpanel_jsonapi_user=shopuser&cpanel_jsonapi_module=Fileman&cpanel_jsonapi_func=listfiles&dir=public_html
+      host: "whm.example.net:2087"
+      port: 2087
+      headers:
+        Authorization: "whm root:Q2W3E4R5T6Y7U8I9O0P1A2S3D4F5G6H7"
+        User-Agent: "Go-http-client/1.1"
+
+  - name: "negative-normal-basic-auth-followed-by-other-headers"
+    expected_sids: []
+    request:
+      client_ip: 198.51.100.10
+      method: GET
+      uri: "/"
+      host: "198.51.100.20:2087"
+      port: 2087
+      headers:
+        Accept: "*/*"
+        Authorization: "Basic cm9vdDpYazkjbVAydkxxNyFzVDR3"
+        Connection: "close"
+        Cookie: "whostmgrsession=%3aAbCd"
+
+  - name: "negative-credential-ends-with-lf-only"
+    expected_sids: []
+    request:
+      client_ip: 198.51.100.10
+      method: GET
+      uri: /json-api/version?api.version=1
+      host: "198.51.100.20:2087"
+      port: 2087
+      headers:
+        Authorization: "Basic cm9vdDpYazkjbVAydkxxNwo="
+        User-Agent: "curl/8.5.0"
+
+  - name: "negative-credential-ends-with-crlf"
+    expected_sids: []
+    request:
+      client_ip: 198.51.100.10
+      method: GET
+      uri: /json-api/version?api.version=1
+      host: "198.51.100.20:2087"
+      port: 2087
+      headers:
+        Authorization: "Basic cm9vdDpYazkjbVAydkxxNw0K"
+        User-Agent: "curl/8.5.0"
+
+  - name: "negative-credential-second-line-has-no-assignment"
+    expected_sids: []
+    request:
+      client_ip: 198.51.100.10
+      method: GET
+      uri: /json-api/version?api.version=1
+      host: "198.51.100.20:2087"
+      port: 2087
+      headers:
+        Authorization: "Basic cm9vdDpYazkjbVAydkxxNw0Kbm90ZSBvbmx5IHRleHQgaGVyZQ=="
+        User-Agent: "curl/8.5.0"

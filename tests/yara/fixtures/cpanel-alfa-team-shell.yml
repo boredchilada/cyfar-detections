@@ -1,0 +1,114 @@
+# Fixtures for the Alfa Team Shell 4.1 Tesla rule. The captured file is not in this repository, so the bodies are
+# small synthetic stand-ins that hold the declarations the rule keys on, and each wrapper form is built from them.
+rules: cpanel-alfa-team-shell.yar
+
+cases:
+  - name: "flattened body with the goto labels of the captured build"
+    expect: [CYFAR_MALWARE_Alfa_Team_Shell_4_1_Tesla]
+    content: |
+      <?php
+      /* synthetic flattened body */
+      goto tnf0H; X1oql: function alfapwchanger() { return true; }
+      q50cF: foreach ($_POST as $key => $value) { $_POST[$key] = $value; }
+      function alfaMysqlApi(e,t) { return e + t; }
+      tnf0H: goto q50cF;
+  - name: "flattened body with different goto labels"
+    expect: [CYFAR_MALWARE_Alfa_Team_Shell_4_1_Tesla]
+    content: |
+      <?php
+      goto aB3dE; Zq9wR: function alfapwchanger() { return true; }
+      m7KpL: foreach ($_POST as $key => $value) { $_POST[$key] = $value; }
+      function alfaMysqlApi(e,t) { return e + t; }
+      aB3dE: goto m7KpL;
+  - name: "readable body without goto flattening"
+    expect: [CYFAR_MALWARE_Alfa_Team_Shell_4_1_Tesla]
+    content: |
+      <?php
+      function alfapwchanger()
+      {
+          return true;
+      }
+      foreach ($_POST as $key => $value) {
+          $_POST[$key] = $value;
+      }
+      function alfaMysqlApi(e,t) { return e + t; }
+  - name: "single-run Base64 wrapper around the flattened body"
+    expect: [CYFAR_MALWARE_Alfa_Team_Shell_4_1_Tesla]
+    chunks:
+      - "<?php eval(base64_decode('"
+      - "PD9waHAKLyogc3ludGhldGljIGZsYXR0ZW5lZCBib2R5ICovCmdvdG8gdG5mMEg7IFgxb3FsOiBmdW5jdGlvbiBhbGZhcHdjaGFuZ2VyKCkgeyByZXR1cm4gdHJ1ZTsgfQpxNTBjRjogZm9yZWFjaCAoJF9QT1NUIGFzICRrZXkgPT4gJHZhbHVlKSB7ICRfUE9TVFska2V5XSA9ICR2YWx1ZTsgfQpmdW5jdGlvbiBhbGZhTXlzcWxBcGkoZSx0KSB7IHJldHVybiBlICsgdDsgfQp0bmYwSDogZ290byBxNTBjRjsK"
+      - "')); ?>\n"
+  - name: "single-run Base64 wrapper around the readable body"
+    expect: [CYFAR_MALWARE_Alfa_Team_Shell_4_1_Tesla]
+    chunks:
+      - "<?php eval(base64_decode('"
+      - "PD9waHAKZnVuY3Rpb24gYWxmYXB3Y2hhbmdlcigpCnsKICAgIHJldHVybiB0cnVlOwp9CmZvcmVhY2ggKCRfUE9TVCBhcyAka2V5ID0+ICR2YWx1ZSkgewogICAgJF9QT1NUWyRrZXldID0gJHZhbHVlOwp9CmZ1bmN0aW9uIGFsZmFNeXNxbEFwaShlLHQpIHsgcmV0dXJuIGUgKyB0OyB9Cg=="
+      - "')); ?>\n"
+  - name: "Base64 wrapper where one byte precedes the body in the encoded data"
+    expect: [CYFAR_MALWARE_Alfa_Team_Shell_4_1_Tesla]
+    chunks:
+      - "<?php eval(base64_decode('"
+      - "IDw/cGhwCi8qIHN5bnRoZXRpYyBmbGF0dGVuZWQgYm9keSAqLwpnb3RvIHRuZjBIOyBYMW9xbDogZnVuY3Rpb24gYWxmYXB3Y2hhbmdlcigpIHsgcmV0dXJuIHRydWU7IH0KcTUwY0Y6IGZvcmVhY2ggKCRfUE9TVCBhcyAka2V5ID0+ICR2YWx1ZSkgeyAkX1BPU1RbJGtleV0gPSAkdmFsdWU7IH0KZnVuY3Rpb24gYWxmYU15c3FsQXBpKGUsdCkgeyByZXR1cm4gZSArIHQ7IH0KdG5mMEg6IGdvdG8gcTUwY0Y7Cg=="
+      - "')); ?>\n"
+  - name: "Base64 wrapper where two bytes precede the body in the encoded data"
+    expect: [CYFAR_MALWARE_Alfa_Team_Shell_4_1_Tesla]
+    chunks:
+      - "<?php eval(base64_decode('"
+      - "ICA8P3BocAovKiBzeW50aGV0aWMgZmxhdHRlbmVkIGJvZHkgKi8KZ290byB0bmYwSDsgWDFvcWw6IGZ1bmN0aW9uIGFsZmFwd2NoYW5nZXIoKSB7IHJldHVybiB0cnVlOyB9CnE1MGNGOiBmb3JlYWNoICgkX1BPU1QgYXMgJGtleSA9PiAkdmFsdWUpIHsgJF9QT1NUWyRrZXldID0gJHZhbHVlOyB9CmZ1bmN0aW9uIGFsZmFNeXNxbEFwaShlLHQpIHsgcmV0dXJuIGUgKyB0OyB9CnRuZjBIOiBnb3RvIHE1MGNGOwo="
+      - "')); ?>\n"
+  - name: "variable-function wrapper with a two-byte prefix inside the encoded data"
+    expect: [CYFAR_MALWARE_Alfa_Team_Shell_4_1_Tesla]
+    chunks:
+      - "<?php $d = 'base64_' . 'decode'; $f = $d; eval('?>' . $f('"
+      - "ICA8P3BocApmdW5jdGlvbiBhbGZhcHdjaGFuZ2VyKCkKewogICAgcmV0dXJuIHRydWU7Cn0KZm9yZWFjaCAoJF9QT1NUIGFzICRrZXkgPT4gJHZhbHVlKSB7CiAgICAkX1BPU1RbJGtleV0gPSAkdmFsdWU7Cn0KZnVuY3Rpb24gYWxmYU15c3FsQXBpKGUsdCkgeyByZXR1cm4gZSArIHQ7IH0K"
+      - "')); ?>\n"
+  - name: "car dealer page with ALFA, TEaM, Shell, 4.1 and Tesla as ordinary words"
+    expect: []
+    content: |
+      <?php
+      /* Dealer inventory page - ALFA ROMEO Tonale / Giulia / Stelvio */
+      $models = array(
+          array('name' => 'ALFA ROMEO Giulia Veloce', 'version' => '4.1', 'fuel' => 'Petrol'),
+      );
+      $compare = 'Compare with Tesla Model 3 and BMW 3 Series';
+      echo '<title>ALFA TEaM Sales - Shell Garage Branch</title>';
+  - name: "cleanup article that quotes the banner, the define names and one helper declaration"
+    expect: []
+    content: |
+      <h1>Cleaning up an ALFA TEaM Shell 4.1 Tesla infection</h1>
+      <p>Last week a customer site was found running <em>ALFA TEaM Shell - v4.1 Tesla</em>.</p>
+      <pre>
+      define("__ALFA_VERSION__", "4.1");
+      define("__ALFA_CODE_NAME__", "Tesla");
+      function _alfa_php_cmd($in, $re = false)
+      function alfacgihtaccess($m, $d = '', $symname = false)
+      __alfa-data/cgialfa/alfacgi.alfa
+      </pre>
+  - name: "scanner signature notes with the banner in hex and the marker names"
+    expect: []
+    content: |
+      # Alfa Team shells: match on the plaintext banner and the CGI helper names.
+      #   markers:  __ALFA_VERSION__ __ALFA_CODE_NAME__ alfacgihtaccess _alfa_php_cmd alfacgi.alfa
+      Php.Webshell.AlfaTeam.Tesla-1:0:*:414c4641205445614d205368656c6c202d2076342e31205465736c61
+  - name: "only the password-changer declaration"
+    expect: []
+    content: |
+      <?php
+      function alfapwchanger() { return true; }
+  - name: "only the MySQL helper declaration"
+    expect: []
+    content: |
+      <?php
+      function alfaMysqlApi(e,t) { return e + t; }
+  - name: "Base64 wrapper around an ordinary PHP file"
+    expect: []
+    chunks:
+      - "<?php eval(base64_decode('"
+      - "PD9waHAKZnVuY3Rpb24gcmVuZGVyX2JhZGdlKCRuYW1lKSB7IHJldHVybiAnPGI+JyAuIGh0bWxzcGVjaWFsY2hhcnMoJG5hbWUpIC4gJzwvYj4nOyB9CmVjaG8gcmVuZGVyX2JhZGdlKCdzdGF0dXMnKTsK"
+      - "')); ?>\n"
+  - name: "WordPress plugin with an inline Base64 image constant and no eval"
+    expect: []
+    content: |
+      <?php
+      const SSB_ICON = 'AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4vMDEyMzQ1Njc4OTo7PD0+P0BBQkNERUZHSElKS0xNTk9Q';
+      add_action('admin_bar_menu', function ($bar) { $png = base64_decode(SSB_ICON); }, 100);
