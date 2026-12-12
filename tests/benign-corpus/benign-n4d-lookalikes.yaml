@@ -23,7 +23,7 @@ requests:
     uri: /mcp
     host: mcp-server.internal
     port: 3000
-    client_ip: "10.0.5.101"
+    client_ip: "10.0.0.101"
     headers:
       Content-Type: application/json
     body: '{"id":1,"jsonrpc":"2.0","method":"initialize","params":{"capabilities":{},"clientInfo":{"name":"n","version":"1"},"protocolVersion":"2024-11-05"}}'

@@ -226,7 +226,7 @@ tests:
       uri: /mcp
       host: target.example.com
       port: 80
-      client_ip: "10.0.5.100"
+      client_ip: "10.0.0.100"
       headers:
         Content-Type: "application/json"
       body: >-
