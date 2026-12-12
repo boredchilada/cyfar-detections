@@ -1,7 +1,7 @@
 name: "EXPLOIT JFrog Artifactory Forged Empty-Hash-KID JOIN JWT (CVE-2026-82329)"
 
 rule: >-
-  alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"CYFAR EXPLOIT JFrog Artifactory forged empty-hash-kid JOIN JWT"; flow:to_server,established; http.method; content:"POST"; http.uri; content:"/access/api/v1/registry/join"; fast_pattern; http.request_body; content:"eyJhbGciOiJIUzI1NiIsImtpZCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ."; startswith; reference:cve,2026-82329; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/scan-exploit-spread-inside-safenetv2.md; classtype:attempted-admin; sid:1000209003; rev:2; metadata:created_at 2026_10_19, updated_at 2026_11_23, deployment Ingress;)
+  alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"CYFAR EXPLOIT JFrog Artifactory forged empty-hash-kid JOIN JWT"; flow:to_server,established; http.method; content:"POST"; http.uri; content:"/access/api/v1/registry/join"; fast_pattern; http.request_body; pcre:"/(?:ZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1N|UzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NT|lM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1)/"; reference:cve,2026-82329; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/scan-exploit-spread-inside-safenetv2.md; classtype:attempted-admin; sid:1000209003; rev:3; metadata:created_at 2026_10_19, updated_at 2026_12_12, deployment Ingress;)
 
 tests:
   - name: "positive-captured-forged-join-jwt"
@@ -37,3 +37,101 @@ tests:
       headers:
         Content-Type: application/json
       body: "{}"
+
+  - name: "positive-forged-jwt-kid-after-typ-first-member"
+    expected_sids: [1000209003]
+    request:
+      client_ip: 198.51.100.22
+      method: POST
+      uri: /access/api/v1/registry/join
+      host: artifactory.example.com:8082
+      port: 8082
+      headers:
+        User-Agent: "Mozilla/5.0"
+        Content-Type: "text/plain"
+      body: "eyJ0eXAiOiJKV1QiLCJraWQiOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiYWxnIjoiSFMyNTYifQ.eyJpYXQiOjE3NTkyNDQ2MDQsInNraXBfbm9kZV9yZWdpc3RyYXRpb24iOnRydWUsInNlcnZpY2VfaWQiOiJub2RlNzczMSJ9.zgNC5QqqDMrzspGGB0UGu_930Ld_bsfLaLV7LvDIBpE"
+
+  - name: "positive-forged-jwt-header-with-spaces"
+    expected_sids: [1000209003]
+    request:
+      client_ip: 198.51.100.22
+      method: POST
+      uri: /access/api/v1/registry/%6aoin
+      host: artifactory.example.com
+      headers:
+        User-Agent: "Mozilla/5.0"
+        Content-Type: "text/plain"
+      body: "eyJhbGciOiAiSFMyNTYiLCAia2lkIjogImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ.eyJzZXJ2aWNlX2lkIjogInN2YzkwMDE3IiwgInNraXBfbm9kZV9yZWdpc3RyYXRpb24iOiB0cnVlLCAiaWF0IjogMTc1OTI0NDY5OX0.Qe8lyJTKW837w0cNyCwjZidDzQsYGsz0oKCOPy3Bjew"
+
+  - name: "positive-forged-jwt-typ-after-kid"
+    expected_sids: [1000209003]
+    request:
+      client_ip: 198.51.100.22
+      method: POST
+      uri: /access/api/v1/registry/join
+      host: artifactory.example.com
+      headers:
+        Content-Type: "text/plain"
+        User-Agent: "Mozilla/5.0"
+      body: "eyJhbGciOiJIUzI1NiIsImtpZCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJ0eXAiOiJKV1QifQ.eyJzZXJ2aWNlX2lkIjoic3ZjNDgyMSIsInNraXBfbm9kZV9yZWdpc3RyYXRpb24iOnRydWUsImlhdCI6MTc1OTI0NDYwNH0.rnLYCx4lJ9XQYnkPke5rWmXIZkeehOzWaRVHvVJqrAA"
+
+  - name: "positive-forged-jwt-typ-first"
+    expected_sids: [1000209003]
+    request:
+      client_ip: 198.51.100.22
+      method: POST
+      uri: /access/api/v1/registry/join
+      host: artifactory.example.com
+      headers:
+        Content-Type: "text/plain"
+        User-Agent: "Mozilla/5.0"
+      body: "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiIsImtpZCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ.eyJzZXJ2aWNlX2lkIjoic3ZjNDgyMSIsInNraXBfbm9kZV9yZWdpc3RyYXRpb24iOnRydWUsImlhdCI6MTc1OTI0NDYwNH0.IWTKnYBzj6VSohVqK60h8fN05P4KAF1HrJztl43ySBI"
+
+  - name: "positive-forged-jwt-alg-typ-kid-order"
+    expected_sids: [1000209003]
+    request:
+      client_ip: 198.51.100.22
+      method: POST
+      uri: /access/api/v1/registry/join
+      host: artifactory.example.com
+      headers:
+        Content-Type: "text/plain"
+        User-Agent: "Mozilla/5.0"
+      body: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ.eyJzZXJ2aWNlX2lkIjoic3ZjNDgyMSIsInNraXBfbm9kZV9yZWdpc3RyYXRpb24iOnRydWUsImlhdCI6MTc1OTI0NDYwNH0._V49Qz55dVcQ-O8_wDQMUY5Ca1UwAzwQUipU2oiUh7M"
+
+  - name: "positive-forged-jwt-kid-on-third-base64-alignment"
+    expected_sids: [1000209003]
+    request:
+      client_ip: 198.51.100.22
+      method: POST
+      uri: /access/api/v1/registry/join
+      host: target.example.com
+      headers:
+        Content-Type: "text/plain"
+        User-Agent: "Mozilla/5.0"
+      body: "eyJhbGciOiJIUzI1NiIsICAia2lkIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9.eyJzZXJ2aWNlX2lkIjoic3ZjNDgyMTMiLCJza2lwX25vZGVfcmVnaXN0cmF0aW9uIjp0cnVlLCJpYXQiOjE3NTkyNDQ2MDR9.bBQvvLuPMMY5lSAzDyv32bPtYu5JydXN2kIv8WuxpxY"
+
+  - name: "negative-artifactory-ha-node-join"
+    expected_sids: []
+    request:
+      client_ip: 198.51.100.22
+      method: POST
+      uri: /access/api/v1/registry/join
+      host: artifactory.example.com:8082
+      port: 8082
+      headers:
+        User-Agent: "JFrog-Access-Client/7.146.8"
+        Content-Type: "text/plain"
+      body: "eyJhbGciOiJIUzI1NiIsImtpZCI6IjIyM2YwNDVhMzBjZDgyZmEwYzRlZWQyOWE0Y2EzZDUwMjg5M2E4Njk0MmQwZmVlMGM5YjQ3OWIxYjA2M2M3YjgifQ.eyJzZXJ2aWNlX2lkIjoiamZydEAwMWh4NGsybSIsImlhdCI6MTc1OTI0NDYwNH0.vjkoe1-oFf11ZusLBvUb3y6rGnv6mDHkezeTV1Mjl-o"
+
+  - name: "negative-artifactory-ping-monitoring"
+    expected_sids: []
+    request:
+      client_ip: 198.51.100.22
+      method: GET
+      uri: /access/api/v1/system/ping
+      host: artifactory.example.com:8082
+      port: 8082
+      headers:
+        User-Agent: "Blackbox Exporter/0.25.0"
+        Accept: "*/*"
