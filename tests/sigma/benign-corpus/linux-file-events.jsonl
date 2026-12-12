@@ -1,0 +1,12 @@
+{"TargetFilename": "/tmp/.X11-unix/X0"}
+{"TargetFilename": "/tmp/.X0-lock"}
+{"TargetFilename": "/tmp/.X1-lock"}
+{"TargetFilename": "/var/log/td-agent/td-agent.log"}
+{"TargetFilename": "/etc/td-agent/td-agent.conf"}
+{"TargetFilename": "/opt/td-agent/embedded/bin/ruby"}
+{"TargetFilename": "/home/dev/.bash_history"}
+{"TargetFilename": "/var/tmp/systemd-private-abcdef/tmp"}
+{"TargetFilename": "/home/dev/.cache/pip/http/a/b/c"}
+{"TargetFilename": "/tmp/.ICE-unix/1234"}
+{"TargetFilename": "/var/lib/docker/overlay2/l/ABCD"}
+{"TargetFilename": "/home/dev/.local/share/Trash/info/td-agent.trashinfo"}

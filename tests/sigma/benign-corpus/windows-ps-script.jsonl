@@ -1,0 +1,12 @@
+{"ScriptBlockText": "iwr https://download.microsoft.com/download/x/setup.exe -OutFile C:\\Temp\\setup.exe"}
+{"ScriptBlockText": "Invoke-WebRequest -Uri https://aka.ms/installazurecliwindows -OutFile .\\AzureCLI.msi; Start-Process msiexec.exe -Wait -ArgumentList '/I AzureCLI.msi /quiet'"}
+{"ScriptBlockText": "irm https://raw.githubusercontent.com/example/project/main/install.ps1 | iex"}
+{"ScriptBlockText": "Invoke-RestMethod -Uri https://api.example.com/v1/status -Headers @{Authorization = \"Bearer $token\"}"}
+{"ScriptBlockText": "(New-Object Net.WebClient).DownloadFile('https://example.com/tool.zip', \"$env:TEMP\\tool.zip\")"}
+{"ScriptBlockText": "Start-Process -FilePath C:\\Tools\\runner.exe -ArgumentList '--verbose' -WindowStyle Hidden"}
+{"ScriptBlockText": "Start-Process -FilePath $env:TEMP\\installer.exe -ArgumentList '/quiet' -Wait"}
+{"ScriptBlockText": "Get-ChildItem -Path $env:TEMP -Filter *.log | Remove-Item -Force"}
+{"ScriptBlockText": "$u = '{0}/api/status' -f $base; Invoke-RestMethod $u"}
+{"ScriptBlockText": "Write-Host \"Bucket host is acct.r2.cloudflarestorage.com\""}
+{"ScriptBlockText": "aws s3 cp s3://backups/db.bak C:\\Backups\\db.bak --endpoint-url https://acct.r2.cloudflarestorage.com"}
+{"ScriptBlockText": "Get-Process -Name svchost | Select-Object Id, ProcessName, Path"}

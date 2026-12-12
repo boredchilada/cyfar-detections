@@ -1,0 +1,51 @@
+title: CYFAR MALWARE TDGate PowerShell script blocks that fetch and start the Windows agent
+id: 2e235705-23aa-4364-b35b-2a71e7909016
+status: experimental
+description: >-
+  Detects PowerShell script block logging (Event ID 4104) text for the TDGate Windows loaders: iwr or irm
+  downloads from r2.cloudflarestorage.com or r2.dev, the in-memory loader that assembles its URL with
+  '-f[char]47, Net.WebClient DownloadFile writing tdx.exe, and a script that saves svchost.exe and starts it
+  hidden with --bypass.
+author: Cyfar
+date: 2026-12-11
+references:
+  - https://github.com/boredchilada/cyfar-detections/blob/main/actors/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.md
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_fetch_command:
+    ScriptBlockText|contains:
+      - 'iwr '
+      - 'irm '
+      - 'irm('
+      - 'Invoke-WebRequest'
+      - 'Invoke-RestMethod'
+  selection_r2_host:
+    ScriptBlockText|contains:
+      - 'r2.cloudflarestorage.com'
+      - '.r2.dev'
+  selection_char47_url:
+    ScriptBlockText|contains: "'-f[char]47"
+  selection_tdx_webclient:
+    ScriptBlockText|contains|all:
+      - 'Net.WebClient'
+      - 'DownloadFile'
+      - 'tdx.exe'
+  selection_svchost_hidden_launch:
+    ScriptBlockText|contains|all:
+      - 'svchost.exe'
+      - 'Start-Process'
+      - '-WindowStyle Hidden'
+      - '--bypass'
+  condition: (selection_fetch_command and selection_r2_host) or selection_char47_url or selection_tdx_webclient or selection_svchost_hidden_launch
+falsepositives:
+  - Administrators who download files from a Cloudflare R2 bucket with iwr or irm; check the bucket name and the saved file
+level: high
+tags:
+  - attack.execution
+  - attack.t1059.001
+  - attack.command-and-control
+  - attack.t1105
+  - attack.stealth
+  - attack.t1036.005

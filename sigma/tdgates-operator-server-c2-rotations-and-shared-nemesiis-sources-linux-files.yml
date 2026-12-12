@@ -1,0 +1,32 @@
+title: CYFAR MALWARE TDGate hidden agent, installer, log and lock files
+id: d567bcd0-b3d8-42aa-b888-b2e1b7c972d6
+status: experimental
+description: >-
+  Detects Linux file creation events for the files TDGate's November loaders and builds write: the hidden
+  .td-agent binary, the detached .tdins.sh installer, the .td.log output log, the .td-agent.lock lock file,
+  and the 36-byte host UUID file /tmp/.X<6 hex>-u.
+author: Cyfar
+date: 2026-12-11
+references:
+  - https://github.com/boredchilada/cyfar-detections/blob/main/actors/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.md
+logsource:
+  product: linux
+  category: file_event
+detection:
+  selection_names:
+    TargetFilename|endswith:
+      - '/.td-agent'
+      - '/.tdins.sh'
+      - '/.td.log'
+      - '/.td-agent.lock'
+  selection_host_uuid_file:
+    TargetFilename|re: '^/tmp/\.X[0-9a-f]{6}-u$'
+  condition: 1 of selection_*
+falsepositives:
+  - Threat-research or purple-team replay that creates the same file names
+level: high
+tags:
+  - attack.stealth
+  - attack.t1564.001
+  - attack.persistence
+  - attack.t1053.003

@@ -1,0 +1,40 @@
+title: CYFAR MALWARE TDGate Windows agent launched from a temporary path and ProgramData miner helper
+id: 57622c77-d79e-4edd-b025-101c59648bd6
+status: experimental
+description: >-
+  Detects Windows process creation events for the TDGate agent: svchost.exe or tdx.exe (or any executable)
+  started from %TEMP% or C:\Windows\Temp with the --bypass or --nosb switches, and the NemesIIS-overlap
+  XMRig helper C:\ProgramData\wmca-<8 hex>\nm-helper.exe or its nm-dog.bat watchdog.
+author: Cyfar
+date: 2026-12-11
+references:
+  - https://github.com/boredchilada/cyfar-detections/blob/main/actors/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.md
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_temp_agent:
+    Image|contains:
+      - '\AppData\Local\Temp\'
+      - '\Windows\Temp\'
+    CommandLine|contains:
+      - ' --bypass'
+      - ' --nosb'
+  selection_nm_helper:
+    Image|contains: '\ProgramData\wmca-'
+    Image|endswith: '\nm-helper.exe'
+  selection_nm_dog:
+    CommandLine|contains|all:
+      - '\ProgramData\wmca-'
+      - 'nm-dog.bat'
+  condition: 1 of selection_*
+falsepositives:
+  - Installers or updaters that run from a temporary folder and take a --bypass switch; confirm the file name and hash
+level: high
+tags:
+  - attack.stealth
+  - attack.t1036.005
+  - attack.execution
+  - attack.t1204.002
+  - attack.impact
+  - attack.t1496.001

@@ -57,3 +57,11 @@ transformations:
       - type: logsource
         product: windows
         category: registry_set
+  - id: ecs_windows_ps_script_fields
+    type: field_name_mapping
+    mapping:
+      ScriptBlockText: powershell.file.script_block_text
+    rule_conditions:
+      - type: logsource
+        product: windows
+        category: ps_script

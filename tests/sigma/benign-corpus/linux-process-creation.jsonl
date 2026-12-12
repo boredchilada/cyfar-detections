@@ -38,3 +38,10 @@
 {"Image": "/usr/bin/kubectl", "CommandLine": "kubectl get pods -A"}
 {"Image": "/usr/bin/openssl", "CommandLine": "openssl x509 -in /etc/ssl/certs/site.pem -noout -dates"}
 {"Image": "/usr/bin/ssh", "CommandLine": "ssh -i /root/.ssh/id_ed25519 deploy@10.0.0.5 uptime"}
+{"Image": "/bin/sh", "CommandLine": "/bin/sh -c ls /proc/[0-9]*/cmdline 2>/dev/null | grep -q -- myapp || nohup /opt/myapp/bin/myapp >/dev/null 2>&1 &"}
+{"Image": "/bin/sh", "CommandLine": "sh -c crontab -l | grep -v backup.sh | crontab -"}
+{"Image": "/bin/sh", "CommandLine": "/bin/sh -c ls /proc/[0-9]*/cmdline 2>/dev/null | xargs -r grep -lFm1 -- nginx"}
+{"Image": "/usr/bin/curl", "CommandLine": "curl -fsSL https://example.com/dl/installer.sh -o installer.sh"}
+{"Image": "/usr/bin/curl", "CommandLine": "curl -fsL https://pub-0123456789abcdef0123456789abcdef.r2.dev/release.tar.gz -o release.tar.gz"}
+{"Image": "/usr/bin/npm", "CommandLine": "npm install --bypass-cache"}
+{"Image": "/usr/bin/fluentd", "CommandLine": "/opt/td-agent/embedded/bin/ruby /usr/sbin/td-agent --log /var/log/td-agent/td-agent.log"}

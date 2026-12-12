@@ -1,9 +1,10 @@
 title: CYFAR MALWARE TDGate delivery or temporary-path launch
 id: 9b4e2f1a-7c8d-4e3b-9a1f-6d5c4b3a2e10
 status: experimental
-description: Detects the observed TDGate delivery path or execution from temporary locations with its sandbox-skip switches.
+description: Detects TDGate delivery commands that fetch from the path token, the C2 and delivery domains or the operator server, and agent execution from temporary or install paths with its sandbox-skip switches.
 author: Cyfar
 date: 2026-11-02
+modified: 2026-12-11
 references:
   - https://github.com/boredchilada/cyfar-detections/blob/main/actors/self-deleting-after-c2-check-in-tdgate-delivery-commands-targeting-ivanti.md
 logsource:
@@ -11,12 +12,18 @@ logsource:
   category: process_creation
 detection:
   selection_delivery:
-    CommandLine|contains|all:
-      - 'TD_PROJ='
+    CommandLine|contains:
       - 'Q1fc8a9OCb7AsC6f/dl/'
+      - 'Q1fc8a9OCb7AsC6f/assets/'
   selection_domain_or_base64:
     CommandLine|contains:
       - 'cdn.876553.xyz'
+      - '123872.xyz'
+      - '888317.xyz'
+      - 'cloudfare.agency'
+      - 'pub-9f713b44098e49fc88246a955a24dd58.r2.dev'
+      - '130.94.37.220'
+      - '149.104.111.71'
       - 'VT1odHRwczovL2Nkbi44NzY1NTMueHl6'
   selection_temp_ia:
     Image|endswith: '/.ia'
@@ -31,7 +38,12 @@ detection:
     CommandLine|contains:
       - '--bypass'
       - '--nosb'
-  condition: selection_delivery or selection_domain_or_base64 or selection_temp_ia or selection_temp_cache
+  selection_td_agent:
+    Image|endswith: '/.td-agent'
+    CommandLine|contains:
+      - '--bypass'
+      - '--nosb'
+  condition: selection_delivery or selection_domain_or_base64 or selection_temp_ia or selection_temp_cache or selection_td_agent
 falsepositives:
   - Threat-research, incident-response, or purple-team commands using the exact TDGate indicators
 level: high

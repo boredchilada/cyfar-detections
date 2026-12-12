@@ -1,0 +1,20 @@
+{"Image": "C:\\Windows\\System32\\svchost.exe", "ParentImage": "C:\\Windows\\System32\\services.exe", "CommandLine": "C:\\Windows\\system32\\svchost.exe -k netsvcs -p -s Schedule"}
+{"Image": "C:\\Windows\\System32\\svchost.exe", "ParentImage": "C:\\Windows\\System32\\services.exe", "CommandLine": "C:\\Windows\\system32\\svchost.exe -k LocalServiceNetworkRestricted -p"}
+{"Image": "C:\\Windows\\System32\\certutil.exe", "ParentImage": "C:\\Windows\\System32\\cmd.exe", "CommandLine": "certutil -hashfile C:\\Installers\\setup.msi SHA256"}
+{"Image": "C:\\Windows\\System32\\certutil.exe", "ParentImage": "C:\\Windows\\System32\\cmd.exe", "CommandLine": "certutil -store My"}
+{"Image": "C:\\Windows\\System32\\certutil.exe", "ParentImage": "C:\\Windows\\System32\\cmd.exe", "CommandLine": "certutil -decode C:\\Certs\\site.b64 C:\\Certs\\site.cer"}
+{"Image": "C:\\Windows\\System32\\certutil.exe", "ParentImage": "C:\\Windows\\System32\\cmd.exe", "CommandLine": "certutil -urlcache -split -f http://pki.example.com/root.crt C:\\Windows\\Temp\\root.crt"}
+{"Image": "C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe", "ParentImage": "C:\\Windows\\System32\\inetsrv\\w3wp.exe", "CommandLine": "csc.exe /noconfig /fullpaths @C:\\Windows\\Temp\\abcd1234.cmdline"}
+{"Image": "C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\vbc.exe", "ParentImage": "C:\\Windows\\System32\\inetsrv\\w3wp.exe", "CommandLine": "vbc.exe /noconfig @C:\\Windows\\Temp\\efgh5678.cmdline"}
+{"Image": "C:\\Windows\\System32\\inetsrv\\appcmd.exe", "ParentImage": "C:\\Windows\\System32\\cmd.exe", "CommandLine": "appcmd list apppool"}
+{"Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "ParentImage": "C:\\Windows\\explorer.exe", "CommandLine": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\\Scripts\\backup.ps1"}
+{"Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "ParentImage": "C:\\Windows\\System32\\services.exe", "CommandLine": "powershell.exe -NoProfile -Command \"'{0}/status' -f 'https://intranet.example.com' | Invoke-RestMethod\""}
+{"Image": "C:\\Windows\\System32\\cmd.exe", "ParentImage": "C:\\Windows\\explorer.exe", "CommandLine": "cmd.exe /c dir C:\\inetpub\\wwwroot"}
+{"Image": "C:\\Users\\dev\\AppData\\Local\\Temp\\setup.exe", "ParentImage": "C:\\Windows\\explorer.exe", "CommandLine": "C:\\Users\\dev\\AppData\\Local\\Temp\\setup.exe /S"}
+{"Image": "C:\\Users\\dev\\AppData\\Local\\Temp\\chrome_installer.exe", "ParentImage": "C:\\Windows\\explorer.exe", "CommandLine": "C:\\Users\\dev\\AppData\\Local\\Temp\\chrome_installer.exe --do-not-launch-chrome"}
+{"Image": "C:\\Windows\\Temp\\MpCmdRun.exe", "ParentImage": "C:\\Windows\\System32\\services.exe", "CommandLine": "C:\\Windows\\Temp\\MpCmdRun.exe -SignatureUpdate"}
+{"Image": "C:\\Program Files\\nodejs\\node.exe", "ParentImage": "C:\\Windows\\explorer.exe", "CommandLine": "node.exe C:\\apps\\web\\server.js --port 8080"}
+{"Image": "C:\\Program Files\\Vendor\\tool.exe", "ParentImage": "C:\\Windows\\explorer.exe", "CommandLine": "C:\\Program Files\\Vendor\\tool.exe --verbose --bypass-proxy"}
+{"Image": "C:\\ProgramData\\Microsoft\\Windows Defender\\Platform\\4.18\\MsMpEng.exe", "ParentImage": "C:\\Windows\\System32\\services.exe", "CommandLine": "\"C:\\ProgramData\\Microsoft\\Windows Defender\\Platform\\4.18\\MsMpEng.exe\""}
+{"Image": "C:\\Windows\\System32\\msiexec.exe", "ParentImage": "C:\\Windows\\System32\\services.exe", "CommandLine": "C:\\Windows\\System32\\msiexec.exe /V"}
+{"Image": "C:\\Windows\\System32\\curl.exe", "ParentImage": "C:\\Windows\\System32\\cmd.exe", "CommandLine": "curl.exe -fsSL https://download.example.com/tool.zip -o tool.zip"}

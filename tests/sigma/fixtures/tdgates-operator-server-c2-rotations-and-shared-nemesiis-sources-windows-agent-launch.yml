@@ -1,0 +1,57 @@
+rule: tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources-windows-agent-launch.yml
+cases:
+  - name: svchost.exe in the user temp folder started with --bypass (win.ps1)
+    expect: true
+    event:
+      Image: C:\Users\svc_web\AppData\Local\Temp\svchost.exe
+      CommandLine: C:\Users\svc_web\AppData\Local\Temp\svchost.exe --bypass
+  - name: tdx.exe in the temp folder started with --bypass (AhsayCBS driver)
+    expect: true
+    event:
+      Image: C:\Users\Administrator\AppData\Local\Temp\tdx.exe
+      CommandLine: '"C:\Users\Administrator\AppData\Local\Temp\tdx.exe" --bypass'
+  - name: svchost.exe in C:\Windows\Temp started with --nosb
+    expect: true
+    event:
+      Image: C:\Windows\Temp\svchost.exe
+      CommandLine: C:\Windows\Temp\svchost.exe --nosb
+  - name: temp-folder executable with a session subfolder and --bypass
+    expect: true
+    event:
+      Image: C:\Users\svc_web\AppData\Local\Temp\2\agent.exe
+      CommandLine: C:\Users\svc_web\AppData\Local\Temp\2\agent.exe --bypass
+  - name: XMRig helper under ProgramData wmca folder
+    expect: true
+    event:
+      Image: C:\ProgramData\wmca-1a2b3c4d\nm-helper.exe
+      CommandLine: C:\ProgramData\wmca-1a2b3c4d\nm-helper.exe -c C:\ProgramData\wmca-1a2b3c4d\nm.conf
+  - name: nm-dog.bat watchdog launched by cmd.exe
+    expect: true
+    event:
+      Image: C:\Windows\System32\cmd.exe
+      CommandLine: cmd.exe /c C:\ProgramData\wmca-1a2b3c4d\nm-dog.bat
+  - name: real svchost.exe service host
+    expect: false
+    event:
+      Image: C:\Windows\System32\svchost.exe
+      CommandLine: C:\Windows\System32\svchost.exe -k netsvcs -p -s Schedule
+  - name: temp-folder installer without the agent switches
+    expect: false
+    event:
+      Image: C:\Users\svc_web\AppData\Local\Temp\setup.exe
+      CommandLine: C:\Users\svc_web\AppData\Local\Temp\setup.exe /S
+  - name: --bypass switch outside a temporary folder
+    expect: false
+    event:
+      Image: C:\Program Files\Vendor\tool.exe
+      CommandLine: C:\Program Files\Vendor\tool.exe --bypass
+  - name: ProgramData folder with a different prefix
+    expect: false
+    event:
+      Image: C:\ProgramData\wmca-helper\nm-helper.exe.bak
+      CommandLine: C:\ProgramData\wmca-helper\nm-helper.exe.bak
+  - name: nm-helper.exe in an unrelated folder
+    expect: false
+    event:
+      Image: C:\Tools\nm-helper.exe
+      CommandLine: C:\Tools\nm-helper.exe --version

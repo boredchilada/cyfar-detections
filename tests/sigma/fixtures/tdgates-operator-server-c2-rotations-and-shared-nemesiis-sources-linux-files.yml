@@ -1,0 +1,50 @@
+rule: tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources-linux-files.yml
+cases:
+  - name: .td-agent written under /var/tmp
+    expect: true
+    event:
+      TargetFilename: /var/tmp/.td-agent
+  - name: .td-agent written under a home directory
+    expect: true
+    event:
+      TargetFilename: /home/web/.td-agent
+  - name: .tdins.sh written under /dev/shm
+    expect: true
+    event:
+      TargetFilename: /dev/shm/.tdins.sh
+  - name: .td.log written next to the agent
+    expect: true
+    event:
+      TargetFilename: /home/web/.td.log
+  - name: lock file in /tmp
+    expect: true
+    event:
+      TargetFilename: /tmp/.td-agent.lock
+  - name: 36-byte host UUID file /tmp/.X<6 hex>-u
+    expect: true
+    event:
+      TargetFilename: /tmp/.X1a2b3c-u
+  - name: real X11 lock file
+    expect: false
+    event:
+      TargetFilename: /tmp/.X11-unix/X0
+  - name: X11 lock file in the same directory
+    expect: false
+    event:
+      TargetFilename: /tmp/.X0-lock
+  - name: host UUID name outside /tmp
+    expect: false
+    event:
+      TargetFilename: /var/tmp/.X1a2b3c-u
+  - name: host UUID name with a non-hex character
+    expect: false
+    event:
+      TargetFilename: /tmp/.X1a2b3z-u
+  - name: similar but different hidden file names
+    expect: false
+    event:
+      TargetFilename: /home/web/.td-agent-notes.md
+  - name: ordinary log file
+    expect: false
+    event:
+      TargetFilename: /var/log/td-agent/td-agent.log

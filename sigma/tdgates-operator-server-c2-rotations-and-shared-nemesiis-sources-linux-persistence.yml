@@ -1,0 +1,51 @@
+title: CYFAR MALWARE TDGate cron watchdog, installer chain and hidden agent commands
+id: 8c0d44d8-5d69-46de-984f-27414952b937
+status: experimental
+description: >-
+  Detects the commands TDGate's November Linux loaders and builds leave in process creation logs:
+  the */2 loader watchdog that greps /proc/*/cmdline for --bypass, the */10 watchdog embedded in the builds
+  (xargs -r grep -lFm1), the November 26th watchdog that lists /proc/*/exe, crontab installers that add a
+  --bypass launch, the detached .tdins.sh install chain, and launches of the hidden .td-agent binary.
+author: Cyfar
+date: 2026-12-11
+references:
+  - https://github.com/boredchilada/cyfar-detections/blob/main/actors/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.md
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_loader_watchdog:
+    CommandLine|contains|all:
+      - '/proc/[0-9]*/cmdline'
+      - 'grep -q -- --bypass'
+      - 'nohup'
+  selection_embedded_watchdog:
+    CommandLine|contains|all:
+      - '/proc/[0-9]*/cmdline'
+      - 'xargs -r grep -lFm1'
+      - '--bypass'
+  selection_exe_watchdog:
+    CommandLine|contains|all:
+      - '/proc/[0-9]*/exe'
+      - 'grep -q --'
+      - '--bypass'
+  selection_crontab_installer:
+    CommandLine|contains|all:
+      - 'crontab'
+      - 'nohup'
+      - '--bypass'
+  selection_install_chain:
+    CommandLine|contains: '.tdins.sh'
+  selection_hidden_agent:
+    CommandLine|contains: '.td-agent --bypass'
+  condition: 1 of selection_*
+falsepositives:
+  - Threat-research, incident-response, or purple-team commands using the exact TDGate cron strings
+level: high
+tags:
+  - attack.persistence
+  - attack.t1053.003
+  - attack.stealth
+  - attack.t1564.001
+  - attack.execution
+  - attack.t1059.004

@@ -1,0 +1,57 @@
+rule: tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources-linux-persistence.yml
+cases:
+  - name: cron runs the loader */2 watchdog (grep -q -- --bypass)
+    expect: true
+    event:
+      Image: /bin/sh
+      CommandLine: /bin/sh -c ls /proc/[0-9]*/cmdline 2>/dev/null | grep -q -- --bypass || nohup /var/tmp/.td-agent --bypass >/dev/null 2>&1 &
+  - name: cron runs the binary's embedded */10 watchdog (xargs -r grep -lFm1)
+    expect: true
+    event:
+      Image: /bin/sh
+      CommandLine: /bin/sh -c ls /proc/[0-9]*/cmdline 2>/dev/null | xargs -r grep -lFm1 -- '/home/web/.td-agent' >/dev/null 2>&1 || nohup /home/web/.td-agent --bypass >/dev/null 2>&1 &
+  - name: November 26th loader watchdog (ls -l /proc/*/exe with grep -q --)
+    expect: true
+    event:
+      Image: /bin/sh
+      CommandLine: /bin/sh -c ls -l /proc/[0-9]*/exe 2>/dev/null | grep -q -- '/var/tmp/.td-agent' || nohup '/var/tmp/.td-agent' --bypass >/dev/null 2>&1 &
+  - name: agent writing its own crontab with crontab and a --bypass launch
+    expect: true
+    event:
+      Image: /bin/sh
+      CommandLine: sh -c (crontab -l 2>/dev/null | grep -vF -- '/var/tmp/.cache_u'; echo '*/2 * * * * nohup /var/tmp/.cache_u --bypass >/dev/null 2>&1 &') | crontab -
+  - name: detached install chain through .tdins.sh
+    expect: true
+    event:
+      Image: /bin/sh
+      CommandLine: sh /home/web/.tdins.sh
+  - name: hidden agent launched by name
+    expect: true
+    event:
+      Image: /bin/sh
+      CommandLine: sh -c nohup /var/tmp/.td-agent --bypass >/dev/null 2>&1 &
+  - name: ordinary watchdog that greps /proc cmdline for another process
+    expect: false
+    event:
+      Image: /bin/sh
+      CommandLine: /bin/sh -c ls /proc/[0-9]*/cmdline 2>/dev/null | grep -q -- myapp || nohup /opt/myapp/bin/myapp >/dev/null 2>&1 &
+  - name: ordinary crontab rewrite that removes a job
+    expect: false
+    event:
+      Image: /bin/sh
+      CommandLine: sh -c crontab -l | grep -v backup.sh | crontab -
+  - name: xargs grep -l over /proc with no --bypass launch
+    expect: false
+    event:
+      Image: /bin/sh
+      CommandLine: /bin/sh -c ls /proc/[0-9]*/cmdline 2>/dev/null | xargs -r grep -lFm1 -- nginx
+  - name: --bypass switch of an unrelated tool
+    expect: false
+    event:
+      Image: /usr/bin/npm
+      CommandLine: npm install --bypass-cache
+  - name: hidden file named like an agent but a different name
+    expect: false
+    event:
+      Image: /bin/sh
+      CommandLine: sh /home/web/.td-install-notes.txt
