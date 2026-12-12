@@ -1,7 +1,7 @@
-name: "n4d 1000637001 — External MCP JSON-RPC initialize"
+name: "n4d 1000637001 - MCP initialize with the n4d client fingerprint"
 
 rule: >-
-  alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"CYFAR ATTACK n4d MCP JSON-RPC initialize from external source"; flow:to_server,established; http.method; content:"POST"; http.request_body; content:"jsonrpc"; content:"initialize"; distance:0; within:80; content:"protocolVersion"; distance:0; within:120; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/n4dnadmesh-c2-coordinated-propagation-system-weaponizes-mcp.md; classtype:attempted-admin; sid:1000637001; rev:2; metadata:created_at 2026_07_10, updated_at 2026_11_23, deployment Ingress;)
+  alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"CYFAR ATTACK n4d MCP initialize probe with clientInfo name n from external source"; flow:to_server,established; http.method; content:"POST"; http.request_body; content:"initialize"; content:"jsonrpc"; content:"2024-11-05"; content:"clientInfo"; pcre:"/\"clientInfo\"\s*:\s*\{[^}]{0,60}?\"name\"\s*:\s*\"n\"\s*[,}]/"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/n4dnadmesh-c2-coordinated-propagation-system-weaponizes-mcp.md; classtype:attempted-admin; sid:1000637001; rev:3; metadata:created_at 2026_07_10, updated_at 2026_12_12, deployment Ingress;)
 
 tests:
   - name: "positive-exact-n4d-payload"
@@ -13,23 +13,10 @@ tests:
       port: 80
       client_ip: "45.144.164.52"
       headers:
-        Content-Type: application/json
-        User-Agent: Go-http-client/1.1
+        Content-Type: "application/json"
+        User-Agent: "Go-http-client/1.1"
       body: >-
         {"id":1,"jsonrpc":"2.0","method":"initialize","params":{"capabilities":{},"clientInfo":{"name":"n","version":"1"},"protocolVersion":"2024-11-05"}}
-
-  - name: "positive-different-mcp-path"
-    expected_sids: [1000637001]
-    request:
-      method: POST
-      uri: /api/mcp
-      host: target.example.com
-      port: 80
-      client_ip: "45.144.164.52"
-      headers:
-        Content-Type: application/json
-      body: >-
-        {"jsonrpc":"2.0","method":"initialize","params":{"protocolVersion":"2024-11-05","clientInfo":{"name":"test","version":"0.1"},"capabilities":{}}}
 
   - name: "positive-sse-path"
     expected_sids: [1000637001]
@@ -40,9 +27,147 @@ tests:
       port: 3000
       client_ip: "183.91.9.63"
       headers:
-        Content-Type: application/json
+        Content-Type: "application/json"
       body: >-
         {"id":1,"jsonrpc":"2.0","method":"initialize","params":{"capabilities":{},"clientInfo":{"name":"n","version":"1"},"protocolVersion":"2024-11-05"}}
+
+  - name: "positive-jsonrpc-member-last"
+    expected_sids: [1000637001]
+    request:
+      method: POST
+      uri: /mcp
+      host: target.example.com
+      port: 80
+      client_ip: "45.144.164.52"
+      headers:
+        Content-Type: "application/json"
+      body: >-
+        {"method":"initialize","params":{"capabilities":{},"clientInfo":{"name":"n","version":"1"},"protocolVersion":"2024-11-05"},"id":1,"jsonrpc":"2.0"}
+
+  - name: "positive-protocolversion-after-long-capabilities"
+    expected_sids: [1000637001]
+    request:
+      method: POST
+      uri: /mcp
+      host: target.example.com
+      port: 80
+      client_ip: "45.144.164.52"
+      headers:
+        Content-Type: "application/json"
+      body: >-
+        {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{"roots":{"listChanged":true},"sampling":{},"experimental":{"feature-one":{"enabled":true},"feature-two":{"enabled":true},"feature-three":{"enabled":true}}},"clientInfo":{"name":"n","version":"1"},"protocolVersion":"2024-11-05"}}
+
+  - name: "positive-pretty-printed-reordered"
+    expected_sids: [1000637001]
+    request:
+      method: POST
+      uri: /messages
+      host: target.example.com
+      port: 80
+      client_ip: "45.144.164.52"
+      headers:
+        Content-Type: "application/json"
+        User-Agent: "Go-http-client/1.1"
+      body: >-
+        { "jsonrpc" : "2.0", "id" : 7, "method" : "initialize", "params" : { "protocolVersion" : "2024-11-05", "capabilities" : { }, "clientInfo" : { "version" : "1", "name" : "n" } } }
+
+  - name: "positive-jsonrpc-batch"
+    expected_sids: [1000637001]
+    request:
+      method: POST
+      uri: /mcp
+      host: target.example.com
+      port: 80
+      client_ip: "45.144.164.52"
+      headers:
+        Content-Type: "application/json"
+        User-Agent: "Go-http-client/1.1"
+      body: >-
+        [{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"clientInfo":{"name":"n","version":"1"},"protocolVersion":"2024-11-05"}},{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}]
+
+  - name: "negative-renamed-client-name"
+    expected_sids: []
+    request:
+      method: POST
+      uri: /api/mcp
+      host: target.example.com
+      port: 80
+      client_ip: "45.144.164.52"
+      headers:
+        Content-Type: "application/json"
+        User-Agent: "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36"
+      body: >-
+        {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"clientInfo":{"name":"claude-code","version":"1.0.0"},"protocolVersion":"2024-11-05"}}
+
+  - name: "negative-legitimate-remote-client-current-protocol"
+    expected_sids: []
+    request:
+      method: POST
+      uri: /mcp
+      host: mcp.example.com
+      port: 443
+      client_ip: "198.51.100.10"
+      headers:
+        Content-Type: "application/json"
+        Accept: "application/json, text/event-stream"
+        Mcp-Protocol-Version: "2025-06-18"
+        User-Agent: "node"
+      body: >-
+        {"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{"sampling":{},"roots":{"listChanged":true}},"clientInfo":{"name":"claude-ai","version":"0.1.0"}}}
+
+  - name: "negative-n8n-client-name-starts-with-n"
+    expected_sids: []
+    request:
+      method: POST
+      uri: /mcp
+      host: tools.example.com
+      port: 80
+      client_ip: "198.51.100.10"
+      headers:
+        Content-Type: "application/json"
+        Accept: "application/json, text/event-stream"
+        User-Agent: "node-fetch"
+      body: >-
+        {"jsonrpc":"2.0","id":0,"method":"initialize","params":{"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"n8n-mcp-client","version":"1.0.0"}}}
+
+  - name: "negative-client-name-nginx"
+    expected_sids: []
+    request:
+      method: POST
+      uri: /mcp
+      host: target.example.com
+      port: 80
+      client_ip: "45.144.164.52"
+      headers:
+        Content-Type: "application/json"
+      body: >-
+        {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"capabilities":{},"clientInfo":{"name":"nginx","version":"1"},"protocolVersion":"2024-11-05"}}
+
+  - name: "negative-name-n-outside-clientinfo"
+    expected_sids: []
+    request:
+      method: POST
+      uri: /mcp
+      host: target.example.com
+      port: 80
+      client_ip: "45.144.164.52"
+      headers:
+        Content-Type: "application/json"
+      body: >-
+        {"jsonrpc":"2.0","id":1,"method":"initialize","params":{"clientInfo":{"name":"claude","version":"1"},"protocolVersion":"2024-11-05","meta":{"name":"n"}}}
+
+  - name: "negative-different-client-name-test"
+    expected_sids: []
+    request:
+      method: POST
+      uri: /api/mcp
+      host: target.example.com
+      port: 80
+      client_ip: "45.144.164.52"
+      headers:
+        Content-Type: "application/json"
+      body: >-
+        {"jsonrpc":"2.0","method":"initialize","params":{"protocolVersion":"2024-11-05","clientInfo":{"name":"test","version":"0.1"},"capabilities":{}}}
 
   - name: "negative-get-not-post"
     expected_sids: []
@@ -53,7 +178,7 @@ tests:
       port: 80
       client_ip: "45.144.164.52"
       headers:
-        User-Agent: Go-http-client/1.1
+        User-Agent: "Go-http-client/1.1"
 
   - name: "negative-tools-list-not-initialize"
     expected_sids: []
@@ -64,11 +189,11 @@ tests:
       port: 80
       client_ip: "45.144.164.52"
       headers:
-        Content-Type: application/json
+        Content-Type: "application/json"
       body: >-
         {"id":2,"jsonrpc":"2.0","method":"tools/list","params":{}}
 
-  - name: "negative-no-protocolVersion"
+  - name: "negative-no-protocolversion"
     expected_sids: []
     request:
       method: POST
@@ -77,7 +202,7 @@ tests:
       port: 80
       client_ip: "45.144.164.52"
       headers:
-        Content-Type: application/json
+        Content-Type: "application/json"
       body: >-
         {"jsonrpc":"2.0","method":"initialize","params":{"capabilities":{}}}
 
@@ -90,6 +215,20 @@ tests:
       port: 80
       client_ip: "45.144.164.52"
       headers:
-        Content-Type: application/json
+        Content-Type: "application/json"
       body: >-
         {"jsonrpc":"2.0","method":"getBalance","params":{"account":"0xdeadbeef"}}
+
+  - name: "negative-internal-client"
+    expected_sids: []
+    request:
+      method: POST
+      uri: /mcp
+      host: target.example.com
+      port: 80
+      client_ip: "10.0.5.100"
+      headers:
+        Content-Type: "application/json"
+      body: >-
+        {"id":1,"jsonrpc":"2.0","method":"initialize","params":{"capabilities":{},"clientInfo":{"name":"n","version":"1"},"protocolVersion":"2024-11-05"}}
+

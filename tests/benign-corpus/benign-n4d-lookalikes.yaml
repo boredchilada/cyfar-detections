@@ -1,0 +1,29 @@
+name: "Look-alikes of the n4d agent download and update-domain traffic"
+requests:
+  - name: "domain-containing-cdnorigin-agent-path"
+    method: GET
+    uri: /api/agent/binary?arch=amd64
+    host: eu.mycdnorigin.net
+    port: 80
+    client_ip: "10.0.0.50"
+    headers:
+      User-Agent: wget
+  - name: "internal-agent-binary-download-from-distribution-server"
+    method: GET
+    uri: /api/agent/binary?arch=amd64&version=2.4.1
+    host: deploy.corp.example
+    port: 80
+    client_ip: "10.0.0.50"
+    server_ip: "10.0.0.20"
+    headers:
+      User-Agent: curl/7.88.1
+      Accept: "*/*"
+  - name: "internal-mcp-client-named-n"
+    method: POST
+    uri: /mcp
+    host: mcp-server.internal
+    port: 3000
+    client_ip: "10.0.5.101"
+    headers:
+      Content-Type: application/json
+    body: '{"id":1,"jsonrpc":"2.0","method":"initialize","params":{"capabilities":{},"clientInfo":{"name":"n","version":"1"},"protocolVersion":"2024-11-05"}}'

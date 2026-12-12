@@ -75,3 +75,40 @@ tests:
       server_ip: "209.99.186.235"
       headers:
         User-Agent: curl/8.18.0
+
+  - name: "positive-updater-fallback-port-9090"
+    expected_sids: [1000637002]
+    request:
+      method: GET
+      uri: /api/agent/binary?arch=amd64
+      host: 209.99.186.235:9090
+      port: 9090
+      client_ip: "10.0.0.50"
+      server_ip: "209.99.186.235"
+      headers:
+        User-Agent: "curl/7.88.1"
+
+  - name: "positive-percent-encoded-arch-and-extra-parameter"
+    expected_sids: [1000637002]
+    request:
+      method: GET
+      uri: /api/agent/full?_=1720584900&arch=%61%72%6d64
+      host: 209.99.186.235
+      port: 80
+      client_ip: "10.0.0.50"
+      server_ip: "209.99.186.235"
+      headers:
+        User-Agent: "curl/8.5.0"
+
+  - name: "positive-http10-decimal-host-no-user-agent"
+    expected_sids: [1000637002]
+    request:
+      client_ip: "10.0.0.50"
+      server_ip: "209.99.186.235"
+      port: 80
+      raw: |+
+        GET /api/agent/full?arch=386 HTTP/1.0
+        host: 3512974059
+        accept: */*
+
+      server_response: "HTTP/1.1 200 OK\nContent-Length: 2\nConnection: close\n\nOK"

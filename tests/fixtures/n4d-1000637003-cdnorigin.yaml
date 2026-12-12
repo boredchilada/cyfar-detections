@@ -1,7 +1,7 @@
 name: "n4d 1000637003 — Agent download from cdnorigin.net"
 
 rule: >-
-  alert http $HOME_NET any -> any any (msg:"CYFAR MALWARE n4d agent download from cdnorigin.net"; flow:to_server,established; http.host; content:"cdnorigin.net"; http.uri; content:"/api/agent/"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/n4dnadmesh-c2-coordinated-propagation-system-weaponizes-mcp.md; classtype:trojan-activity; sid:1000637003; rev:3; metadata:created_at 2026_07_10, updated_at 2026_11_23, deployment Egress;)
+  alert http $HOME_NET any -> any any (msg:"CYFAR MALWARE n4d agent download from cdnorigin.net"; flow:to_server,established; http.host.raw; content:"cdnorigin.net"; nocase; pcre:"/(?:^|\.)cdnorigin\.net\.?(?::[0-9]{1,5})?$/i"; http.uri; content:"/api/agent/"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/n4dnadmesh-c2-coordinated-propagation-system-weaponizes-mcp.md; classtype:trojan-activity; sid:1000637003; rev:4; metadata:created_at 2026_07_10, updated_at 2026_12_12, deployment Egress;)
 
 tests:
   - name: "positive-updater-primary"
@@ -69,3 +69,69 @@ tests:
       client_ip: "10.0.0.50"
       headers:
         User-Agent: Mozilla/5.0
+
+  - name: "positive-subdomain-of-update-domain"
+    expected_sids: [1000637003]
+    request:
+      method: GET
+      uri: /api/agent/binary?arch=amd64
+      host: eu.cdnorigin.net
+      port: 80
+      client_ip: "10.0.0.50"
+      headers:
+        User-Agent: "wget"
+
+  - name: "positive-uppercase-host-with-port"
+    expected_sids: [1000637003]
+    request:
+      method: GET
+      uri: /api/agent/full?arch=amd64
+      host: CDNOrigin.NET:80
+      port: 80
+      client_ip: "10.0.0.50"
+      headers:
+        User-Agent: "wget"
+
+  - name: "positive-fully-qualified-host-with-trailing-dot"
+    expected_sids: [1000637003]
+    request:
+      method: GET
+      uri: /api/agent/full?arch=amd64
+      host: cdnorigin.net.
+      port: 80
+      client_ip: "10.0.0.50"
+      headers:
+        User-Agent: "wget"
+
+  - name: "negative-lookalike-domain-contains-cdnorigin"
+    expected_sids: []
+    request:
+      method: GET
+      uri: /api/agent/binary?arch=amd64
+      host: eu.mycdnorigin.net
+      port: 80
+      client_ip: "10.0.0.50"
+      headers:
+        User-Agent: "wget"
+
+  - name: "negative-update-domain-as-a-label-of-another-domain"
+    expected_sids: []
+    request:
+      method: GET
+      uri: /api/agent/binary?arch=amd64
+      host: cdnorigin.net.example.com
+      port: 80
+      client_ip: "10.0.0.50"
+      headers:
+        User-Agent: "wget"
+
+  - name: "negative-prefixed-label"
+    expected_sids: []
+    request:
+      method: GET
+      uri: /api/agent/binary?arch=amd64
+      host: notcdnorigin.net
+      port: 80
+      client_ip: "10.0.0.50"
+      headers:
+        User-Agent: "wget"

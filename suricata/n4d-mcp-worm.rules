@@ -2,12 +2,17 @@
 # n4d/NadMesh: C2-Coordinated Propagation System Weaponizes MCP
 # https://github.com/boredchilada/cyfar-detections
 #
-# 1000637001  Ingress  - external MCP JSON-RPC initialize (anomalous where MCP is local-only)
+# 1000637001  Ingress  - external MCP initialize with the n4d client fingerprint (clientInfo name "n", protocolVersion 2024-11-05)
 # 1000637002  Egress   - agent download from the Mesh Control C2 IP
-# 1000637003  Egress   - agent download from the cdnorigin.net update domain
+# 1000637003  Egress   - agent download from the cdnorigin.net update domain (the domain or a subdomain of it)
+# 1000637005  Ingress  - external JSON-RPC request whose method name is written with \u00XX ASCII escapes
+#
+# Any external MCP initialize, whatever the client name, is sid 1000583004 in ai-agent-credential-hunter.rules.
 
-alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"CYFAR ATTACK n4d MCP JSON-RPC initialize from external source"; flow:to_server,established; http.method; content:"POST"; http.request_body; content:"jsonrpc"; content:"initialize"; distance:0; within:80; content:"protocolVersion"; distance:0; within:120; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/n4dnadmesh-c2-coordinated-propagation-system-weaponizes-mcp.md; classtype:attempted-admin; sid:1000637001; rev:2; metadata:created_at 2026_07_10, updated_at 2026_11_23, deployment Ingress;)
+alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"CYFAR ATTACK n4d MCP initialize probe with clientInfo name n from external source"; flow:to_server,established; http.method; content:"POST"; http.request_body; content:"initialize"; content:"jsonrpc"; content:"2024-11-05"; content:"clientInfo"; pcre:"/\"clientInfo\"\s*:\s*\{[^}]{0,60}?\"name\"\s*:\s*\"n\"\s*[,}]/"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/n4dnadmesh-c2-coordinated-propagation-system-weaponizes-mcp.md; classtype:attempted-admin; sid:1000637001; rev:3; metadata:created_at 2026_07_10, updated_at 2026_12_12, deployment Ingress;)
 
 alert http $HOME_NET any -> 209.99.186.235 any (msg:"CYFAR MALWARE n4d agent download from Mesh Control C2"; flow:to_server,established; http.uri; content:"/api/agent/"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/n4dnadmesh-c2-coordinated-propagation-system-weaponizes-mcp.md; classtype:trojan-activity; sid:1000637002; rev:3; metadata:created_at 2026_07_10, updated_at 2026_11_23, deployment Egress;)
 
-alert http $HOME_NET any -> any any (msg:"CYFAR MALWARE n4d agent download from cdnorigin.net"; flow:to_server,established; http.host; content:"cdnorigin.net"; http.uri; content:"/api/agent/"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/n4dnadmesh-c2-coordinated-propagation-system-weaponizes-mcp.md; classtype:trojan-activity; sid:1000637003; rev:3; metadata:created_at 2026_07_10, updated_at 2026_11_23, deployment Egress;)
+alert http $HOME_NET any -> any any (msg:"CYFAR MALWARE n4d agent download from cdnorigin.net"; flow:to_server,established; http.host.raw; content:"cdnorigin.net"; nocase; pcre:"/(?:^|\.)cdnorigin\.net\.?(?::[0-9]{1,5})?$/i"; http.uri; content:"/api/agent/"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/n4dnadmesh-c2-coordinated-propagation-system-weaponizes-mcp.md; classtype:trojan-activity; sid:1000637003; rev:4; metadata:created_at 2026_07_10, updated_at 2026_12_12, deployment Egress;)
+
+alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"CYFAR ATTACK n4d JSON-RPC method written with unicode escapes from external source"; flow:to_server,established; http.method; content:"POST"; http.request_body; content:"jsonrpc"; pcre:"/\"method\"\s*:\s*\"[^\"]{0,24}\\u00[2-7][0-9a-f]/i"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/n4dnadmesh-c2-coordinated-propagation-system-weaponizes-mcp.md; classtype:attempted-recon; sid:1000637005; rev:1; metadata:created_at 2026_12_12, updated_at 2026_12_12, deployment Ingress;)
