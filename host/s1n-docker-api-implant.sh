@@ -1,7 +1,7 @@
 #!/bin/sh
 # CYFAR HUNTING s1n Linux host triage
-# https://github.com/boredchilada/cyfar-detections/blob/main/actors/five-ways-to-land-one-implant-s1n-1-5-against-an-exposed-docker-api.md
-# Five Ways to Land One Implant: s1n-1.5 Against an Exposed Docker API
+# https://github.com/boredchilada/cyfar-detections/blob/main/actors/four-ways-to-stage-one-implant-s1n-1-5-against-an-exposed-docker-api.md
+# Four Ways to Stage One Implant: s1n-1.5 Against an Exposed Docker API
 #
 # Read-only. Run as root. Prints FOUND (s1n artifact) and REVIEW (needs a human look) lines.
 # Exit 0: clean. Exit 1: at least one FOUND or REVIEW line. Exit 2: a check could not run
@@ -60,7 +60,7 @@ $f
     has '"first_seen"' "$d/agent.state" && has '"last_ok"' "$d/agent.state" && found "s1n agent state (dead-man timers): $d/agent.state"
   fi
 }
-for d in "$R/usr/lib/systemd/systemd-resolved-helper" "$R/tmp/.rr" "$R/tmp/.s1n" "$R/.rr"; do
+for d in "$R/usr/lib/systemd/systemd-resolved-helper" "$R/tmp/.rr" "$R/tmp/.s1n" "$R/.rr" "$R/root/.rr"; do
   [ -e "$d" ] && review "s1n staging or install folder: $d"
   check_conf "$d/agent.json"
 done
@@ -133,7 +133,7 @@ for h in $homes; do
     grep -qF '# c2-hijack-' "$f" 2>/dev/null && found "sudo/ssh interceptor block in $f"
     grep -qF '# c2-shadow-' "$f" 2>/dev/null && found "agent relaunch block in $f"
   done
-  [ -f "$h/.cache/.sess" ] && review "possible interceptor log (sudo passwords, ssh targets): $h/.cache/.sess"
+  [ -f "$h/.cache/.sess" ] && review "possible interceptor log (ssh command lines, sudo use): $h/.cache/.sess"
 done
 
 # 5. Collector bundles in temp folders.

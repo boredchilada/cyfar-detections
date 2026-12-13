@@ -8,8 +8,9 @@ description: >-
   including the malformed AGENT_{...}= form seen in Docker exec launches.
 author: Cyfar
 date: 2026-12-12
+modified: 2026-12-13
 references:
-  - https://github.com/boredchilada/cyfar-detections/blob/main/actors/five-ways-to-land-one-implant-s1n-1-5-against-an-exposed-docker-api.md
+  - https://github.com/boredchilada/cyfar-detections/blob/main/actors/four-ways-to-stage-one-implant-s1n-1-5-against-an-exposed-docker-api.md
 logsource:
   product: linux
   category: process_creation

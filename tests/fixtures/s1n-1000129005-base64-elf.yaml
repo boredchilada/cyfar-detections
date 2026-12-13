@@ -1,5 +1,5 @@
 name: CYFAR ATTACK ELF pushed as base64 text through Docker exec or create
-rule: alert http any any -> $HOME_NET any (msg:"CYFAR ATTACK ELF pushed as base64 text through Docker exec or create"; flow:established,to_server; http.method; content:"POST"; http.uri; pcre:"/\/(?:v[0-9.]+\/)?containers\/(?:create|[^\/?]+\/exec)(?:[?\/]|$)/i"; http.request_body; content:"f0VMRg"; fast_pattern; content:"base64"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/five-ways-to-land-one-implant-s1n-1-5-against-an-exposed-docker-api.md; classtype:trojan-activity; sid:1000129005; rev:1; metadata:created_at 2026_12_12, updated_at 2026_12_12;)
+rule: alert http any any -> $HOME_NET any (msg:"CYFAR ATTACK ELF pushed as base64 text through Docker exec or create"; flow:established,to_server; http.method; content:"POST"; http.uri; pcre:"/\/(?:v[0-9.]+\/)?containers\/(?:create|[^\/?]+\/exec)(?:[?\/]|$)/i"; http.request_body; content:"f0VMRg"; fast_pattern; content:"base64"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/four-ways-to-stage-one-implant-s1n-1-5-against-an-exposed-docker-api.md; classtype:trojan-activity; sid:1000129005; rev:2; metadata:created_at 2026_12_12, updated_at 2026_12_13;)
 tests:
 - name: 'negative (other s1n rule) exec: agent.json heredoc + AGENT_CONF launch'
   expected_sids: []

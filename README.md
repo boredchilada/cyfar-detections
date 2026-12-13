@@ -20,7 +20,7 @@ Each rule traces back to a specific engagement on the blog. The report has the c
 - [Highway to VShell: cPanel Cron Jobs, a Docker Upload, and SNOWLIGHT](./actors/highway-to-vshell-cpanel-cron-jobs-a-docker-upload-and-snowlight.md)
 - [Before the Clipboard: A cogni WordPress Kit Feeding DPRK's Contagious Interview](./actors/cogni-cleaner-wordpress-clickfix-etherhiding.md)
 - ["give me the mcp token": An ARTEX-Linked Operator Hunts Cloud and AI Keys](./actors/ai-agent-credential-hunter.md) (report not yet published)
-- [Five Ways to Land One Implant: s1n-1.5 Against an Exposed Docker API](./actors/five-ways-to-land-one-implant-s1n-1-5-against-an-exposed-docker-api.md) (report not yet published)
+- [Four Ways to Stage One Implant: s1n-1.5 Against an Exposed Docker API](./actors/four-ways-to-stage-one-implant-s1n-1-5-against-an-exposed-docker-api.md) (report not yet published)
 
 ## What's in here
 
@@ -234,9 +234,9 @@ Actor page: [actors/ai-agent-credential-hunter.md](./actors/ai-agent-credential-
 
 ### s1n Linux implant delivered through the Docker Engine API
 
-Five Ways to Land One Implant: s1n-1.5 Against an Exposed Docker API (report not yet published)
+Four Ways to Stage One Implant: s1n-1.5 Against an Exposed Docker API (report not yet published)
 
-Actor page: [actors/five-ways-to-land-one-implant-s1n-1-5-against-an-exposed-docker-api.md](./actors/five-ways-to-land-one-implant-s1n-1-5-against-an-exposed-docker-api.md)
+Actor page: [actors/four-ways-to-stage-one-implant-s1n-1-5-against-an-exposed-docker-api.md](./actors/four-ways-to-stage-one-implant-s1n-1-5-against-an-exposed-docker-api.md)
 
 | File | Type | Rules |
 |------|------|-------|

@@ -1,5 +1,5 @@
 // s1n-docker-api-implant.yar
-// Five Ways to Land One Implant: s1n-1.5 Against an Exposed Docker API
+// Four Ways to Stage One Implant: s1n-1.5 Against an Exposed Docker API
 // https://github.com/boredchilada/cyfar-detections
 
 rule CYFAR_MALWARE_s1n_Agent_Kit_Source
@@ -9,7 +9,7 @@ rule CYFAR_MALWARE_s1n_Agent_Kit_Source
         author = "Cyfar"
         category = "malware"
         date = "2026-12-12"
-        reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/five-ways-to-land-one-implant-s1n-1-5-against-an-exposed-docker-api.md"
+        reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/four-ways-to-stage-one-implant-s1n-1-5-against-an-exposed-docker-api.md"
         sha256 = "fbb354e5bc96920013b209c1d548fe3839bfa4af8a2f934af3956ef99978d7c9"
 
     strings:
@@ -65,7 +65,7 @@ rule CYFAR_MALWARE_s1n_PyInstaller_Build
         author = "Cyfar"
         category = "malware"
         date = "2026-12-12"
-        reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/five-ways-to-land-one-implant-s1n-1-5-against-an-exposed-docker-api.md"
+        reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/four-ways-to-stage-one-implant-s1n-1-5-against-an-exposed-docker-api.md"
         sha256 = "42a822dbb4559f954fb9627d64d8c955f50c63cf49423e1af18e4bd092d89e95"
 
     strings:

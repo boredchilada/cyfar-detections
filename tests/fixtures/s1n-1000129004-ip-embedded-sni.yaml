@@ -1,5 +1,5 @@
 name: CYFAR HUNTING TLS to IP-embedded sslip.io or nip.io name
-rule: alert tls $HOME_NET any -> $EXTERNAL_NET any (msg:"CYFAR HUNTING TLS to IP-embedded sslip.io or nip.io name"; flow:established,to_server; tls.sni; content:"ip.io"; nocase; fast_pattern; pcre:"/(?:^|[.-])(?:(?:25[0-5]|2[0-4][0-9]|1?[0-9]{1,2})(?:[.-](?:25[0-5]|2[0-4][0-9]|1?[0-9]{1,2})){3}|[0-9a-f]{8}|(?:[0-9a-f]{1,4}-){7}[0-9a-f]{1,4}|(?:[0-9a-f]{1,4}(?:-[0-9a-f]{1,4}){0,6})?--(?:[0-9a-f]{1,4}(?:-[0-9a-f]{1,4}){0,6})?)\.(?:sslip|nip)\.io\.?$/i"; pcre:!"/(?:^|[.-])(?:127|10|192[.-]168|172[.-](?:1[6-9]|2[0-9]|3[01]))[.-][0-9]{1,3}[.-][0-9]{1,3}(?:[.-][0-9]{1,3})?\.(?:sslip|nip)\.io\.?$/i"; threshold:type limit, track by_both, count 1, seconds 3600; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/five-ways-to-land-one-implant-s1n-1-5-against-an-exposed-docker-api.md; classtype:policy-violation; sid:1000129004; rev:1; metadata:created_at 2026_12_12, updated_at 2026_12_12;)
+rule: alert tls $HOME_NET any -> $EXTERNAL_NET any (msg:"CYFAR HUNTING TLS to IP-embedded sslip.io or nip.io name"; flow:established,to_server; tls.sni; content:"ip.io"; nocase; fast_pattern; pcre:"/(?:^|[.-])(?:(?:25[0-5]|2[0-4][0-9]|1?[0-9]{1,2})(?:[.-](?:25[0-5]|2[0-4][0-9]|1?[0-9]{1,2})){3}|[0-9a-f]{8}|(?:[0-9a-f]{1,4}-){7}[0-9a-f]{1,4}|(?:[0-9a-f]{1,4}(?:-[0-9a-f]{1,4}){0,6})?--(?:[0-9a-f]{1,4}(?:-[0-9a-f]{1,4}){0,6})?)\.(?:sslip|nip)\.io\.?$/i"; pcre:!"/(?:^|[.-])(?:(?:127|10)[.-][0-9]{1,3}[.-][0-9]{1,3}[.-][0-9]{1,3}|(?:192[.-]168|172[.-](?:1[6-9]|2[0-9]|3[01]))[.-][0-9]{1,3}[.-][0-9]{1,3})\.(?:sslip|nip)\.io\.?$/i"; threshold:type limit, track by_both, count 1, seconds 3600; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/four-ways-to-stage-one-implant-s1n-1-5-against-an-exposed-docker-api.md; classtype:policy-violation; sid:1000129004; rev:2; metadata:created_at 2026_12_12, updated_at 2026_12_13;)
 tests:
 - name: positive dashed IP sslip.io name (the s1n C2 name)
   expected_sids:
@@ -61,3 +61,33 @@ tests:
     server_ip: 203.0.113.50
     port: 443
     raw_hex: 16030100c7010000c30303e55a4b167b196542015658015f33a409401a224c80f9266d935a6ed661e2b3d000001c130113021303c02fc030c02bc02c009e009f009c009d0035002f00ff0100007e00000019001700001472656769737472792d312e646f636b65722e696f000b00020100000a00080006001d0017001800230000000d000a0008080408050403040100170000002b00050403040303002d00020101003300260024001d00207057144fa2baf53b7149dd15807cf562c0c5827648ad29b9b3d3209b97d737d1
+- name: positive public address whose second number is 10
+  expected_sids:
+  - 1000129004
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 203.0.113.50
+    port: 443
+    raw_hex: 16030100c9010000c50303e35d70350ac071cc4f98308e5fe4f755101e3950ef220311cf596fdcd4b8c7e700001c130113021303c02fc030c02bc02c009e009f009c009d0035002f00ff010000800000001b001900001638372d31302d3232352d3132392e73736c69702e696f000b00020100000a00080006001d0017001800230000000d000a0008080408050403040100170000002b00050403040303002d00020101003300260024001d00205c486403ab9101c15e67198a855d8aa0a7eb224feab26fff4fd52e599f5e0059
+- name: positive public address whose second number is 127
+  expected_sids:
+  - 1000129004
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 203.0.113.50
+    port: 443
+    raw_hex: 16030100c3010000bf0303e9a06d77b6c01253e84f61aa1658eef8cdbfd179cd270f60e1c3ea38578bf4bc00001c130113021303c02fc030c02bc02c009e009f009c009d0035002f00ff0100007a000000150013000010352e3132372e312e322e6e69702e696f000b00020100000a00080006001d0017001800230000000d000a0008080408050403040100170000002b00050403040303002d00020101003300260024001d00203afeb5085c83ae7902390588207e41e195cb9b95ff8ed93329707ad7165be940
+- name: negative RFC1918 10/8 address with all four numbers
+  expected_sids: []
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 203.0.113.50
+    port: 443
+    raw_hex: 16030100c7010000c30303eb33edae59b4a2824d9f69f9d239b6f70ea3c2e585cf36346c60bb27390e082a00001c130113021303c02fc030c02bc02c009e009f009c009d0035002f00ff0100007e00000019001700001431302d31302d31302d31302e73736c69702e696f000b00020100000a00080006001d0017001800230000000d000a0008080408050403040100170000002b00050403040303002d00020101003300260024001d0020bc3847a742ca3c8c568c3789f21f6eadc6e5d751979a6489fc686e8dab0f4789
+- name: negative 192.168 address behind a subdomain
+  expected_sids: []
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 203.0.113.50
+    port: 443
+    raw_hex: 16030100cc010000c803035a20aeb680a15ca6bafd2f5e743b37b1cc0cc2fedb9dce7dd29a63b6b37a097500001c130113021303c02fc030c02bc02c009e009f009c009d0035002f00ff010000830000001e001c0000196170702e3139322d3136382d312d32302e73736c69702e696f000b00020100000a00080006001d0017001800230000000d000a0008080408050403040100170000002b00050403040303002d00020101003300260024001d0020eaacbb347cba7b084009f54c23c7ad2ca2b73e6bc894a89706dbf4b5fa9ed4f9
