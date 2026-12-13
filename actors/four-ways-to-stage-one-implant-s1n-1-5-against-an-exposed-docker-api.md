@@ -8,7 +8,9 @@ On November 7th, 2026, one source used an unauthenticated Docker Engine API to s
 |------|------|-------------------|-----------------|
 | [`suricata/s1n-docker-api-implant.rules`](../suricata/s1n-docker-api-implant.rules) | Suricata | `sid:1000129001` | Docker API exec, create, archive or build request that sets `AGENT_CONF` (or the malformed `AGENT_{...}` form) to an `agent.json` next to a detached start, the `.rr` staging folder, a build name or the unit name |
 | same file | Suricata | `sid:1000129006` | Docker API request that writes `agent.json` from a heredoc with the `psk`, `pin`, `endpoint` and `sleep` keys |
-| same file | Suricata | `sid:1000129002` | Docker API request that stages kit files under `.r`, `.rr` or `.r2`, sets the installer's `C2_*` variables, or fetches `/drop/stager.sh` |
+| same file | Suricata | `sid:1000129002` | Docker API request that stages `agent.json`, `run.sh` or a `z1`, `z2`, `zA` or `z7` build under `.r`, `.rr` or `.r2` |
+| same file | Suricata | `sid:1000129007` | Docker API request that sets the installer's `C2_UNIT`, `C2_DIR`, `C2_AGENT_ID`, `C2_TTL_DAYS`, `C2_ORPHAN_DAYS` or `C2_NO_DEADMAN` variable |
+| same file | Suricata | `sid:1000129008` | Docker API request that fetches `/drop/stager.sh` |
 | same file | Suricata | `sid:1000129005` | Docker exec or container create body that carries base64 ELF text (`f0VMRg`) together with a base64 decode, the form of this source's exec size tests |
 | same file | Suricata | `sid:1000129003` | Docker exec body with the operator's egress check (`NOEGRESS` marker) |
 | same file | Suricata | `sid:1000129004` | Hunting: TLS from your network to a public IP spelled inside an sslip.io or nip.io name (dotted, dashed, hex and IPv6 forms; dotted and dashed IPv4 loopback and RFC 1918 names excluded; one alert per pair per hour) |
@@ -28,5 +30,5 @@ Scope notes:
 
 ## Tests
 
-- Suricata fixtures: `tests/fixtures/s1n-1000129001-agent-launch.yaml` through `tests/fixtures/s1n-1000129006-heredoc-config.yaml` (one file per SID).
+- Suricata fixtures: `tests/fixtures/s1n-1000129001-agent-launch.yaml` through `tests/fixtures/s1n-1000129008-installer-drop-path.yaml` (one file per SID).
 - Sigma fixtures: `tests/sigma/fixtures/s1n-docker-api-implant-linux-persistence.yml` and `tests/sigma/fixtures/s1n-docker-api-implant-linux-process.yml`.

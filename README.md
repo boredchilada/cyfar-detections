@@ -240,7 +240,7 @@ Actor page: [actors/four-ways-to-stage-one-implant-s1n-1-5-against-an-exposed-do
 
 | File | Type | Rules |
 |------|------|-------|
-| `suricata/s1n-docker-api-implant.rules` | Suricata | 6 (agent launch with `AGENT_CONF` and `agent.json`, heredoc agent config, staging folder or installer, base64 ELF through exec or create, operator egress check, hunting rule for TLS to IP-embedded sslip.io or nip.io names) |
+| `suricata/s1n-docker-api-implant.rules` | Suricata | 8 (agent launch with `AGENT_CONF` and `agent.json`, heredoc agent config, staging folder, installer variable, installer drop path, base64 ELF through exec or create, operator egress check, hunting rule for TLS to IP-embedded sslip.io or nip.io names) |
 | `yara/s1n-docker-api-implant.yar` | YARA | 2 (agent, collector, exploit module and installer source; PyInstaller builds) |
 | `sigma/s1n-docker-api-implant-linux-persistence.yml` | Sigma | 1 (Linux `file_event` for the `systemd-resolved-helper` unit, install folders, keeper and autostart files) |
 | `sigma/s1n-docker-api-implant-linux-process.yml` | Sigma | 1 (Linux `process_creation` for unit commands, installer `C2_*` overrides and agent launches) |
