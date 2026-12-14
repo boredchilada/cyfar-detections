@@ -193,6 +193,12 @@ def run_benign(repo, slug, work):
     if not m:
         return {"error": (proc.stdout + proc.stderr)[-400:]}
     cases, fp, invalid, config = (int(x) for x in m.groups())
+    # the count must be the number of requests in the corpus specs on disk, and never zero
+    expected = 0
+    for spec in glob.glob(os.path.join(repo, "tests", "benign-corpus", "*.y*ml")):
+        expected += len((mr.read_yaml(spec) or {}).get("requests") or [])
+    if cases == 0 or cases != expected:
+        return {"error": f"the benign run counted {cases} case(s) but the corpus holds {expected}"}
     return {"cases": cases, "false_positives": fp, "invalid": invalid, "configuration_errors": config}
 
 
@@ -218,7 +224,7 @@ def run_yara(repo, work):
 
 
 SAMPLE_STATUSES = {"PASS", "FAIL", "UNVERIFIED"}
-SAMPLE_ENTRY_KEYS = {"rule", "rule_file", "sha256", "status", "rule_file_sha256", "detail", "size_bytes", "fired"}
+SAMPLE_ENTRY_KEYS = {"rule", "rule_file", "sha256", "status", "rule_file_sha256", "detail", "reason", "size_bytes", "fired"}
 LANE_FILE_LIMIT = 5 * 1024 * 1024
 
 
@@ -229,7 +235,7 @@ def load_json_limited(path):
         return json.load(handle)
 
 
-def load_sample_dir(folder, commit):
+def load_sample_dir(folder, commit, lock_sha):
     """Read the JSON the REMnux wrapper returned. Returns (results entries, receipt of the lane or None, notes)."""
     out, notes = {}, []
     receipt_path = os.path.join(folder, "yara-lane-receipt.json")
@@ -243,16 +249,29 @@ def load_sample_dir(folder, commit):
     path = os.path.join(folder, "yara-samples.json")
     if os.path.exists(path):
         doc = load_json_limited(path)
+        if doc.get("commit") != commit:
+            notes.append(f"yara-samples.json is for commit {str(doc.get('commit'))[:10]}, this run is {str(commit)[:10]}; ignored")
+            doc = None
+    else:
+        doc = None
+    if doc is not None:
         for rid, entry in doc.get("rules", {}).items():
             extra = set(entry) - SAMPLE_ENTRY_KEYS
             if extra or entry.get("status") not in SAMPLE_STATUSES:
                 raise SystemExit(f"{path}: entry {rid} has fields or a status the lane does not produce: {sorted(extra)}")
         out["yara_samples"] = {"engine": {"name": "yara-sample-lane", "label": "sample lane, yara-python "
                                f"{doc['engine']['yara_python']}, libyara {doc['engine']['yara']}, image {str(receipt.get('image_id'))[:19]}"},
-                               "rules": doc["rules"], "counts": doc.get("counts")}
+                               "rules": doc["rules"], "counts": doc.get("counts"),
+                               "compile_errors": doc.get("compile_errors") or {}}
     path = os.path.join(folder, "yara-goodware.json")
-    if os.path.exists(path):
-        doc = load_json_limited(path)
+    doc = load_json_limited(path) if os.path.exists(path) else None
+    if doc is not None and doc.get("commit") != commit:
+        notes.append(f"yara-goodware.json is for commit {str(doc.get('commit'))[:10]}, this run is {str(commit)[:10]}; ignored")
+        doc = None
+    if doc is not None and doc.get("lock_sha256") != lock_sha:
+        notes.append("yara-goodware.json was built from a different goodware.lock than this commit's; ignored")
+        doc = None
+    if doc is not None:
         out["yara_goodware"] = {"engine": {"name": "yara-goodware-lane", "label": "goodware lane, lock sha256 "
                                 f"{doc['lock_sha256'][:12]}"}, "doc": doc}
     return out, receipt, notes
@@ -365,7 +384,8 @@ def main():
         results = {k: v for k, v in results.items() if v}
         yara_lane = None
         if args.samples:
-            extra_results, yara_lane, lane_notes = load_sample_dir(args.samples, commit)
+            lock_sha = mr.sha256_file(os.path.join(repo, "tests", "yara", "goodware.lock"))
+            extra_results, yara_lane, lane_notes = load_sample_dir(args.samples, commit, lock_sha)
             results.update(extra_results)
             for note in lane_notes:
                 print("note: " + note)

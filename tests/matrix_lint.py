@@ -46,7 +46,8 @@ PLANT_LIMIT = 16 * 1024
 FIXTURE_LIMIT = 100 * 1024
 SAMPLE_ROOT = posixpath.normpath(os.environ.get("MATRIX_SAMPLE_ROOT", "/corpus")).rstrip("/") + "/"
 MATRIX_SCOPE = ("tests/matrix/", "tests/host/cases/")
-PRIVATE_SCOPE = ("tests/matrix/", "tests/host/cases/", "tests/matrix_", "tests/host_lane_a.py", "tests/run_matrix.sh", "README.md")
+PRIVATE_SCOPE = ("tests/matrix/", "tests/host/cases/", "tests/matrix_", "tests/host_lane_a.py", "tests/run_matrix.sh", "README.md",
+                 "tests/remnux_sample_lane.sh", "tests/yara/remote_run.sh", "tests/yara/sample_lane.py", "tests/yara/goodware_build.py")
 
 
 def tracked_files(repo):

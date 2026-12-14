@@ -427,9 +427,11 @@ def lookup_result(results, case):
 # Cells
 # ---------------------------------------------------------------------------------------------------------
 
-def sample_cell(rule, sample, file_sha, accepted, manifest_entry):
+def sample_cell(rule, sample, file_sha, accepted, manifest_entry, compile_error=None):
     """Cell for a YARA malicious class from the sample lane result of this rule."""
     if sample is None:
+        if compile_error:
+            return "UNVERIFIED", f"the rule file did not compile in the sample lane: {compile_error}"
         status, note = "UNVERIFIED", "sample lane not run (synthetic cases are edge cases)"
     elif sample.get("rule_file_sha256") != file_sha:
         status, note = "UNVERIFIED", "the sample result is for a different revision of the rule file"
@@ -439,6 +441,8 @@ def sample_cell(rule, sample, file_sha, accepted, manifest_entry):
         return "FAIL", "the verified sample does not fire the rule"
     else:
         status, note = "UNVERIFIED", sample.get("detail", "sample not verified")
+        if sample.get("reason") == "hash-mismatch":
+            return status, note  # an operator approval never covers a corpus integrity problem
     if accepted:
         if not (manifest_entry or {}).get("validation_note"):
             return status, note + "; accepted in the internal file, but the manifest has no validation_note"
@@ -447,35 +451,55 @@ def sample_cell(rule, sample, file_sha, accepted, manifest_entry):
 
 
 def goodware_cell(rule, manifest_entry, goodware, file_sha, mode):
-    """Return (status or None, note or None) for the goodware corpus result of a YARA rule's benign class."""
+    """Return (status or None, note or None) for the goodware corpus result of a YARA rule's benign class.
+
+    The goodware check only counts files that were scanned, by the format they were detected as. Anything the lane
+    did not verify or could not scan makes the cell UNVERIFIED; a hit is a FAIL.
+    """
     if rule["format"] != "yara":
         return None, None
     if goodware is None:
         return ("UNVERIFIED", "goodware lane not run") if mode == "release" else (None, None)
     fname = rule["file"].split("/")[-1]
+    if fname in goodware.get("compile_errors", {}):
+        return "UNVERIFIED", f"the rule file did not compile in the goodware lane: {goodware['compile_errors'][fname]}"
     if goodware.get("rule_files", {}).get(fname) != file_sha:
         return "UNVERIFIED", "the goodware result is for a different revision of the rule file"
-    formats = (manifest_entry or {}).get("goodware_formats") or []
-    if not formats:
-        return None, "goodware: no format declared in the manifest"
-    notes, status = [], None
-    for fmt in formats:
-        sources = [s for s in goodware["sources"].values() if s["format"] == fmt]
-        built = [s for s in sources if s["status"] == "PASS"]
-        if not built:
-            notes.append(f"no goodware for format {fmt}")
-            if sources:
-                status = "UNVERIFIED"
-            continue
-        notes.append(f"goodware {fmt}: {goodware['files_scanned_by_format'].get(fmt, 0)} files")
     hits = goodware["hits"].get(rule["title"], [])
     if hits:
         return "FAIL", f"{len(hits)} goodware file(s) fire the rule"
-    return status, ", ".join(notes) + ", 0 hits"
+    formats = (manifest_entry or {}).get("goodware_formats") or []
+    if not formats:
+        return ("UNVERIFIED", "goodware: the manifest declares no goodware_formats for this rule") if mode == "release" \
+            else (None, "goodware: no format declared in the manifest")
+    scanned_by = goodware.get("files_scanned_by_format", {})
+    errors_by = goodware.get("scan_errors_by_format", {})
+    status, counted, problems, nothing = None, [], [], []
+    for fmt in formats:
+        sources = [s for s in goodware["sources"].values() if s["format"] == fmt]
+        if not sources:
+            nothing.append(fmt)
+            continue
+        not_built = [s for s in sources if s["status"] != "PASS"]
+        if not_built:
+            problems.append(f"{len(not_built)} of {len(sources)} {fmt} goodware source(s) not verified")
+        if errors_by.get(fmt):
+            problems.append(f"{errors_by[fmt]} {fmt} file(s) could not be scanned")
+        if scanned_by.get(fmt, 0) == 0:
+            problems.append(f"no {fmt} file was scanned")
+        else:
+            counted.append(f"{scanned_by[fmt]} {fmt} files")
+    if problems:
+        status = "UNVERIFIED"
+    notes = []
+    if counted:
+        notes.append("goodware: " + ", ".join(counted) + (", 0 hits" if not problems else ""))
+    notes += [f"no goodware for format {f}" for f in nothing] + problems
+    return status, "; ".join(notes)
 
 
 def cell_status(rule, cls, pairs, manifest_entry, mode="check", sample=None, file_sha=None, accepted=False,
-                goodware=None):
+                goodware=None, compile_error=None):
     """Return (status, note) for one rule and class."""
     mine = [p for p in pairs if p["rule"] == rule["id"] and p["class"] == cls]
     soft = rule["category"] not in STRICT
@@ -484,7 +508,7 @@ def cell_status(rule, cls, pairs, manifest_entry, mode="check", sample=None, fil
     if cls == "malicious":
         if not mine:
             if rule["format"] == "yara":
-                return sample_cell(rule, sample, file_sha, accepted, manifest_entry)
+                return sample_cell(rule, sample, file_sha, accepted, manifest_entry, compile_error)
             return "MISSING", "no targeted malicious case"
         own = [p for p in mine if not p["covered_by"]]
         if not own:
@@ -557,12 +581,13 @@ def judge(eng, results, mode="check"):
     manifest = eng["manifest"] or {}
     samples = (results.get("yara_samples") or {}).get("rules") or {}
     goodware = (results.get("yara_goodware") or {}).get("doc")
+    sample_compile_errors = (results.get("yara_samples") or {}).get("compile_errors") or {}
     accepted = accepted_rules(eng)
     for rid, rule in eng["rules"].items():
         entry = manifest.get(rid)
         file_sha = eng["files"].get(rule["file"])
         cells[rid] = {cls: cell_status(rule, cls, pairs, entry, mode, samples.get(rule["title"]), file_sha, rid in accepted,
-                                       goodware) for cls in CLASSES}
+                                       goodware, sample_compile_errors.get(rule["file"].split("/")[-1])) for cls in CLASSES}
     return {"pairs": pairs, "cells": cells, "errors": errors, "label_errors": label_errors}
 
 

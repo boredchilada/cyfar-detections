@@ -118,6 +118,32 @@ def scan(compiled, path):
     return sorted(m.rule for m in compiled.match(filepath=path, timeout=SCAN_TIMEOUT))
 
 
+MACHO_MAGIC = (b"\xfe\xed\xfa\xce", b"\xfe\xed\xfa\xcf", b"\xce\xfa\xed\xfe", b"\xcf\xfa\xed\xfe")
+
+
+def detect_format(path):
+    """Format of a file by magic bytes or extension: pe, macho, elf, php, js, or other. None when unreadable."""
+    try:
+        with open(path, "rb") as handle:
+            head = handle.read(4096)
+    except OSError:
+        return None
+    if head[:2] == b"MZ":
+        return "pe"
+    if head[:4] == b"\x7fELF":
+        return "elf"
+    if head[:4] in MACHO_MAGIC:
+        return "macho"
+    if head[:4] == b"\xca\xfe\xba\xbe" and len(head) >= 8 and int.from_bytes(head[4:8], "big") <= 30:
+        return "macho"  # fat binary; a Java class has a version number above 30 here
+    name = path.lower()
+    if name.endswith((".php", ".phtml", ".inc")) or b"<?php" in head:
+        return "php"
+    if name.endswith((".js", ".mjs", ".cjs")):
+        return "js"
+    return "other"
+
+
 def write_out(doc, default_name):
     out = os.environ.get("SAMPLE_JSON", "/out/" + default_name)
     with open(out, "w", encoding="utf-8") as handle:
@@ -149,8 +175,10 @@ def mode_samples():
         entry["rule_file_sha256"] = sha256_text_file(os.path.join(ROOT, "yara", fname))
         if not digest or not HEX64.match(digest):
             entry["detail"] = "the rule has no meta sha256"
+            entry["reason"] = "no-meta-hash"
         elif not located.get(digest):
             entry["detail"] = "sample not in the corpus"
+            entry["reason"] = "missing"
         else:
             if digest not in cache:
                 actual = sha256_stream(located[digest])
@@ -159,6 +187,7 @@ def mode_samples():
             entry["size_bytes"] = cache[digest]["size"]
             if actual != digest:
                 entry["detail"] = "hash mismatch: the stored file does not match meta sha256"
+                entry["reason"] = "hash-mismatch"
             else:
                 fired = scan(compiled[fname], located[digest])
                 entry["fired"] = fired
@@ -229,6 +258,9 @@ def mode_goodware():
         return 3
     hits = {}
     scanned = {}
+    errors_by_format = {}
+    error_files = []
+    other_files = 0
     for src in lock["sources"]:
         entry = sources[src["id"]]
         if entry["status"] != "PASS":
@@ -240,14 +272,25 @@ def mode_goodware():
                 if os.path.islink(path) or not os.path.isfile(path):
                     continue
                 rel = os.path.relpath(path, root).replace(os.sep, "/")
-                scanned[src["format"]] = scanned.get(src["format"], 0) + 1
+                fmt = detect_format(path)
+                failed = fmt is None or not compiled
+                fmt = fmt or "other"
                 for fname, rules in compiled.items():
                     try:
                         fired = scan(rules, path)
                     except yara.Error:
+                        failed = True
                         continue
                     for rid in fired:
                         hits.setdefault(rid, []).append({"source": src["id"], "file": rel})
+                if failed:
+                    errors_by_format[fmt] = errors_by_format.get(fmt, 0) + 1
+                    if len(error_files) < 20:
+                        error_files.append({"source": src["id"], "file": rel})
+                elif fmt == "other":
+                    other_files += 1
+                else:
+                    scanned[fmt] = scanned.get(fmt, 0) + 1
     doc = {
         "kind": "yara-goodware",
         "engine": engine(),
@@ -256,11 +299,15 @@ def mode_goodware():
         "compile_errors": errors,
         "sources": sources,
         "files_scanned_by_format": scanned,
+        "files_scanned_other": other_files,
+        "scan_errors_by_format": errors_by_format,
+        "scan_error_files": error_files,
         "rule_files": {os.path.basename(p): sha256_text_file(p) for p in rule_files()},
         "hits": {rid: v[:50] for rid, v in sorted(hits.items())},
         "seconds": round(time.time() - started, 1),
     }
-    print(f"goodware: {sum(scanned.values())} files scanned, {sum(len(v) for v in hits.values())} hit(s)")
+    print(f"goodware: {sum(scanned.values())} files of a known format and {other_files} others scanned, "
+          f"{sum(errors_by_format.values())} not scanned, {sum(len(v) for v in hits.values())} hit(s)")
     write_out(doc, "yara-goodware.json")
     return 0
 

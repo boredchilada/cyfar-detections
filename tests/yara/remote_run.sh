@@ -6,15 +6,24 @@
 #   yara-lane-receipt.json   commit, bundle hash, engine and image ids, corpus and lock hashes, counts
 #
 #   sh tests/yara/remote_run.sh <repo clone> <out dir> [bundle sha256]
-# Environment: SAMPLE_ROOT_HOST and GOODWARE_ROOT_HOST (the corpus folders on this host, both required),
+# Environment: CORPUS_ROOT_HOST (the one folder tree sample corpora may live in), SAMPLE_ROOT_HOST (the corpus used; its
+# real path must be inside CORPUS_ROOT_HOST), GOODWARE_ROOT_HOST (the goodware folder, required),
 # YARA_ONLY (comma list of rule file names to include), SAMPLE_COMMIT.
 set -eu
 repo=$1
 out=$2
 bundle_sha=${3:-}
+allowed=${CORPUS_ROOT_HOST:?set CORPUS_ROOT_HOST}
 corpus=${SAMPLE_ROOT_HOST:?set SAMPLE_ROOT_HOST}
 goodware=${GOODWARE_ROOT_HOST:?set GOODWARE_ROOT_HOST}
+real_allowed=$(realpath "$allowed")
+corpus=$(realpath "$corpus")
+case "$corpus/" in
+  "$real_allowed"/*) ;;
+  *) echo "refusing to scan a corpus whose real path is outside the configured corpus root" >&2; exit 5 ;;
+esac
 mkdir -p "$out"
+rm -f "$out"/yara-samples.json "$out"/yara-goodware.json "$out"/yara-lane-receipt.json
 image=cyfar-matrix-yara-lane
 docker build -q -t "$image" "$repo/tests/yara" > "$out/.build"
 image_id=$(docker image inspect --format '{{.Id}}' "$image")
@@ -53,8 +62,11 @@ receipt = {
     "engine": (samples or good or {}).get("engine"),
     "samples": (samples or {}).get("counts"),
     "corpus": (samples or {}).get("corpus"),
-    "goodware": None if good is None else {"lock_sha256": good["lock_sha256"], "files_scanned_by_format": good["files_scanned_by_format"],
+    "goodware": None if good is None else {"lock_sha256": good["lock_sha256"], "commit": good["commit"],
+                                           "files_scanned_by_format": good["files_scanned_by_format"],
+                                           "scan_errors_by_format": good["scan_errors_by_format"],
                                            "sources": {k: v["status"] for k, v in good["sources"].items()}},
+    "corpus_inside_configured_root": True,
 }
 with open(os.path.join(out, "yara-lane-receipt.json"), "w") as handle:
     json.dump(receipt, handle, indent=1, sort_keys=True)
