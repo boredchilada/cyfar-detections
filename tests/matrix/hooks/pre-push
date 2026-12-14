@@ -33,7 +33,7 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     if [ ! -f "$tmp/$file" ]; then
       echo "pre-push: the export is missing $file" >&2
       broken=1
-    elif ! { : < "$tmp/$file"; } 2>/dev/null; then
+    elif ! ( : < "$tmp/$file" ) 2>/dev/null; then  # a subshell: a failed redirect would end this shell
       echo "pre-push: the export cannot read $file" >&2
       broken=1
     fi
