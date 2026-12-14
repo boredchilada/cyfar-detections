@@ -19,7 +19,7 @@ image=cyfar-matrix-yara-lane
 docker build -q -t "$image" "$repo/tests/yara" > "$out/.build"
 image_id=$(docker image inspect --format '{{.Id}}' "$image")
 rm -f "$out/.build"
-flags="--rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 --memory 4g"
+flags="--rm --user $(id -u):$(id -g) --network none --read-only --cap-drop ALL --security-opt no-new-privileges --pids-limit 256 --memory 4g"
 run() {
   # $1 = mode, then extra -v/-e options; the repo and corpus are read-only, only /out is writable
   mode=$1

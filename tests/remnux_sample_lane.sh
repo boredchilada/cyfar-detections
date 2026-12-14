@@ -34,7 +34,7 @@ remote=$(ssh $ssh_opts "$host" "mktemp -d '$work/matrix-lane.XXXXXX'")
 cleanup_remote() { ssh $ssh_opts "$host" "rm -r '$remote'" > /dev/null 2>&1 || true; }
 trap 'cleanup_remote; rm -r "$tmp"' EXIT
 scp -q $ssh_opts "$tmp/repo.bundle" "$host:$remote/repo.bundle"
-ssh $ssh_opts "$host" "cd '$remote' && git clone -q repo.bundle repo && git -C repo checkout -q $commit && \
+ssh $ssh_opts "$host" "cd '$remote' && git clone -q repo.bundle repo && git -c advice.detachedHead=false -C repo checkout -q $commit && \
   SAMPLE_COMMIT=$commit YARA_ONLY='$only' SAMPLE_ROOT_HOST='$corpus_host' \
   GOODWARE_ROOT_HOST='$goodware_host' \
   sh repo/tests/yara/remote_run.sh '$remote/repo' '$remote/out' $bundle_sha"
