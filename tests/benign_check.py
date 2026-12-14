@@ -18,7 +18,7 @@ import tempfile
 import yaml
 
 from craft_pcap import craft_pcap
-from eve import check_parsed, expected_protocols, read_eve
+from eve import CANARY_RULE, check_parsed, expected_protocols, read_eve
 from suricata_config import render
 
 # Same configuration as validate.py, plus the ports the benign corpus uses.
@@ -61,7 +61,7 @@ def write_rules(directory, rule_text):
     """Write combined rules to a file and return its path."""
     path = os.path.join(directory, "combined.rules")
     with open(path, "w") as f:
-        f.write(rule_text)
+        f.write(rule_text + "\n" + CANARY_RULE + "\n")
     return path
 
 
@@ -129,6 +129,7 @@ def main():
 
     total_cases = 0
     fp_cases = []
+    invalid_cases = []
 
     work_dir = tempfile.mkdtemp(prefix="benign_")
     try:
@@ -159,13 +160,19 @@ def main():
                 fired, protocols, err = run_suricata(rule_path, yaml_path, pcap_path, tc_dir)
                 invalid = None
                 if not err:
-                    invalid = check_parsed(
-                        expected_protocols(req, None, req.get("app_proto")), protocols
-                    )
+                    try:
+                        invalid = check_parsed(
+                            expected_protocols(
+                                req, None, req.get("app_proto"), req.get("app_proto_reason")
+                            ),
+                            protocols,
+                        )
+                    except ValueError as exc:
+                        err = str(exc)
 
                 if invalid:
                     print(f"  [INVALID] {req_name} -- {invalid}")
-                    fp_cases.append((spec_name, req_name, f"INVALID: {invalid}"))
+                    invalid_cases.append((spec_name, req_name, invalid))
                 elif err:
                     print(f"  [ERR]  {req_name} -- {err}")
                     fp_cases.append((spec_name, req_name, err))
@@ -183,13 +190,21 @@ def main():
         shutil.rmtree(work_dir, ignore_errors=True)
 
     print(f"\n{'='*60}")
-    print(f"Total: {total_cases} benign cases, {len(fp_cases)} false positive(s)")
+    print(
+        f"Total: {total_cases} benign cases, {len(fp_cases)} false positive(s), "
+        f"{len(invalid_cases)} invalid"
+    )
     print(f"{'='*60}")
 
-    if fp_cases:
-        print("\nFalse positives:")
-        for spec_name, req_name, detail in fp_cases:
-            print(f"  {spec_name} / {req_name}: {detail}")
+    if fp_cases or invalid_cases:
+        if fp_cases:
+            print("\nFalse positives:")
+            for spec_name, req_name, detail in fp_cases:
+                print(f"  {spec_name} / {req_name}: {detail}")
+        if invalid_cases:
+            print("\nInvalid (traffic not parsed, result proves nothing):")
+            for spec_name, req_name, detail in invalid_cases:
+                print(f"  {spec_name} / {req_name}: {detail}")
         sys.exit(1)
     else:
         print("\nAll clean — no false positives detected.")

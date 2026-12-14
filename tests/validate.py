@@ -21,7 +21,7 @@ from datetime import datetime, timezone
 import yaml
 
 from craft_pcap import craft_pcap
-from eve import check_parsed, expected_protocols, read_eve
+from eve import CANARY_RULE, check_parsed, expected_protocols, read_eve
 from suricata_config import render
 
 
@@ -66,7 +66,7 @@ def write_rule_file(directory, rule_text):
     """Write the rule to a .rules file and return its path."""
     path = os.path.join(directory, "test.rules")
     with open(path, "w") as f:
-        f.write(rule_text.strip() + "\n")
+        f.write(rule_text.strip() + "\n" + CANARY_RULE + "\n")
     return path
 
 
@@ -209,10 +209,17 @@ def run_fixture(fixture_path):
             pcap_path = os.path.join(tc_dir, "traffic.pcap")
             craft_pcap(request_spec, pcap_path, client_port=49152 + i)
 
-            protos = expected_protocols(request_spec, rule, tc.get("app_proto"))
-            status, detail = fire_test(
-                rule_path, yaml_path, pcap_path, tc_dir, expected_sids, protos
-            )
+            try:
+                protos = expected_protocols(
+                    request_spec, rule, tc.get("app_proto"), tc.get("app_proto_reason")
+                )
+            except ValueError as exc:
+                protos = None
+                status, detail = "FAIL", str(exc)
+            if protos is not None:
+                status, detail = fire_test(
+                    rule_path, yaml_path, pcap_path, tc_dir, expected_sids, protos
+                )
             ok = status == "PASS"
             print(f"  [{status}] Level 2: {tc_name} -- {detail}")
             receipt["tests"].append(

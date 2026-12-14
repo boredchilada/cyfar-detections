@@ -41,6 +41,8 @@ tests/
   validate.py      Test runner: builds pcaps, replays through Suricata, checks SIDs
   benign_check.py  FP checker: runs all rules against the benign corpus
   craft_pcap.py    Generates pcaps from YAML specs
+  eve.py           Reads eve.json and decides whether the traffic was parsed (INVALID check)
+  suricata_config.py  The suricata.yaml shared by validate.py and benign_check.py
   Dockerfile       Suricata 8.0.x container for the runner (pinned by digest)
 ```
 
@@ -336,7 +338,7 @@ tests:
 
 Fixtures for protocols other than HTTP replace the request fields with raw client bytes: `raw` for text and `raw_hex` for binary payloads. The NetScaler DNS and TLS fixtures use `raw_hex` to send a DNS query over TCP and a TLS ClientHello.
 
-Request bodies can be padded without storing the padding. `body_pad: {byte: "41", count: 40000}` appends 40,000 `0x41` bytes to the body (`where: start` puts them before it), and the crafter splits every request into 1,400-byte TCP segments. A case that deliberately has no HTTP event (an encrypted stream sent to a rule that inspects HTTP) names the protocol it does produce with `app_proto: tls`, or `app_proto: none`.
+Request bodies can be padded without storing the padding. `body_pad: {byte: "41", count: 40000}` appends 40,000 `0x41` bytes to the body (`where: start` puts them before it), and the crafter splits every request into 1,400-byte TCP segments. A case that deliberately has no HTTP event (an encrypted stream sent to a rule that inspects HTTP) names the protocol it does produce with `app_proto: tls`, or `app_proto: none`, and must give an `app_proto_reason`. For TLS, a ClientHello counts as parsed only when the TLS parser accepted it: the validator adds a canary rule (SID 1999000100) and removes its alert from the results.
 
 If you write your own Suricata rules, you can add a fixture and run the same validator to test them.
 
@@ -381,9 +383,11 @@ cases:
 `tests/yara/yara_validate.py` compiles the rule files named by each fixture and matches them against small byte strings that it builds in memory. Each fixture file in `tests/yara/fixtures/*.yml` names its rule files with `rules:` (a glob under `yara/`; without it, `yara/tdgate*.yar`). Each case lists the rule names that must match; an empty list means no rule in those files may match. The cases cover loaders, webshells, plugins and persistence files in their plain and wrapped forms, synthetic binary headers, and benign files that must stay quiet. Nothing is executed and no sample is needed.
 
 ```bash
-pip install yara-python pyyaml
-python3 tests/yara/yara_validate.py    # from the repository root; exits 1 if any case fails
+docker compose build yara-validator   # python:3.12-slim by digest, yara-python 4.5.4, PyYAML 6.0.4
+docker compose run --rm yara-validator # from tests/; exits 1 if any case fails
 ```
+
+Without Docker: `pip install yara-python==4.5.4 pyyaml` and `python3 tests/yara/yara_validate.py` from the repository root.
 
 Set `RULES_ROOT` to point the runner at another checkout of the rules.
 

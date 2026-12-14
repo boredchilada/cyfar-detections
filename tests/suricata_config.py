@@ -26,7 +26,7 @@ ADDRESS_GROUPS = """\
     ENIP_SERVER: "$HOME_NET"
 """
 
-EVE_TYPES = ("alert", "http", "dns", "tls", "ftp", "flow")
+EVE_TYPES = ("alert", "http", "dns", "tls", "ftp")
 
 
 def _ports(ports):
