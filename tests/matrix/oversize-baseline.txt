@@ -1,0 +1,13 @@
+# Fixtures over 100 KB that existed when the size limit was added.
+# New fixtures over the limit fail the lint. Shrink these with body_pad when you touch them; then delete the line.
+tests/fixtures/ai-agent-1000583001-docker-create-hostroot-binds.yaml
+tests/fixtures/ai-agent-1000583002-docker-mounts-volume-hostroot.yaml
+tests/fixtures/ai-agent-1000583003-docker-create-privileged-pidhost.yaml
+tests/fixtures/ai-agent-1000583004-mcp-initialize-external.yaml
+tests/fixtures/s1n-1000129001-agent-launch.yaml
+tests/fixtures/s1n-1000129002-staging-installer.yaml
+tests/fixtures/s1n-1000129003-egress-check.yaml
+tests/fixtures/s1n-1000129005-base64-elf.yaml
+tests/fixtures/s1n-1000129006-heredoc-config.yaml
+tests/fixtures/s1n-1000129007-installer-variable.yaml
+tests/fixtures/s1n-1000129008-installer-drop-path.yaml

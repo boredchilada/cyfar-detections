@@ -1,0 +1,585 @@
+"""Test matrix: load the case labels of one engagement, judge every rule against four input classes, print the
+tables and write a receipt.
+
+An engagement is the set of rule files that share one slug: suricata/<slug>.rules, yara/<slug>.yar,
+sigma/<slug>*.yml and host/<slug>.sh. Each rule is judged against four classes of input:
+
+  malicious   input the rule exists to catch
+  suspicious  look-alike input the rule can fire on; the manifest says whether it does
+  benign      near-miss input that must stay quiet
+  edge        evasion and boundary variants of malicious input; an in-scope edge case must fire
+
+Labels live on the cases in the existing fixture files (see tests/matrix/README.md). A case with no label gets
+the derived default: a targeted case that fires is malicious (provenance unrecorded), a targeted case that stays
+quiet is benign. Runners produce results; this module only judges them. It imports no engine.
+
+Statuses: PASS, FAIL, INVALID, MISSING, UNTESTED, UNVERIFIED. Precedence in one cell:
+FAIL > INVALID > MISSING > UNVERIFIED > PASS.
+"""
+
+import fnmatch
+import functools
+import glob
+import hashlib
+import json
+import os
+import re
+import subprocess
+import sys
+from datetime import datetime, timezone
+
+import yaml
+
+CLASSES = ("malicious", "suspicious", "benign", "edge")
+PROVENANCE = ("captured", "derived", "synthetic", "unrecorded")
+CATEGORIES = ("EXPLOIT", "MALWARE", "C2", "ATTACK", "POLICY", "HUNTING")
+STRICT = ("EXPLOIT", "MALWARE", "C2", "ATTACK")
+RANK = {"PASS": 1, "UNVERIFIED": 2, "MISSING": 3, "INVALID": 4, "FAIL": 5}
+SCOPES = ("fire", "quiet", "none-known")
+FORMATS = ("suricata", "yara", "sigma", "host")
+NO_FP = re.compile(r"^\s*none expected", re.I)
+
+
+def worst(statuses):
+    return max(statuses, key=lambda s: RANK[s]) if statuses else "PASS"
+
+
+def sha256_file(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as handle:
+        for block in iter(lambda: handle.read(65536), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def norm(text):
+    return " ".join(str(text).split())
+
+
+@functools.lru_cache(maxsize=None)
+def read_yaml(path):
+    """Parse a YAML file once per run. Callers never modify the result."""
+    with open(path, encoding="utf-8") as handle:
+        return yaml.safe_load(handle)
+
+
+# ---------------------------------------------------------------------------------------------------------
+# Engagement discovery
+# ---------------------------------------------------------------------------------------------------------
+
+def all_slugs(repo):
+    slugs = set()
+    for sub, ext in (("suricata", ".rules"), ("yara", ".yar"), ("host", ".sh")):
+        for path in glob.glob(os.path.join(repo, sub, "*" + ext)):
+            slugs.add(os.path.basename(path)[: -len(ext)])
+    for path in glob.glob(os.path.join(repo, "tests", "matrix", "*.yml")):
+        stem = os.path.basename(path)[:-4]
+        if stem not in ("TEMPLATE",):
+            slugs.add(stem)
+    for path in glob.glob(os.path.join(repo, "sigma", "*.yml")):
+        if not slug_of_sigma(os.path.basename(path)[:-4], slugs):
+            slugs.add(os.path.basename(path)[:-4])
+    return sorted(slugs)
+
+
+def slug_of_sigma(stem, slugs):
+    """The longest known slug that is the stem or a prefix of it followed by a dash."""
+    best = None
+    for slug in slugs:
+        if stem == slug or stem.startswith(slug + "-"):
+            if best is None or len(slug) > len(best):
+                best = slug
+    return best
+
+
+def category_of(text):
+    match = re.search(r"CYFAR[ _](" + "|".join(CATEGORIES) + r")(?![A-Za-z0-9])", text or "")
+    return match.group(1) if match else None
+
+
+def load_rules(repo, slug, slugs):
+    """Return (rules, files, errors). rules maps rule id to its facts."""
+    rules, files, errors = {}, {}, []
+
+    path = os.path.join(repo, "suricata", slug + ".rules")
+    if os.path.exists(path):
+        files[f"suricata/{slug}.rules"] = sha256_file(path)
+        with open(path, encoding="utf-8") as handle:
+            for line in handle:
+                line = line.strip()
+                if not line or line.startswith("#"):
+                    continue
+                sid = re.search(r"sid:(\d+)", line)
+                if not sid:
+                    continue
+                msg = re.search(r'msg:"([^"]*)"', line)
+                cat = category_of(msg.group(1) if msg else "")
+                rid = f"suricata:{sid.group(1)}"
+                rules[rid] = {"id": rid, "format": "suricata", "category": cat, "title": msg.group(1) if msg else "",
+                              "text": norm(line), "file": f"suricata/{slug}.rules"}
+                if not cat:
+                    errors.append(f"{rid}: msg has no CYFAR <CATEGORY> prefix")
+
+    path = os.path.join(repo, "yara", slug + ".yar")
+    if os.path.exists(path):
+        files[f"yara/{slug}.yar"] = sha256_file(path)
+        with open(path, encoding="utf-8") as handle:
+            for name in re.findall(r"(?m)^(?:private\s+|global\s+)*rule\s+(\w+)", handle.read()):
+                cat = category_of(name)
+                rid = f"yara:{name}"
+                rules[rid] = {"id": rid, "format": "yara", "category": cat, "title": name, "file": f"yara/{slug}.yar"}
+                if not cat:
+                    errors.append(f"{rid}: rule name has no CYFAR_<CATEGORY>_ prefix")
+
+    for path in sorted(glob.glob(os.path.join(repo, "sigma", "*.yml"))):
+        stem = os.path.basename(path)[:-4]
+        if slug_of_sigma(stem, slugs) != slug:
+            continue
+        rel = f"sigma/{stem}.yml"
+        files[rel] = sha256_file(path)
+        doc = read_yaml(path)
+        cat = category_of(doc.get("title", ""))
+        fps = [f for f in (doc.get("falsepositives") or []) if not NO_FP.match(str(f))]
+        rid = f"sigma:{stem}"
+        rules[rid] = {"id": rid, "format": "sigma", "category": cat, "title": doc.get("title", ""), "file": rel,
+                      "falsepositives": fps}
+        if not cat:
+            errors.append(f"{rid}: title has no CYFAR <CATEGORY> prefix")
+
+    path = os.path.join(repo, "host", slug + ".sh")
+    if os.path.exists(path):
+        files[f"host/{slug}.sh"] = sha256_file(path)
+        with open(path, encoding="utf-8") as handle:
+            head = "".join(handle.readline() for _ in range(6))
+        cat = category_of(head)
+        rid = f"host:{slug}.sh"
+        rules[rid] = {"id": rid, "format": "host", "category": cat, "title": slug, "file": f"host/{slug}.sh"}
+        if not cat:
+            errors.append(f"{rid}: script header has no CYFAR <CATEGORY> line")
+    return rules, files, errors
+
+
+# ---------------------------------------------------------------------------------------------------------
+# Cases
+# ---------------------------------------------------------------------------------------------------------
+
+LABEL_KEYS = ("class", "provenance", "targets", "evidence", "near_miss", "out_of_scope", "covered_by")
+
+
+def labels_of(case):
+    return {key: case[key] for key in LABEL_KEYS if key in case}
+
+
+def suricata_cases(repo, rules):
+    """One case per test in every fixture that holds a rule of this engagement."""
+    sids = {rid.split(":", 1)[1]: rid for rid, r in rules.items() if r["format"] == "suricata"}
+    cases, errors = [], []
+    if not sids:
+        return cases, errors
+    for path in sorted(glob.glob(os.path.join(repo, "tests", "fixtures", "*.y*ml"))):
+        doc = read_yaml(path)
+        fixture_sids = re.findall(r"sid:(\d+)", doc.get("rule", ""))
+        mine = [s for s in fixture_sids if s in sids]
+        if not mine:
+            continue
+        base = os.path.basename(path)
+        if doc.get("unpublished"):
+            errors.append(f"tests/fixtures/{base}: marked unpublished but holds published SIDs {mine}")
+            continue
+        for sid in mine:
+            published = rules[sids[sid]]["text"]
+            fixture_rule = norm(doc["rule"])
+            if len(fixture_sids) == 1 and fixture_rule != published:
+                errors.append(f"tests/fixtures/{base}: rule text differs from suricata/*.rules for SID {sid}")
+        for index, test in enumerate(doc.get("tests") or []):
+            expected = [str(s) for s in (test.get("expected_sids") or [])]
+            fires = {sids[s]: s in expected for s in mine}
+            default_targets = [sids[s] for s in expected if s in sids] or [sids[s] for s in mine]
+            cases.append({"format": "suricata", "file": f"tests/fixtures/{base}", "runner_key": (base, index),
+                          "name": test.get("name", f"test_{index}"), "fires": fires,
+                          "default_targets": default_targets, "labels": labels_of(test)})
+    return cases, errors
+
+
+def yara_cases(repo, slug, rules):
+    names = {rid.split(":", 1)[1]: rid for rid, r in rules.items() if r["format"] == "yara"}
+    cases, errors = [], []
+    if not names:
+        return cases, errors
+    yar = f"{slug}.yar"
+    for path in sorted(glob.glob(os.path.join(repo, "tests", "yara", "fixtures", "*.yml"))):
+        doc = read_yaml(path)
+        if not fnmatch.fnmatch(yar, doc.get("rules", "tdgate*.yar")):
+            continue
+        base = os.path.basename(path)
+        for index, case in enumerate(doc.get("cases") or []):
+            expect = list(case.get("expect") or [])
+            fires = {names[n]: True for n in expect if n in names}
+            default = [names[n] for n in expect if n in names]
+            for rid in case.get("targets") or []:
+                fires.setdefault(rid, False)
+            cases.append({"format": "yara", "file": f"tests/yara/fixtures/{base}", "runner_key": (base, index),
+                          "name": case["name"], "fires": fires, "default_targets": default,
+                          "labels": labels_of(case),
+                          "has_sample": "sample" in case or "sample_path" in case})
+    return cases, errors
+
+
+def sigma_cases(repo, rules):
+    by_file = {r["file"].split("/")[-1]: rid for rid, r in rules.items() if r["format"] == "sigma"}
+    cases, errors = [], []
+    if not by_file:
+        return cases, errors
+    for path in sorted(glob.glob(os.path.join(repo, "tests", "sigma", "fixtures", "*.yml"))):
+        doc = read_yaml(path)
+        rule_file = doc.get("rule", "")
+        base = os.path.basename(path)
+        if rule_file not in by_file:
+            continue
+        rid = by_file[rule_file]
+        for index, case in enumerate(doc.get("cases") or []):
+            cases.append({"format": "sigma", "file": f"tests/sigma/fixtures/{base}", "runner_key": (base, index),
+                          "name": case["name"], "fires": {rid: bool(case["expect"])}, "default_targets": [rid],
+                          "labels": labels_of(case)})
+    return cases, errors
+
+
+def host_cases(repo, slug, rules, unreached):
+    path = os.path.join(repo, "tests", "host", "cases", slug + ".yml")
+    cases, errors = [], []
+    rid = f"host:{slug}.sh"
+    if rid not in rules or not os.path.exists(path):
+        return cases, errors
+    doc = read_yaml(path)
+    for reason in doc.get("unverified") or []:
+        unreached.append({"rule": rid, "reason": reason})
+    if doc.get("script") != slug + ".sh":
+        errors.append(f"tests/host/cases/{slug}.yml: script is {doc.get('script')!r}, expected {slug}.sh")
+    for index, case in enumerate(doc.get("cases") or []):
+        exit_code = (case.get("expect") or {}).get("exit")
+        cases.append({"format": "host", "file": f"tests/host/cases/{slug}.yml", "runner_key": (slug + ".yml", index),
+                      "name": case["name"], "fires": {rid: exit_code == 1}, "default_targets": [rid],
+                      "labels": labels_of(case)})
+    return cases, errors
+
+
+def load_manifest(repo, slug):
+    path = os.path.join(repo, "tests", "matrix", slug + ".yml")
+    if not os.path.exists(path):
+        return None, []
+    doc = read_yaml(path) or {}
+    errors = []
+    if doc.get("engagement") not in (None, slug):
+        errors.append(f"tests/matrix/{slug}.yml: engagement is {doc.get('engagement')!r}")
+    rules = doc.get("rules") or {}
+    for rid, entry in rules.items():
+        scope = ((entry or {}).get("suspicious") or {}).get("scope")
+        if scope not in SCOPES:
+            errors.append(f"tests/matrix/{slug}.yml: {rid}: suspicious.scope must be one of {SCOPES}")
+    return rules, errors
+
+
+def load_engagement(repo, slug, slugs=None):
+    slugs = slugs or all_slugs(repo)
+    rules, files, errors = load_rules(repo, slug, slugs)
+    cases, unreached = [], []
+    for loader in (lambda: suricata_cases(repo, rules), lambda: yara_cases(repo, slug, rules),
+                   lambda: sigma_cases(repo, rules), lambda: host_cases(repo, slug, rules, unreached)):
+        c, e = loader()
+        cases += c
+        errors += e
+    manifest, merrors = load_manifest(repo, slug)
+    errors += merrors
+    if manifest:
+        for rid in manifest:
+            if rid not in rules:
+                errors.append(f"tests/matrix/{slug}.yml: manifest entry {rid} names no rule of this engagement")
+    return {"slug": slug, "rules": rules, "files": files, "cases": cases, "manifest": manifest, "errors": errors,
+            "unreached": unreached}
+
+
+# ---------------------------------------------------------------------------------------------------------
+# Pairs: one (case, rule) record per targeted rule
+# ---------------------------------------------------------------------------------------------------------
+
+def build_pairs(eng, results):
+    """Return (pairs, errors). Applies the derived defaults and checks each label against the expectation."""
+    pairs, errors = [], []
+    for case in eng["cases"]:
+        label = case["labels"]
+        where = f"{case['file']} [{case['name']}]"
+        targets = label.get("targets")
+        derived = False
+        if targets is None:
+            targets = case["default_targets"]
+            derived = True
+        if not targets:
+            errors.append(f"{where}: no class and no derivable target; add targets: [rule ids]")
+            continue
+        if not isinstance(targets, list):
+            errors.append(f"{where}: targets must be a list of rule ids")
+            continue
+        unknown = [t for t in targets if t not in eng["rules"]]
+        if unknown:
+            errors.append(f"{where}: targets name rules outside this engagement: {unknown}")
+            continue
+        run = lookup_result(results, case)
+        for rid in targets:
+            fire = case["fires"].get(rid, False)
+            cls = label.get("class")
+            prov = label.get("provenance")
+            if cls is None:
+                if label.get("near_miss") and fire:
+                    errors.append(f"{where}: near_miss on a case that fires")
+                cls = "malicious" if fire else "benign"
+                prov = prov or "unrecorded"
+            elif cls not in CLASSES:
+                errors.append(f"{where}: class must be one of {CLASSES}, got {cls!r}")
+                continue
+            if prov is not None and prov not in PROVENANCE:
+                errors.append(f"{where}: provenance must be one of {PROVENANCE}, got {prov!r}")
+            pair = {"rule": rid, "class": cls, "provenance": prov or "unrecorded", "expect_fire": fire,
+                    "near_miss": bool(label.get("near_miss")), "out_of_scope": label.get("out_of_scope"),
+                    "covered_by": label.get("covered_by"), "case": case["name"], "file": case["file"],
+                    "format": case["format"], "derived": derived and "class" not in label,
+                    "status": "PASS", "detail": ""}
+            if run is None:
+                pair["status"], pair["detail"] = "FAIL", "no runner result for this case"
+            else:
+                pair["status"], pair["detail"] = run
+            check_label(pair, case, where, errors)
+            pairs.append(pair)
+    return pairs, errors
+
+
+def check_label(pair, case, where, errors):
+    cls, fire = pair["class"], pair["expect_fire"]
+    if cls == "benign" and fire:
+        errors.append(f"{where}: benign case fires {pair['rule']}; relabel it suspicious with a reason")
+    if cls == "malicious" and not fire:
+        cover = pair["covered_by"]
+        if not cover or not case["fires"].get(cover):
+            errors.append(f"{where}: malicious case stays quiet for {pair['rule']}; set covered_by to a rule that fires")
+    if cls == "edge" and not fire and not pair["out_of_scope"]:
+        errors.append(f"{where}: quiet edge case needs out_of_scope: <reason>")
+    if pair["format"] == "yara" and cls == "malicious":
+        errors.append(f"{where}: a YARA malicious case needs a real sample (sample lane); label synthetic cases edge")
+    if pair["format"] == "yara" and case.get("has_sample"):
+        errors.append(f"{where}: sample fields are not accepted before the sample lane exists")
+
+
+def lookup_result(results, case):
+    fmt = case["format"]
+    table = results.get(fmt, {}).get("cases", {})
+    entry = table.get(case["runner_key"])
+    if entry is None:
+        return None
+    return entry["status"], entry.get("detail", "")
+
+
+# ---------------------------------------------------------------------------------------------------------
+# Cells
+# ---------------------------------------------------------------------------------------------------------
+
+def cell_status(rule, cls, pairs, manifest_entry):
+    """Return (status, note) for one rule and class."""
+    mine = [p for p in pairs if p["rule"] == rule["id"] and p["class"] == cls]
+    soft = rule["category"] not in STRICT
+    runner = worst([p["status"] for p in mine])
+
+    if cls == "malicious":
+        if not mine:
+            if rule["format"] == "yara":
+                return "UNVERIFIED", "sample lane not run (synthetic cases are edge cases)"
+            return "MISSING", "no targeted malicious case"
+        if any(not p["expect_fire"] and not p["covered_by"] for p in mine):
+            return "FAIL", "a malicious case does not fire"
+        return runner, f"{len(mine)} case(s)"
+
+    if cls == "edge":
+        if not mine:
+            return "MISSING", "no targeted edge case"
+        firing = [p for p in mine if p["expect_fire"]]
+        if not firing:
+            return worst(["MISSING", runner]), "no edge case fires; a quiet edge case does not count"
+        return runner, f"{len(firing)} firing, {len(mine) - len(firing)} out of scope"
+
+    if cls == "benign":
+        if not mine:
+            return "MISSING", "no targeted benign case"
+        if any(p["expect_fire"] for p in mine):
+            return "FAIL", "a benign case fires"
+        if soft and not any(p["near_miss"] for p in mine):
+            return worst(["MISSING", runner]), "a hunting or policy rule needs one near_miss benign case"
+        return runner, f"{len(mine)} case(s)"
+
+    # suspicious
+    scope = ((manifest_entry or {}).get("suspicious") or {})
+    kind = scope.get("scope")
+    reason = scope.get("reason")
+    if not kind:
+        return "MISSING", "no manifest entry for suspicious scope"
+    if not reason:
+        return "MISSING", "manifest scope needs a reason"
+    if kind == "none-known":
+        if mine:
+            return "FAIL", "manifest says none-known but suspicious cases exist"
+        return "PASS", "none-known"
+    if kind == "fire":
+        if not mine:
+            return "MISSING", "manifest says the rule fires on look-alikes but no suspicious case is recorded"
+        if any(not p["expect_fire"] for p in mine):
+            return "FAIL", "scope fire but a suspicious case is quiet"
+        need = len(rule.get("falsepositives", [])) if rule["format"] == "sigma" else 1
+        if len(mine) < need:
+            return worst(["MISSING", runner]), f"{len(mine)} suspicious case(s) for {need} documented false positives"
+        return runner, f"{len(mine)} case(s)"
+    if not mine:
+        return "MISSING", "manifest says the rule stays quiet on look-alikes but no suspicious case is recorded"
+    if any(p["expect_fire"] for p in mine):
+        return "FAIL", "scope quiet but a suspicious case fires"
+    return runner, f"{len(mine)} case(s)"
+
+
+def judge(eng, results):
+    pairs, errors = build_pairs(eng, results)
+    errors = eng["errors"] + errors
+    cells = {}
+    manifest = eng["manifest"] or {}
+    for rid, rule in eng["rules"].items():
+        entry = manifest.get(rid)
+        cells[rid] = {cls: cell_status(rule, cls, pairs, entry) for cls in CLASSES}
+    return {"pairs": pairs, "cells": cells, "errors": errors}
+
+
+# ---------------------------------------------------------------------------------------------------------
+# Report, receipt and exit code
+# ---------------------------------------------------------------------------------------------------------
+
+def failing_statuses(mode):
+    if mode == "release":
+        return ("FAIL", "INVALID", "MISSING", "UNTESTED", "UNVERIFIED")
+    if mode == "check":
+        return ("FAIL", "INVALID", "MISSING", "UNTESTED")
+    return ("FAIL", "INVALID")
+
+
+def engine_versions(results):
+    out = {}
+    for fmt in FORMATS:
+        engine = results.get(fmt, {}).get("engine")
+        if engine:
+            out[fmt] = engine
+    return out
+
+
+def render(slug, eng, judged, results, extra_findings, mode):
+    lines = [f"Engagement {slug}  (mode: {mode})", ""]
+    unverified = []
+    for fmt in FORMATS:
+        rules = [r for r in eng["rules"].values() if r["format"] == fmt]
+        if not rules:
+            continue
+        lines.append(f"[{fmt}]  {results.get(fmt, {}).get('engine', {}).get('label', '')}".rstrip())
+        width = max(len(r["id"]) for r in rules) + 2
+        lines.append(f"  {'rule':<{width}}{'category':<9}" + "".join(f"{c:<26}" for c in CLASSES))
+        for rule in sorted(rules, key=lambda r: r["id"]):
+            row = f"  {rule['id']:<{width}}{(rule['category'] or '?'):<9}"
+            for cls in CLASSES:
+                status, note = judged["cells"][rule["id"]][cls]
+                shown = status + (f"({note})" if status == "PASS" and note == "none-known" else "")
+                row += f"{shown:<26}"
+                if status != "PASS":
+                    unverified.append((status, rule["id"], cls, note))
+            lines.append(row)
+        lines.append("")
+    for item in eng["unreached"]:
+        unverified.append(("UNVERIFIED", item["rule"], "branch", item["reason"]))
+    if unverified:
+        lines.append("Not PASS:")
+        for status, rid, cls, note in unverified:
+            lines.append(f"  {status:<11}{rid}  {cls}: {note}")
+        lines.append("")
+    findings = judged["errors"] + extra_findings
+    if findings:
+        lines.append("Findings (always fail):")
+        lines += [f"  FAIL  {f}" for f in findings]
+        lines.append("")
+    return "\n".join(lines)
+
+
+def exit_code(eng, judged, extra_findings, mode):
+    if judged["errors"] or extra_findings:
+        return 1
+    bad = failing_statuses(mode)
+    if eng["unreached"] and "UNVERIFIED" in bad:
+        return 1
+    for cells in judged["cells"].values():
+        for status, _ in cells.values():
+            if status in bad:
+                return 1
+    return 0
+
+
+def git_info(repo):
+    def run(*args):
+        return subprocess.run(["git", "-C", repo] + list(args), capture_output=True, text=True).stdout.strip()
+
+    commit = os.environ.get("MATRIX_COMMIT") or run("rev-parse", "HEAD")
+    dirty = bool(run("status", "--porcelain", "--untracked-files=no")) if not os.environ.get("MATRIX_COMMIT") else False
+    return commit, dirty
+
+
+def build_receipt(repo, run_id, mode, engagements, results, lint_summary):
+    commit, dirty = git_info(repo)
+    out = {
+        "schema": 1,
+        "run_id": run_id,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "mode": mode,
+        "commit": commit,
+        "dirty": dirty,
+        "engines": engine_versions(results),
+        "lint": lint_summary,
+        "engagements": {},
+    }
+    for slug, (eng, judged, extra) in engagements.items():
+        classes = {}
+        for rid in eng["rules"]:
+            classes[rid] = {
+                cls: {"status": status, "note": note, "cases": len([p for p in judged["pairs"]
+                                                                       if p["rule"] == rid and p["class"] == cls])}
+                for cls, (status, note) in judged["cells"][rid].items()
+            }
+        manifest = eng["manifest"] or {}
+        out["engagements"][slug] = {
+            "rule_files_sha256": eng["files"],
+            "rules": classes,
+            "validation_notes": {rid: m.get("validation_note") for rid, m in manifest.items() if m.get("validation_note")},
+            "unreached_branches": eng["unreached"],
+            "findings": judged["errors"] + extra,
+            "benign_corpus": results.get("benign", {}).get(slug),
+        }
+    return out
+
+
+def write_receipt(repo, receipt):
+    folder = os.path.join(repo, "tests", "output", receipt["run_id"])
+    os.makedirs(folder, exist_ok=True)
+    path = os.path.join(folder, "matrix-receipt.json")
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(receipt, handle, indent=2, sort_keys=True)
+        handle.write("\n")
+    # Keep the newest 20 local run folders.
+    base = os.path.join(repo, "tests", "output")
+    runs = sorted((d for d in os.listdir(base) if os.path.exists(os.path.join(base, d, "matrix-receipt.json"))),
+                  key=lambda d: os.path.getmtime(os.path.join(base, d)))
+    for old in runs[:-20]:
+        for name in os.listdir(os.path.join(base, old)):
+            os.remove(os.path.join(base, old, name))
+        os.rmdir(os.path.join(base, old))
+    return path
+
+
+if __name__ == "__main__":
+    sys.exit("matrix_report.py is a library; run tests/run_matrix.sh")

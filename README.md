@@ -423,6 +423,39 @@ Optional case fields: `encoding: utf-16le` (saves the text as UTF-16LE with a by
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests\host\tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.Tests.ps1
 ```
 
+## Test matrix
+
+<!-- matrix-definition -->
+
+The matrix shows what each rule does on four kinds of input. Every rule gets cases in all four classes.
+
+| Class | Input | What the rule does |
+|---|---|---|
+| `malicious` | Traffic, files or events the rule exists to catch. | Fires. |
+| `suspicious` | Look-alike activity the rule can also hit. | Follows the engagement manifest: fires, stays quiet, or none is known. |
+| `benign` | Near-miss normal activity. | Stays quiet. |
+| `edge` | Evasion and boundary variants of malicious input. | Fires. A quiet edge case needs an `out_of_scope` reason and does not count. |
+
+Labels go on the cases in the existing fixture files: `class`, `provenance`, `targets` (the rules a case counts for), `near_miss`, `out_of_scope`, `covered_by`. A case with no `class` gets a default from its expectation. A targeted case that fires is `malicious`, and one that stays quiet is `benign`. The rule-level facts (what the rule does on look-alikes, and a public `validation_note`) sit in `tests/matrix/<engagement>.yml`. `tests/matrix/TEMPLATE.yml` and `tests/matrix/README.md` give the fields and an example.
+
+The pass bar depends on the rule category in the rule's message, name or title.
+
+- `EXPLOIT`, `MALWARE`, `C2`, `ATTACK`: every malicious case and every in-scope edge case fires, every benign case stays quiet, and each class has at least one targeted case, including an edge case that fires.
+- `POLICY`, `HUNTING`: documented benign activity may fire. Each such case is `suspicious`. At least one `near_miss` benign case must stay quiet.
+- Sigma: one `suspicious` case for each entry in `falsepositives:` that does not start with "None expected".
+
+A cell is `PASS`, `FAIL`, `INVALID` (the engine never parsed the traffic, so a quiet result proves nothing), `MISSING` (a required class has no targeted case), `UNTESTED`, or `UNVERIFIED` (the input was not available). A YARA rule's `malicious` cell is `UNVERIFIED` until a run against the real sample exists. Synthetic YARA cases are `edge` cases and never replace it.
+
+```
+bash tests/run_matrix.sh --post <engagement-slug>      # one engagement, fails on anything missing
+bash tests/run_matrix.sh --ci --changed origin/main..HEAD
+bash tests/run_matrix.sh --release --post <slug>       # also fails on UNVERIFIED
+```
+
+The runner needs Docker and Python 3 with PyYAML. It builds the Suricata, YARA and Sigma test images from the pinned bases, runs the host scripts that take a path argument in a container with no network and no capabilities, prints a rule-by-class table per format, and writes `tests/output/<run-id>/matrix-receipt.json` with the commit, the SHA-256 of each rule file and the engine versions. A repository lint runs with it: no executable files, no stray hashes, no private strings, no oversize fixtures. `bash tests/matrix/install-hooks.sh` installs a pre-push hook that runs the matrix for the engagements a push touches.
+
+A pass means the rule behaves as labelled on these inputs and these engine versions. It does not measure coverage in the wild. Sigma rules run on SQLite semantics, so a rule that passes can still behave differently in a vendor backend.
+
 ## Provenance
 
 See [ENGAGEMENTS.md](./ENGAGEMENTS.md) for which rules came from which report. Rules in `yara/misc/` come from honeypot captures that no report covers; [yara/misc/README.md](./yara/misc/README.md) gives their context and the hashes of samples seen from several sources.

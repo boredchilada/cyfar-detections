@@ -1,0 +1,36 @@
+# Copy to tests/matrix/<engagement-slug>.yml. The slug is the file name of the engagement's rule files:
+# suricata/<slug>.rules, yara/<slug>.yar, sigma/<slug>*.yml, host/<slug>.sh.
+#
+# Rule ids: suricata:<sid>   yara:<RuleName>   sigma:<file name without .yml>   host:<script file name>
+#
+# suspicious.scope says what the rule does on look-alike input:
+#   fire        the rule also fires on look-alikes; the suspicious cases show it
+#   quiet       look-alikes exist and the rule stays quiet on them; the suspicious cases stay quiet
+#   none-known  no look-alike input is recorded; the reason says what was checked
+# validation_note is public text shown with the rule. Use it for a limit a reader should know about.
+engagement: example-engagement-slug
+rules:
+  "suricata:1000000000":
+    suspicious:
+      scope: none-known
+      reason: No look-alike input is recorded. The rule keys on one exact header name.
+  "yara:CYFAR_MALWARE_Example_Rule":
+    suspicious:
+      scope: fire
+      reason: A vendor installer carries the same two strings.
+    validation_note: Tested on synthetic input only.
+
+# Case labels go on the cases in the existing fixture files. A case with no class gets a default:
+# a targeted case that fires is malicious (provenance unrecorded), one that stays quiet is benign.
+#
+#   - name: variant with a renamed header
+#     class: edge                 # malicious | suspicious | benign | edge
+#     provenance: synthetic       # captured | derived | synthetic | unrecorded
+#     targets: [suricata:1000000000]   # only targeted cases count; defaults to the rules the case expects to fire
+#     near_miss: shares the URI but not the header      # benign cases: what the case shares with the rule
+#     out_of_scope: reason        # a quiet edge or suspicious case; it does not count toward the minimum
+#     covered_by: suricata:1000000001   # malicious input another rule owns; that rule must fire in this case
+#
+# Suricata fixtures: labels sit on each entry of `tests:`. YARA and Sigma: on each entry of `cases:`.
+# A quiet YARA case needs `targets`, because nothing says which rule it is about.
+# Host scripts: tests/host/cases/<slug>.yml (see tests/matrix/README.md).

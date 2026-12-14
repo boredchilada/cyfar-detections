@@ -1,0 +1,357 @@
+"""Run the test matrix: build the engines, run every lane for the chosen engagements, judge the results.
+
+Called by tests/run_matrix.sh. Needs python3 with PyYAML and a working docker. Every engine runs in a container
+built from a pinned base image; nothing is installed on the host.
+
+  --post <slug>          one engagement (publish gate); default mode check
+  --changed <a>..<b>     engagements touched by a git range (needs a .git directory)
+  --changed-list <file>  same, from a file of changed paths, one per line
+  --ci | --check | --release
+      ci       fail on FAIL and INVALID; list MISSING, UNTESTED and UNVERIFIED (default without --post)
+      check    also fail on MISSING and UNTESTED (default with --post)
+      release  also fail on UNVERIFIED, and refuse a dirty working tree
+  --formats a,b          limit lanes: suricata,yara,sigma,host
+  --no-lint              skip the repository lint (the lint is part of every other run)
+"""
+
+import argparse
+import fnmatch
+import glob
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from datetime import datetime, timezone
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+
+import matrix_lint  # noqa: E402
+import matrix_report as mr  # noqa: E402
+from host_lane_a import LANE_A_IMAGE, run_lane_a  # noqa: E402
+
+HARNESS = re.compile(
+    r"^tests/(?:[^/]+\.py|Dockerfile|run_matrix\.sh|yara/(?:[^/]+\.py|Dockerfile)|sigma/(?:[^/]+\.py|Dockerfile)|matrix/hooks/.*)$"
+)
+
+
+def mount(path):
+    return os.path.abspath(path).replace("\\", "/")
+
+
+def sh(cmd, **kw):
+    return subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", **kw)
+
+
+def digest_in(dockerfile):
+    with open(dockerfile, encoding="utf-8") as handle:
+        found = re.findall(r"sha256:[0-9a-f]{64}", handle.read())
+    return found[0] if found else None
+
+
+def build(repo, tag, context):
+    result = sh(["docker", "build", "-q", "-t", tag, context])
+    if result.returncode:
+        raise SystemExit(f"docker build {tag} failed:\n{result.stderr[-800:]}")
+    image_id = sh(["docker", "image", "inspect", "--format", "{{.Id}}", tag]).stdout.strip()
+    return image_id
+
+
+# ---------------------------------------------------------------------------------------------------------
+# Choosing engagements
+# ---------------------------------------------------------------------------------------------------------
+
+def engagements_for_paths(repo, paths, slugs):
+    """Map changed repository paths to engagement slugs. A harness change or a deleted fixture selects all."""
+    chosen = set()
+    sid_slug = {}
+    for path in glob.glob(os.path.join(repo, "suricata", "*.rules")):
+        slug = os.path.basename(path)[:-6]
+        with open(path, encoding="utf-8") as handle:
+            for sid in re.findall(r"sid:(\d+)", handle.read()):
+                sid_slug[sid] = slug
+    for rel in paths:
+        rel = rel.replace("\\", "/")
+        full = os.path.join(repo, rel)
+        m = re.match(r"^(suricata)/([^/]+)\.rules$|^(yara)/([^/]+)\.yar$|^(host)/([^/]+)\.sh$", rel)
+        if m:
+            chosen.add([g for g in m.groups() if g][1])
+        elif re.match(r"^sigma/[^/]+\.yml$", rel):
+            slug = mr.slug_of_sigma(os.path.basename(rel)[:-4], slugs)
+            chosen.add(slug or os.path.basename(rel)[:-4])
+        elif re.match(r"^tests/host/cases/[^/]+\.yml$", rel) or re.match(r"^tests/matrix/[^/]+\.yml$", rel):
+            stem = os.path.basename(rel)[:-4]
+            if stem != "TEMPLATE":
+                chosen.add(stem)
+        elif HARNESS.match(rel):
+            return list(slugs)
+        elif re.match(r"^tests/(fixtures|yara/fixtures|sigma/fixtures)/", rel):
+            if not os.path.exists(full):
+                return list(slugs)
+            doc = mr.read_yaml(full)
+            if rel.startswith("tests/fixtures/"):
+                chosen |= {sid_slug[s] for s in re.findall(r"sid:(\d+)", doc.get("rule", "")) if s in sid_slug}
+            elif rel.startswith("tests/yara/fixtures/"):
+                pattern = doc.get("rules", "tdgate*.yar")
+                chosen |= {s for s in slugs if fnmatch.fnmatch(s + ".yar", pattern)
+                           and os.path.exists(os.path.join(repo, "yara", s + ".yar"))}
+            else:
+                rule_file = doc.get("rule", "")
+                slug = mr.slug_of_sigma(rule_file[:-4], slugs)
+                if slug:
+                    chosen.add(slug)
+    return sorted(s for s in chosen if s in slugs)
+
+
+def changed_paths(repo, args):
+    if args.changed_list:
+        with open(args.changed_list, encoding="utf-8") as handle:
+            return [line.strip() for line in handle if line.strip()]
+    out = sh(["git", "-C", repo, "diff", "--name-only", args.changed])
+    if out.returncode:
+        raise SystemExit(f"git diff {args.changed} failed: {out.stderr.strip()}")
+    return [line for line in out.stdout.splitlines() if line]
+
+
+# ---------------------------------------------------------------------------------------------------------
+# Lanes
+# ---------------------------------------------------------------------------------------------------------
+
+def run_suricata(repo, engagements, work):
+    fixtures = sorted({os.path.basename(c["file"]) for e in engagements for c in e["cases"] if c["format"] == "suricata"})
+    if not fixtures:
+        return None
+    image_id = build(repo, "cyfar-matrix-suricata", os.path.join(repo, "tests"))
+    out = os.path.join(work, "suricata")
+    os.makedirs(out)
+    cmd = ["docker", "run", "--rm", "-v", f"{mount(os.path.join(repo, 'tests', 'fixtures'))}:/validator/fixtures:ro",
+           "-v", f"{mount(out)}:/validator/output", "cyfar-matrix-suricata"] + fixtures
+    proc = sh(cmd)
+    receipt_path = os.path.join(out, "validation-receipt.json")
+    if not os.path.exists(receipt_path):
+        raise SystemExit("Suricata lane produced no receipt:\n" + (proc.stdout + proc.stderr)[-800:])
+    with open(receipt_path, encoding="utf-8") as handle:
+        receipt = json.load(handle)
+    cases = {}
+    for fx in receipt["fixtures"]:
+        name = fx["fixture"]
+        path = os.path.join(repo, "tests", "fixtures", name)
+        doc = mr.read_yaml(path)
+        expected_rule_sha = mr.hashlib.sha256((doc["rule"].strip() + "\n").encode()).hexdigest()
+        if fx["fixture_sha256"] != mr.sha256_file(path) or fx["rule_sha256"] != expected_rule_sha:
+            for i in range(len(doc.get("tests") or [])):
+                cases[(name, i)] = {"status": "FAIL", "detail": "runner output is for a different fixture or rule"}
+            continue
+        if not (fx.get("syntax") or {}).get("passed"):
+            for i in range(len(doc.get("tests") or [])):
+                cases[(name, i)] = {"status": "FAIL", "detail": "rule syntax check failed"}
+            continue
+        for t in fx["tests"]:
+            if "index" in t:
+                cases[(name, t["index"])] = {"status": t.get("status", "PASS" if t["passed"] else "FAIL"),
+                                             "detail": t.get("detail", "")}
+    version = receipt.get("suricata", "unknown")
+    version = version if isinstance(version, str) else json.dumps(version)
+    engine = {"name": "suricata", "version": version, "config_sha256": receipt.get("suricata_config_sha256"),
+              "base_image_digest": digest_in(os.path.join(repo, "tests", "Dockerfile")), "image_id": image_id,
+              "label": f"{version}, config sha256 {str(receipt.get('suricata_config_sha256'))[:12]}"}
+    return {"engine": engine, "cases": cases}
+
+
+def run_benign(repo, slug, work):
+    rules = os.path.join(repo, "suricata", slug + ".rules")
+    if not os.path.exists(rules):
+        return None
+    folder = os.path.join(work, "rules-" + slug)
+    os.makedirs(folder)
+    shutil.copy(rules, folder)
+    cmd = ["docker", "run", "--rm", "--entrypoint", "python3",
+           "-v", f"{mount(os.path.join(repo, 'tests', 'benign-corpus'))}:/validator/benign-corpus:ro",
+           "-v", f"{mount(folder)}:/rules:ro", "-e", "RULES_DIR=/rules", "-e", "CORPUS_DIR=/validator/benign-corpus",
+           "cyfar-matrix-suricata", "benign_check.py"]
+    proc = sh(cmd)
+    m = re.search(r"Total: (\d+) benign cases, (\d+) false positive\(s\), (\d+) invalid, (\d+) configuration error",
+                  proc.stdout)
+    if not m:
+        return {"error": (proc.stdout + proc.stderr)[-400:]}
+    cases, fp, invalid, config = (int(x) for x in m.groups())
+    return {"cases": cases, "false_positives": fp, "invalid": invalid, "configuration_errors": config}
+
+
+def run_yara(repo, work):
+    out = os.path.join(work, "yara")
+    os.makedirs(out)
+    image_id = build(repo, "cyfar-matrix-yara", os.path.join(repo, "tests", "yara"))
+    cmd = ["docker", "run", "--rm", "-v", f"{mount(repo)}:/repo:ro", "-v", f"{mount(out)}:/out",
+           "-e", "YARA_JSON=/out/yara.json", "cyfar-matrix-yara"]
+    sh(cmd)
+    path = os.path.join(out, "yara.json")
+    if not os.path.exists(path):
+        raise SystemExit("YARA lane produced no JSON output")
+    with open(path, encoding="utf-8") as handle:
+        doc = json.load(handle)
+    cases = {(c["fixture"], c["index"]): {"status": c["status"], "detail": f"got {c['got']}"} for c in doc["cases"]}
+    eng = doc["engine"]
+    engine = {"name": "yara", "yara_python": eng["yara_python"], "yara": eng["yara"],
+              "base_image_digest": digest_in(os.path.join(repo, "tests", "yara", "Dockerfile")), "image_id": image_id,
+              "label": f"yara-python {eng['yara_python']}, libyara {eng['yara']}"}
+    return {"engine": engine, "cases": cases}
+
+
+def run_sigma(repo, work):
+    out = os.path.join(work, "sigma")
+    os.makedirs(out)
+    image_id = build(repo, "cyfar-matrix-sigma", os.path.join(repo, "tests", "sigma"))
+    cmd = ["docker", "run", "--rm", "-v", f"{mount(os.path.join(repo, 'sigma'))}:/rules:ro",
+           "-v", f"{mount(os.path.join(repo, 'tests', 'sigma', 'fixtures'))}:/sigma/fixtures:ro",
+           "-v", f"{mount(os.path.join(repo, 'tests', 'sigma', 'benign-corpus'))}:/sigma/benign-corpus:ro",
+           "-v", f"{mount(out)}:/out", "-e", "SIGMA_JSON=/out/sigma.json", "cyfar-matrix-sigma", "validate"]
+    sh(cmd)
+    path = os.path.join(out, "sigma.json")
+    if not os.path.exists(path):
+        raise SystemExit("Sigma lane produced no JSON output")
+    with open(path, encoding="utf-8") as handle:
+        doc = json.load(handle)
+    cases = {(c["fixture"], c["index"]): {"status": c["status"], "detail": f"fired={c['fired']}"} for c in doc["cases"]}
+    eng = doc["engine"]
+    engine = {"name": "sigma", **eng, "base_image_digest": digest_in(os.path.join(repo, "tests", "sigma", "Dockerfile")),
+              "image_id": image_id, "label": f"pySigma {eng['pysigma']}, {eng['backend']}, SQLite semantics"}
+    return {"engine": engine, "cases": cases}
+
+
+def run_host(repo, engagements):
+    cases, engine = {}, None
+    for eng in engagements:
+        if not any(c["format"] == "host" for c in eng["cases"]):
+            continue
+        path = os.path.join(repo, "tests", "host", "cases", eng["slug"] + ".yml")
+        engine, records = run_lane_a(repo, path)
+        if engine["docker_exit"]:
+            raise SystemExit("host Lane A failed to run:\n" + engine["harness_stderr"])
+        for r in records:
+            cases[(eng["slug"] + ".yml", r["index"])] = {"status": r["status"], "detail": r["detail"]}
+    if engine is None:
+        return None
+    engine = {"name": "host-lane-a", "image": LANE_A_IMAGE, "flags": engine["flags"],
+              "label": "Lane A, " + LANE_A_IMAGE.split("@")[0] + ", root, --cap-drop ALL, --network none, read-only repo"}
+    return {"engine": engine, "cases": cases}
+
+
+# ---------------------------------------------------------------------------------------------------------
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--post")
+    ap.add_argument("--changed")
+    ap.add_argument("--changed-list")
+    group = ap.add_mutually_exclusive_group()
+    for mode in ("ci", "check", "release"):
+        group.add_argument("--" + mode, dest="mode", action="store_const", const=mode)
+    ap.add_argument("--formats")
+    ap.add_argument("--no-lint", action="store_true")
+    ap.add_argument("--repo", default=os.path.abspath(os.path.join(HERE, "..")))
+    args = ap.parse_args()
+
+    repo = os.path.abspath(args.repo)
+    mode = args.mode or ("check" if args.post else "ci")
+    formats = set(args.formats.split(",")) if args.formats else set(mr.FORMATS)
+    slugs = mr.all_slugs(repo)
+
+    if args.post:
+        if args.post not in slugs:
+            raise SystemExit(f"unknown engagement {args.post!r}; known: {', '.join(slugs)}")
+        chosen = [args.post]
+    elif args.changed or args.changed_list:
+        chosen = engagements_for_paths(repo, changed_paths(repo, args), slugs)
+        if not chosen:
+            print("No engagement touched by this change; nothing to run.")
+            return 0
+    else:
+        chosen = slugs
+
+    commit, dirty = mr.git_info(repo)
+    if mode == "release" and dirty:
+        raise SystemExit("--release needs a clean checkout at the commit under test; commit or stash first")
+
+    run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + (commit or "nocommit")[:10]
+    work = tempfile.mkdtemp(prefix="matrix-")
+    try:
+        engagements = {s: mr.load_engagement(repo, s, slugs) for s in chosen}
+        for eng in engagements.values():
+            eng["rules"] = {k: v for k, v in eng["rules"].items() if v["format"] in formats}
+            eng["cases"] = [c for c in eng["cases"] if c["format"] in formats]
+        results = {}
+        if "suricata" in formats:
+            results["suricata"] = run_suricata(repo, list(engagements.values()), work)
+        if "yara" in formats and any(c["format"] == "yara" for e in engagements.values() for c in e["cases"]):
+            results["yara"] = run_yara(repo, work)
+        if "sigma" in formats and any(c["format"] == "sigma" for e in engagements.values() for c in e["cases"]):
+            results["sigma"] = run_sigma(repo, work)
+        if "host" in formats:
+            results["host"] = run_host(repo, list(engagements.values()))
+        results = {k: v for k, v in results.items() if v}
+        results["benign"] = {}
+        if "suricata" in formats:
+            for slug, eng in engagements.items():
+                bc = run_benign(repo, slug, work)
+                if bc:
+                    results["benign"][slug] = bc
+
+        lint = {} if args.no_lint else matrix_lint.run(repo)
+        lint_findings = lint.get("errors", [])
+        lint.setdefault("warnings", [])
+
+        code = 0
+        judged_all = {}
+        for slug, eng in engagements.items():
+            judged = mr.judge(eng, results)
+            extra = []
+            bc = results["benign"].get(slug)
+            if bc:
+                if "error" in bc:
+                    extra.append(f"benign corpus run failed: {bc['error']}")
+                elif bc["false_positives"] or bc["invalid"] or bc["configuration_errors"]:
+                    extra.append(f"benign corpus: {bc['false_positives']} false positive(s), {bc['invalid']} invalid, "
+                                 f"{bc['configuration_errors']} configuration error(s)")
+            judged_all[slug] = (eng, judged, extra)
+            edge_counts = {}
+            for p in judged["pairs"]:
+                if p["class"] == "edge":
+                    edge_counts[p["rule"]] = edge_counts.get(p["rule"], 0) + 1
+            for rid, n in sorted(edge_counts.items()):
+                if n > 12:
+                    lint["warnings"].append(f"{rid}: {n} edge cases; more than 12 is probably more than the rule needs")
+            print(mr.render(slug, eng, judged, results, extra, mode))
+            if bc and "error" not in bc:
+                print(f"Benign corpus: {bc['cases']} cases, {bc['false_positives']} false positive(s)\n")
+            code |= mr.exit_code(eng, judged, extra, mode)
+        print("Engines:")
+        for fmt, res in results.items():
+            if fmt != "benign":
+                print(f"  {fmt}: {res['engine']['label']}")
+        if lint_findings:
+            print("\nLint findings (always fail):")
+            for f in lint_findings:
+                print("  FAIL  " + f)
+            code = 1
+        if lint.get("warnings"):
+            print(f"\nLint warnings: {len(lint['warnings'])} (first 5)")
+            for w in lint["warnings"][:5]:
+                print("  warn  " + w)
+        lint_summary = {"errors": len(lint_findings), "warnings": lint["warnings"][:50], **lint.get("summary", {})}
+        receipt = mr.build_receipt(repo, run_id, mode, judged_all,
+                                   {k: ({"engine": v["engine"]} if k != "benign" else v) for k, v in results.items()},
+                                   lint_summary)
+        path = mr.write_receipt(repo, receipt)
+        print(f"\nReceipt: {os.path.relpath(path, repo).replace(os.sep, '/')}")
+        print("Result: " + ("PASS" if code == 0 else "FAIL") + f" ({mode})")
+        return code
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

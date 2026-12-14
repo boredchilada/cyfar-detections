@@ -1,0 +1,84 @@
+# What each host script needs before a test can run it, and which lane tests it.
+# Classified by reading each script's header and commands, not by running them; the lane that tests a script
+# confirms its row. No published script is changed to make it testable.
+#
+# needs:
+#   path-argument       reads a tree named on the command line or in ROOT=, so a planted tree can stand in for a host
+#   fixed-paths         reads absolute host paths with no argument to redirect them (planted inside a container)
+#   root                exits or loses coverage when not uid 0
+#   host-namespaces     refuses to run, or loses coverage, outside the host PID and mount namespaces
+#   running-processes   reads /proc or ps for live processes
+#   container-engine    calls the docker or podman CLI or a daemon socket
+#   systemd             calls systemctl or journalctl
+#   network-tools       calls ss, or needs network access
+#   windows             PowerShell 5.1 or 7 on Windows
+# lane:
+#   A        container as root with every capability dropped, no network, read-only repo, planted text tree (tests/host_lane_a.py)
+#   B        rootful container or Kata container with benign stand-in processes (planned)
+#   Pester   Pester 5 on powershell.exe, work folder in a temp directory
+scripts:
+  - script: ai-agent-credential-hunter.sh
+    platform: linux
+    needs: [root, container-engine, fixed-paths, host-namespaces, network-tools]
+    lane: B
+    status: existing harness tests/host/test_ai_agent_credential_hunter_host.sh needs root, --privileged, a Docker daemon and network; not run by the matrix
+  - script: boatnet-docker-etherhiding.sh
+    platform: linux
+    needs: [fixed-paths, running-processes]
+    lane: B
+    status: no harness yet
+  - script: cogni-cleaner-wordpress-clickfix-etherhiding.sh
+    platform: linux
+    needs: [path-argument]
+    lane: A
+    status: tests/host/cases/cogni-cleaner-wordpress-clickfix-etherhiding.yml
+  - script: docker-hermes-adaptixc2.sh
+    platform: linux
+    needs: [root, host-namespaces, fixed-paths, container-engine, systemd]
+    lane: B
+    status: no harness yet
+  - script: ivanti-sentry-cve-2026-10520.sh
+    platform: linux
+    needs: [root, fixed-paths, systemd]
+    lane: B
+    status: no harness yet
+  - script: n4d-mcp-worm.sh
+    platform: linux
+    needs: [fixed-paths, running-processes]
+    lane: B
+    status: no harness yet
+  - script: netscaler-cve-2026-88771.sh
+    platform: linux
+    needs: [fixed-paths]
+    lane: B
+    status: no harness yet
+  - script: s1n-docker-api-implant.sh
+    platform: linux
+    needs: [path-argument, root, running-processes]
+    lane: A
+    status: tests/host/test_s1n_host.sh (10 cases, ROOT= tree; process checks are skipped by design and stay UNVERIFIED)
+  - script: safenet-multi-exploit-worm.sh
+    platform: linux
+    needs: [fixed-paths, running-processes, network-tools, root]
+    lane: B
+    status: no harness yet
+  - script: snowlight-vshell-access-cluster.sh
+    platform: linux
+    needs: [running-processes, host-namespaces, fixed-paths]
+    lane: B
+    status: no harness yet
+  - script: tdgate-ivanti-sentry-rust-agent.sh
+    platform: linux
+    needs: [root, host-namespaces, running-processes, fixed-paths, network-tools]
+    lane: B
+    status: exits 2 inside a container on purpose (it checks /.dockerenv, cgroup, kthreadd and the mount namespace); needs the Kata check before any lane can run it
+  - script: tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.ps1
+    platform: windows
+    needs: [windows]
+    lane: Pester
+    status: tests/host/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.Tests.ps1
+  - script: voidlink-ddos-botnet-docker-abuse.sh
+    platform: linux
+    needs: [root, systemd, fixed-paths]
+    lane: B
+    status: no harness yet
