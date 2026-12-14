@@ -561,7 +561,7 @@ def judge(eng, results, mode="check"):
     for rid, rule in eng["rules"].items():
         entry = manifest.get(rid)
         file_sha = eng["files"].get(rule["file"])
-        cells[rid] = {cls: cell_status(rule, cls, pairs, entry, mode, samples.get(rid), file_sha, rid in accepted,
+        cells[rid] = {cls: cell_status(rule, cls, pairs, entry, mode, samples.get(rule["title"]), file_sha, rid in accepted,
                                        goodware) for cls in CLASSES}
     return {"pairs": pairs, "cells": cells, "errors": errors, "label_errors": label_errors}
 
