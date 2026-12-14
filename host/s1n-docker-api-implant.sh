@@ -7,6 +7,7 @@
 # Exit 0: clean. Exit 1: at least one FOUND or REVIEW line. Exit 2: a check could not run
 # (findings are still printed; a scan error never hides a match).
 # ROOT=/path checks a mounted image instead of the live system (process checks are skipped).
+# Run it from the host root filesystem and host PID namespace, never inside a container.
 
 LC_ALL=C; export LC_ALL
 R="${ROOT:-}"
@@ -101,9 +102,9 @@ if [ -d "$R/var/lib/systemd/linger" ]; then
 fi
 
 # 3. Keeper scripts, cron, rc.local and autostart entries the agent writes.
-for h in $homes "$R/usr/lib/systemd/systemd-resolved-helper"; do
+for h in $homes "$R/usr/lib/systemd/systemd-resolved-helper" "$R/tmp" "$R/var/tmp" "$R/dev/shm" "$R/opt" "$R/srv" "$R/usr/local/lib" "$R/.rr"; do
   [ -d "$h" ] || continue
-  files=$(find "$h" -xdev -maxdepth 3 -name '.*.keeper' -type f 2>/dev/null)
+  files=$(find "$h" -xdev -maxdepth 6 -name '.*.keeper' -type f 2>/dev/null)
   set -f; old_ifs=$IFS; IFS='
 '
   for k in $files; do has 'keeper - start the node' "$k" && found "s1n keeper script: $k"; done

@@ -70,3 +70,69 @@ cases:
     CommandLine: systemctl enable node_exporter
     User: root
     ParentImage: /usr/bin/dash
+- name: C2_UNIT at the start of the command line
+  expect: true
+  note: leading-space matching missed this form
+  event:
+    Image: /usr/bin/env
+    CommandLine: C2_UNIT=dbus-broker-helper sh /tmp/stager.sh 87.232.225.129:41443
+    User: root
+- name: C2_DIR inside single quotes
+  expect: true
+  note: leading-space matching missed this form
+  event:
+    Image: /usr/bin/dash
+    CommandLine: sh -c 'C2_DIR=/opt/x sh /tmp/stager.sh'
+    User: root
+- name: C2_TTL_DAYS inside double quotes
+  expect: true
+  note: leading-space matching missed this form
+  event:
+    Image: /usr/bin/dash
+    CommandLine: sh -c "C2_TTL_DAYS=7 sh /tmp/stager.sh"
+    User: root
+- name: C2_DIR after a semicolon
+  expect: true
+  note: leading-space matching missed this form
+  event:
+    Image: /usr/bin/dash
+    CommandLine: sh -c 'cd /tmp;C2_DIR=/opt/x sh stager.sh'
+    User: root
+- name: AGENT_CONF launch beside nohup and the staging folder
+  expect: true
+  note: case the rule should catch; kept so a regression shows
+  event:
+    Image: /usr/bin/dash
+    CommandLine: sh -c 'AGENT_CONF=/tmp/.rr/agent.json nohup ./z1 >/dev/null 2>&1 &'
+    User: root
+- name: malformed AGENT_{ launch from the Docker exec calls
+  expect: true
+  note: case the rule should catch; kept so a regression shows
+  event:
+    Image: /usr/bin/dash
+    CommandLine: "sh -c 'AGENT_{\"agent_id\": \"h9e61bd05930e\"}=/tmp/.rr/agent.json nohup ./z1 &'"
+    User: root
+- name: AWS_C2_TTL_DAYS is a prefixed variable name
+  expect: false
+  event:
+    Image: /usr/bin/env
+    CommandLine: env AWS_C2_TTL_DAYS=30 ./billing-job --run
+    User: root
+- name: MY_C2_DIR is a prefixed variable name
+  expect: false
+  event:
+    Image: /usr/bin/env
+    CommandLine: sh -c 'MY_C2_DIR=/opt ./deploy.sh'
+    User: root
+- name: AGENT_CONF pointing at an unrelated config
+  expect: false
+  event:
+    Image: /usr/bin/dash
+    CommandLine: sh -c 'AGENT_CONF=/etc/app/config.json nohup ./app'
+    User: root
+- name: AGENT_CONF with agent.json but no detached start or staging folder
+  expect: false
+  event:
+    Image: /usr/bin/dash
+    CommandLine: sh -c 'AGENT_CONF=/opt/agent.json ./app --check'
+    User: root

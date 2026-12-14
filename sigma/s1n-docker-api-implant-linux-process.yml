@@ -18,13 +18,7 @@ detection:
   selection_unit:
     CommandLine|contains: 'systemd-resolved-helper'
   selection_installer_env:
-    CommandLine|contains:
-      - ' C2_UNIT='
-      - ' C2_DIR='
-      - ' C2_NO_DEADMAN='
-      - ' C2_TTL_DAYS='
-      - ' C2_ORPHAN_DAYS='
-      - ' C2_AGENT_ID='
+    CommandLine|re: '(?:^|[^A-Za-z0-9_])C2_(?:UNIT|DIR|NO_DEADMAN|TTL_DAYS|ORPHAN_DAYS|AGENT_ID)='
   selection_launch_var:
     CommandLine|contains:
       - 'AGENT_CONF='
