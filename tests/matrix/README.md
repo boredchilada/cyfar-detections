@@ -26,7 +26,7 @@ bash tests/run_matrix.sh --post <slug> --formats suricata,sigma
 bash tests/matrix/install-hooks.sh                  # pre-push hook for this clone
 ```
 
-Modes: `--ci` fails on `FAIL` and `INVALID`, and also on `MISSING` for an engagement that has a `tests/matrix/<slug>.yml` manifest; for an engagement without one it only lists `MISSING`. `--check` fails on `MISSING` for every engagement. `--release` also fails on `UNVERIFIED`, on any untracked or modified file, and on a rule with no `captured` or `derived` malicious case. The default is `--check` with `--post` and `--ci` without it. The repository lint runs every time, even when a push touches no engagement. Problems in labels, drift between a fixture's rule text and the published rule, a non-zero benign corpus result, and any lint finding fail in every mode.
+Modes: `--ci` fails on `FAIL` and `INVALID`, and also on `MISSING` for an engagement that has a `tests/matrix/<slug>.yml` manifest; for an engagement without one it only lists `MISSING`. `--check` fails on `MISSING` for every engagement. `--release` also fails on `UNVERIFIED`, on any untracked or modified file, and on a rule with no `captured` or `derived` malicious case. The default is `--check` with `--post` and `--ci` without it. The repository lint runs every time, even when a push touches no engagement. Label problems fail `--check` and `--release` for every engagement. Under `--ci` they fail only for an engagement that has a manifest; for one without a manifest they are listed. Drift between a fixture's rule text and the published rule, a non-zero benign corpus result, and any lint finding fail in every mode.
 
 The runner needs Docker and Python 3 with PyYAML. Exit code 0 means every selected engagement passed in the chosen mode.
 

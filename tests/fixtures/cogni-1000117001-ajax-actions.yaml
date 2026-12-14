@@ -3,6 +3,7 @@ rule: >-
   alert http any any -> $HOME_NET any (msg:"CYFAR ATTACK WordPress cogni-cleaner self-update or upload-lock AJAX request"; flow:established,to_server; http.method; content:"POST"; http.uri; content:"/wp-admin/admin-ajax.php"; fast_pattern; http.request_body; url_decode; content:"lsc_cogni_"; pcre:"/(?:(?:^|&)action=|name=\x22action\x22[^\r\n]*(?:\r?\n[^\r\n]+)*\r?\n\r?\n)lsc_cogni_(?:self_update_(?:ping|push)|lock_uploads)(?:&|\r|\n|$)/"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/cogni-cleaner-wordpress-clickfix-etherhiding.md; classtype:attempted-admin; priority:1; sid:1000117001; rev:2; metadata:created_at 2026_11_24, updated_at 2026_12_12, deployment Ingress;)
 tests:
   - name: "positive-self-update-ping-form"
+    provenance: derived
     expected_sids: [1000117001]
     request:
       method: POST

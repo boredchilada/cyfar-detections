@@ -493,13 +493,18 @@ def cell_status(rule, cls, pairs, manifest_entry, mode="check"):
 
 def judge(eng, results, mode="check"):
     pairs, errors = build_pairs(eng, results)
-    errors = eng["errors"] + errors
+    label_errors, errors = errors, list(eng["errors"])
     cells = {}
     manifest = eng["manifest"] or {}
     for rid, rule in eng["rules"].items():
         entry = manifest.get(rid)
         cells[rid] = {cls: cell_status(rule, cls, pairs, entry, mode) for cls in CLASSES}
-    return {"pairs": pairs, "cells": cells, "errors": errors}
+    return {"pairs": pairs, "cells": cells, "errors": errors, "label_errors": label_errors}
+
+
+def label_errors_fail(eng, mode):
+    """Label errors fail --check and --release always. Under --ci they fail only once the engagement has a manifest."""
+    return mode != "ci" or eng["manifest"] is not None
 
 
 # ---------------------------------------------------------------------------------------------------------
@@ -550,16 +555,21 @@ def render(slug, eng, judged, results, extra_findings, mode):
         for status, rid, cls, note in unverified:
             lines.append(f"  {status:<11}{rid}  {cls}: {note}")
         lines.append("")
-    findings = judged["errors"] + extra_findings
+    failing_labels = label_errors_fail(eng, mode)
+    findings = judged["errors"] + (judged["label_errors"] if failing_labels else []) + extra_findings
     if findings:
         lines.append("Findings (always fail):")
         lines += [f"  FAIL  {f}" for f in findings]
+        lines.append("")
+    if judged["label_errors"] and not failing_labels:
+        lines.append("Label findings (listed only: this engagement has no manifest, so --ci does not fail on them):")
+        lines += [f"  label {f}" for f in judged["label_errors"]]
         lines.append("")
     return "\n".join(lines)
 
 
 def exit_code(eng, judged, extra_findings, mode):
-    if judged["errors"] or extra_findings:
+    if judged["errors"] or extra_findings or (judged["label_errors"] and label_errors_fail(eng, mode)):
         return 1
     bad = failing_statuses(mode)
     if mode == "ci" and eng["manifest"] is not None:
@@ -612,7 +622,7 @@ def build_receipt(repo, run_id, mode, engagements, results, lint_summary):
             "rules": classes,
             "validation_notes": {rid: m.get("validation_note") for rid, m in manifest.items() if m.get("validation_note")},
             "unreached_branches": eng["unreached"],
-            "findings": judged["errors"] + extra,
+            "findings": judged["errors"] + judged["label_errors"] + extra,
             "benign_corpus": results.get("benign", {}).get(slug),
         }
     return out
