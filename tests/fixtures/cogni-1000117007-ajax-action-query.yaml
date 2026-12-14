@@ -60,6 +60,7 @@ tests:
       client_ip: 198.51.100.10
       server_ip: 10.0.0.2
   - name: "negative-action-value-has-longer-name"
+    near_miss: "action value that extends a cogni action name"
     expected_sids: []
     request:
       method: GET
@@ -76,6 +77,7 @@ tests:
       client_ip: 198.51.100.10
       server_ip: 10.0.0.2
   - name: "positive-percent-encoded-action-value"
+    class: "edge"
     expected_sids: [1000117007]
     request:
       method: GET
@@ -84,6 +86,7 @@ tests:
       client_ip: 198.51.100.10
       server_ip: 10.0.0.2
   - name: "positive-percent-encoded-underscores"
+    class: "edge"
     expected_sids: [1000117007]
     request:
       method: GET

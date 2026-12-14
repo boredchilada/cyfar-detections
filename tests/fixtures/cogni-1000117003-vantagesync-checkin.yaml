@@ -113,6 +113,7 @@ tests:
         Content-Type: application/json
       body: '{"status":"ok"}'
   - name: "positive-newer-build-user-agent-lowercase-header-names-port-80"
+    class: "edge"
     expected_sids: [1000117003]
     request:
       method: POST
@@ -128,6 +129,7 @@ tests:
         content-type: application/json
       body: '{"machineId":"synthetic","wallets":[{"chain":"evm","address":"0x1111111111111111111111111111111111111111"}]}'
   - name: "positive-browser-user-agent-and-query-string"
+    class: "edge"
     expected_sids: [1000117003]
     request:
       method: POST
@@ -142,6 +144,7 @@ tests:
         Content-Type: application/json
       body: '{"commandId":"c-118","exitCode":0}'
   - name: "positive-renamed-agent-user-agent-latest-version"
+    class: "edge"
     expected_sids: [1000117003]
     request:
       method: GET
@@ -154,6 +157,7 @@ tests:
         User-Agent: HarborSync/2.0
         X-Collector-Token: synthetic-test-token-value
   - name: "negative-token-header-on-unrelated-route"
+    near_miss: "carries the collector token header on a route outside the check-in set"
     expected_sids: []
     request:
       method: POST

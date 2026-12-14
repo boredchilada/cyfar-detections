@@ -25,6 +25,7 @@ tests:
         Content-Type: application/json
       body: '{"jsonrpc":"2.0","id":1,"method":"eth_call","params":[{"to":"0x289FD372FC932A5C68846b97E249A4e4299f4f48","data":"0x24d6b85c"},"latest"]}'
   - name: "positive-tracking-contract-reversed-keys"
+    class: "edge"
     expected_sids: [1000117002]
     request:
       method: POST
@@ -91,6 +92,7 @@ tests:
         Content-Type: application/json
       body: '{"jsonrpc":"2.0","id":1,"method":"eth_call","params":[{"to":"0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174","data":"0x70a08231"},"latest"]}'
   - name: "positive-method-name-unicode-escaped-underscore"
+    class: "edge"
     expected_sids: [1000117002]
     request:
       method: POST
@@ -102,6 +104,7 @@ tests:
         Content-Type: application/json
       body: '{"jsonrpc":"2.0","id":1,"method":"eth\u005fcall","params":[{"to":"0x289FD372FC932A5C68846b97E249A4e4299f4f48","data":"0x24d6b85c"},"latest"]}'
   - name: "positive-method-name-unicode-escaped-uppercase-hex"
+    class: "edge"
     expected_sids: [1000117002]
     request:
       method: POST
@@ -124,6 +127,7 @@ tests:
         Content-Type: application/json
       body: '{"jsonrpc":"2.0","id":1,"method":"eth\u005fcall","params":[{"to":"0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359","data":"0x70a08231000000000000000000000000d8da6bf26964af9d7eed9e10e5d4f9d6b2b5c0a1"},"latest"]}'
   - name: "negative-same-selector-other-contract"
+    near_miss: "same eth_call selector aimed at a contract the rule does not list"
     expected_sids: []
     request:
       method: POST

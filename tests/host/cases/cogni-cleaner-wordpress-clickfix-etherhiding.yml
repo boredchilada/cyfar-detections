@@ -1,0 +1,273 @@
+# Lane A cases for host/cogni-cleaner-wordpress-clickfix-etherhiding.sh.
+# Each case plants text files under {root}, runs the script with `args` and checks exit code and output.
+# Fires = exit 1 (marker found). Planted content is text markers only; the harness never runs a planted file.
+# Fields: files (text), gz (text stored gzip-compressed), bz2 (text stored bzip2-compressed), dirs, modes (octal),
+# args ({root} is the case directory), expect {exit, stdout, stderr, stdout_absent}, plus the matrix labels.
+script: cogni-cleaner-wordpress-clickfix-etherhiding.sh
+lane: A
+# Branches the lane cannot reach. They are reported UNVERIFIED with this reason and fail --release.
+unverified:
+  - "grep_store: gzip is not installed. The test image ships gzip, so the warning branch is not reached."
+# wp_base: true merges this minimal clean WordPress tree into a case, so log and dump cases get a valid root.
+wp_base:
+  files:
+    wp/wp-settings.php: "<?php // wp\n"
+    wp/wp-config.php: "<?php\ndefine('DB_NAME', 'x');\n"
+  dirs: [wp/wp-content/plugins, wp/wp-content/mu-plugins]
+cases:
+  # ---- malicious: artifacts the kit leaves, one per scan section
+  - name: disabled kit plugin folder under wp-content/plugins
+    class: malicious
+    files: &wp
+      wp/wp-settings.php: "<?php // wp\n"
+      wp/wp-config.php: "<?php\ndefine('DB_NAME', 'x');\n"
+    dirs: [wp/wp-content/plugins/lite-speed-cache-cogni, wp/wp-content/mu-plugins]
+    args: ["{root}/wp"]
+    expect: {exit: 1, stdout: ["plugin artifact present"]}
+  - name: kit marker inside a plugin PHP file
+    class: malicious
+    files:
+      <<: *wp
+      wp/wp-content/plugins/seo-helper/seo-helper.php: "<?php\nadd_action('wp_ajax_nopriv_lsc_cogni_self_update_push', 'x');\n"
+    dirs: [wp/wp-content/mu-plugins]
+    args: ["{root}/wp"]
+    expect: {exit: 1, stdout: ["cogni-cleaner kit marker in plugin file"]}
+  - name: kit MU-plugin file name
+    class: malicious
+    files:
+      <<: *wp
+      wp/wp-content/mu-plugins/0cogni-ping.php: "<?php\n"
+    dirs: [wp/wp-content/plugins]
+    args: ["{root}/wp"]
+    expect: {exit: 1, stdout: ["MU-plugin present"]}
+  - name: upload lock comment in wp-config.php
+    class: malicious
+    files:
+      wp/wp-settings.php: "<?php // wp\n"
+      wp/wp-config.php: "<?php\n// lsc-cogni-upload-lock\n"
+    dirs: [wp/wp-content/plugins]
+    args: ["{root}/wp"]
+    expect: {exit: 1, stdout: ["upload lock comment"]}
+  - name: cleanup report file under uploads
+    class: malicious
+    files:
+      <<: *wp
+      wp/wp-content/uploads/cogni-cleaner-report.txt: "report\n"
+    dirs: [wp/wp-content/plugins]
+    args: ["{root}/wp"]
+    expect: {exit: 1, stdout: ["cleanup report file present"]}
+  - name: kit option name in a SQL dump
+    wp_base: true
+    class: malicious
+    files:
+      dump.sql: "INSERT INTO wp_options VALUES (1,'cogni_captcha_js','x','yes');\n"
+    args: ["{root}/wp", "--sql-dump", "{root}/dump.sql"]
+    expect: {exit: 1, stdout: ["kit wp_options marker found in SQL dump"]}
+  - name: kit AJAX action in an access log
+    wp_base: true
+    class: malicious
+    files:
+      access.log: "203.0.113.9 - - \"POST /wp-admin/admin-ajax.php?action=lsc_cogni_self_update_ping HTTP/1.1\" 200 1\n"
+    args: ["{root}/wp", "--access-log", "{root}/access.log"]
+    expect: {exit: 1, stdout: ["kit HTTP endpoint or AJAX marker found in access log"]}
+  - name: unixkernalloader autostart entry in an endpoint home
+    class: malicious
+    files:
+      home/.config/autostart/unixkernalloader.desktop: "[Desktop Entry]\n"
+    args: ["--endpoint-home", "{root}/home"]
+    expect: {exit: 1, stdout: ["endpoint staging or persistence artifact present"]}
+  - name: port 3011 upload resume file in an endpoint home
+    class: malicious
+    files:
+      home/.vs_cache/fz-resume-host.json: "{}\n"
+    args: ["--endpoint-home", "{root}/home"]
+    expect: {exit: 1, stdout: ["upload resume file present"]}
+  - name: WP_CACHE false is reported only together with a marker
+    class: malicious
+    files:
+      wp/wp-settings.php: "<?php // wp\n"
+      wp/wp-config.php: "<?php\ndefine('WP_CACHE', false);\n// lsc-cogni-upload-lock\n"
+    dirs: [wp/wp-content/plugins]
+    args: ["{root}/wp"]
+    expect: {exit: 1, stdout: ["REVIEW: WP_CACHE set to false"]}
+  # ---- edge: variants the script is built to catch
+  - name: rotated kit plugin folder name with a numeric suffix
+    class: edge
+    files: *wp
+    dirs: [wp/wp-content/plugins/lite-speed-cache-cogni-disabled-2, wp/wp-content/mu-plugins]
+    args: ["{root}/wp"]
+    expect: {exit: 1, stdout: ["plugin artifact present"]}
+  - name: marker inside a gzip-compressed access log
+    wp_base: true
+    class: edge
+    gz:
+      access.log.1.gz: "198.51.100.4 \"GET /wp-content/uploads/cogni-cleaner-report.txt HTTP/1.1\" 200 5\n"
+    args: ["{root}/wp", "--access-log", "{root}/access.log.1.gz"]
+    expect: {exit: 1, stdout: ["kit HTTP endpoint or AJAX marker found in access log"]}
+  - name: marker inside a gzip-compressed SQL dump
+    wp_base: true
+    class: edge
+    gz:
+      backup.sql.gz: "INSERT INTO wp_options VALUES (2,'lsc_cogni_uploads_locked','1','yes');\n"
+    args: ["{root}/wp", "--sql-dump", "{root}/backup.sql.gz"]
+    expect: {exit: 1, stdout: ["kit wp_options marker found in SQL dump"]}
+  - name: wp-config.php one level above the WordPress root
+    class: edge
+    files:
+      site/wp-config.php: "<?php\n// lsc-cogni-upload-lock\n"
+      site/public/wp-settings.php: "<?php // wp\n"
+    dirs: [site/public/wp-content/plugins]
+    args: ["{root}/site/public"]
+    expect: {exit: 1, stdout: ["upload lock comment"]}
+  - name: marker at the deepest scanned level of the plugins tree
+    class: edge
+    files:
+      wp/wp-content/plugins/a/b/loader.js: "var x = '__cogniRivalKill';\n"
+    wp_base: true
+    args: ["{root}/wp"]
+    expect: {exit: 1, stdout: ["cogni-cleaner kit marker in plugin file"]}
+  - name: marker one level below the scanned depth
+    class: edge
+    out_of_scope: "the script scans three folder levels under plugins; deeper files are not read"
+    files:
+      wp/wp-content/plugins/a/b/c/loader.js: "var x = '__cogniRivalKill';\n"
+    wp_base: true
+    args: ["{root}/wp"]
+    expect: {exit: 0, stdout_absent: ["FOUND"]}
+  - name: second endpoint home holds the artifact
+    class: edge
+    files:
+      home1/.config/placeholder: "x\n"
+      home2/.cache/rt/d.js: "x\n"
+    args: ["--endpoint-home", "{root}/home1", "--endpoint-home", "{root}/home2"]
+    expect: {exit: 1, stdout: ["home2/.cache/rt/d.js"]}
+  - name: marker found while a bzip2 log cannot be searched
+    wp_base: true
+    class: edge
+    files:
+      <<: *wp
+      wp/wp-content/plugins/seo-helper/seo-helper.php: "<?php // lsc_cogni_lock_uploads\n"
+    dirs: [wp/wp-content/mu-plugins]
+    bz2:
+      access.log.bz2: "GET /x\n"
+    args: ["{root}/wp", "--access-log", "{root}/access.log.bz2"]
+    expect: {exit: 1, stdout: ["cogni-cleaner kit marker in plugin file"], stderr: ["COVERAGE ERROR"]}
+  - name: marker found while another plugin file is unreadable
+    class: edge
+    files:
+      <<: *wp
+      wp/wp-content/plugins/seo-helper/seo-helper.php: "<?php // lsc_cogni_lock_uploads\n"
+      wp/wp-content/plugins/locked/locked.php: "<?php\n"
+    modes: {wp/wp-content/plugins/locked/locked.php: "000"}
+    dirs: [wp/wp-content/mu-plugins]
+    args: ["{root}/wp"]
+    expect: {exit: 1, stdout: ["cogni-cleaner kit marker in plugin file"], stderr: ["Unreadable plugin file"]}
+  - name: bzip2 access log alone is a coverage error, not a clean result
+    wp_base: true
+    class: edge
+    out_of_scope: "bzip2 logs are not searched by design; the script exits 2 and asks for decompression"
+    bz2:
+      access.log.bz2: "GET /x\n"
+    args: ["{root}/wp", "--access-log", "{root}/access.log.bz2"]
+    expect: {exit: 2, stderr: ["File is compressed with bzip2"]}
+  - name: no arguments prints usage and exits 2
+    class: edge
+    out_of_scope: "argument handling, not a detection path"
+    args: []
+    expect: {exit: 2, stderr: ["usage:"]}
+  - name: unreadable plugins directory is a coverage error, not a clean result
+    class: edge
+    out_of_scope: "coverage error path: the script exits 2 and names the directory it could not read"
+    wp_base: true
+    dirs: [wp/wp-content/plugins]
+    modes: {"wp/wp-content/plugins": "000"}
+    args: ["{root}/wp"]
+    expect: {exit: 2, stderr: ["Unreadable plugins directory"]}
+  - name: unreadable subdirectory below plugins is a coverage error
+    class: edge
+    out_of_scope: "coverage error path: the script exits 2 and names the tree it could not read"
+    wp_base: true
+    dirs: [wp/wp-content/plugins/locked-dir]
+    modes: {"wp/wp-content/plugins/locked-dir": "000"}
+    args: ["{root}/wp"]
+    expect: {exit: 2, stderr: ["Unreadable subdirectory"]}
+  - name: unreadable wp-config.php is a coverage error
+    class: edge
+    out_of_scope: "coverage error path: the script exits 2 instead of reading the lock comment"
+    wp_base: true
+    files:
+      wp/wp-config.php: "<?php\n// lsc-cogni-upload-lock\n"
+    modes: {"wp/wp-config.php": "000"}
+    args: ["{root}/wp"]
+    expect: {exit: 2, stderr: ["wp-config.php exists but is unreadable"]}
+  - name: truncated gzip access log is flagged
+    class: edge
+    wp_base: true
+    gz_truncated:
+      access.log.gz: "203.0.113.9 \"GET /wp-content/uploads/cogni-cleaner-report.txt HTTP/1.1\" 200 5\n"
+    args: ["{root}/wp", "--access-log", "{root}/access.log.gz"]
+    expect: {exit: 1, stdout: ["kit HTTP endpoint or AJAX marker"], stderr: ["gzip file is truncated or corrupt"]}
+  # ---- suspicious: another family's marker the script also reports
+  - name: ErrTraffic or LenAI overlay marker in a plugin file
+    class: suspicious
+    files:
+      <<: *wp
+      wp/wp-content/plugins/overlay/overlay.js: "document.querySelector('#bw-cf-root');\n"
+    dirs: [wp/wp-content/mu-plugins]
+    args: ["{root}/wp"]
+    expect: {exit: 1, stdout: ["ErrTraffic/LenAI overlay marker in plugin file"]}
+  # ---- benign: clean hosts and near-misses
+  - name: clean WordPress root
+    class: benign
+    files: *wp
+    dirs: [wp/wp-content/plugins, wp/wp-content/mu-plugins]
+    args: ["{root}/wp"]
+    expect: {exit: 0, stdout_absent: ["FOUND"]}
+  - name: clean endpoint home
+    class: benign
+    files:
+      home/.bashrc: "alias ll='ls -l'\n"
+    args: ["--endpoint-home", "{root}/home"]
+    expect: {exit: 0, stdout_absent: ["FOUND"]}
+  - name: genuine LiteSpeed Cache plugin without the kit folder name
+    class: benign
+    near_miss: "plugin folder name that starts the same way as the kit's lite-speed-cache-cogni folders"
+    files:
+      <<: *wp
+      wp/wp-content/plugins/litespeed-cache/litespeed-cache.php: "<?php\n/* Plugin Name: LiteSpeed Cache */\n"
+    dirs: [wp/wp-content/mu-plugins]
+    args: ["{root}/wp"]
+    expect: {exit: 0, stdout_absent: ["FOUND"]}
+  - name: WP_CACHE false with no kit marker
+    class: benign
+    near_miss: "wp-config.php sets WP_CACHE to false, which the script reviews only together with a marker"
+    files:
+      wp/wp-settings.php: "<?php // wp\n"
+      wp/wp-config.php: "<?php\ndefine('WP_CACHE', false);\n"
+    dirs: [wp/wp-content/plugins]
+    args: ["{root}/wp"]
+    expect: {exit: 0, stdout_absent: ["FOUND", "REVIEW"]}
+  - name: access log with a look-alike action name
+    wp_base: true
+    class: benign
+    near_miss: "AJAX action name shares the lsc_cogni prefix but is not one of the three kit actions"
+    files:
+      access.log: "203.0.113.9 \"POST /wp-admin/admin-ajax.php?action=lsc_cogni_self_update_pong HTTP/1.1\" 200 1\n"
+    args: ["{root}/wp", "--access-log", "{root}/access.log"]
+    expect: {exit: 0, stdout_absent: ["FOUND"]}
+  - name: gzip access log without the kit endpoints
+    wp_base: true
+    class: benign
+    gz:
+      access.log.1.gz: "203.0.113.9 \"GET /index.php HTTP/1.1\" 200 5\n"
+    args: ["{root}/wp", "--access-log", "{root}/access.log.1.gz"]
+    expect: {exit: 0, stdout_absent: ["FOUND"]}
+  - name: MU-plugin with a name close to the kit names
+    class: benign
+    near_miss: "MU-plugin file name starts with 0cogni but is not one of the five kit names"
+    files:
+      <<: *wp
+      wp/wp-content/mu-plugins/0cogni-notes.php: "<?php\n"
+    dirs: [wp/wp-content/plugins]
+    args: ["{root}/wp"]
+    expect: {exit: 0, stdout_absent: ["FOUND"]}

@@ -1,4 +1,5 @@
 name: "JA3/JA4 blog: known Java 11 SSL-VPN scanner JA4 hash"
+unpublished: "example rule from a blog post, not in suricata/*.rules"
 
 # JA4 fire testing needs a captured ClientHello whose computed JA4 hash is the
 # published value; the fixture retains explicit syntax-only status until that

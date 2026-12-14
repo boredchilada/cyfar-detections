@@ -16,11 +16,13 @@ cases:
       Image: C:\Program Files\nodejs\node.exe
       CommandLine: '"C:\Program Files\nodejs\node.exe" "C:\Users\victim\AppData\Local\rt\d.js" --source=LK'
   - name: portable rt\n\node.exe launching unquoted d.js with --source=W-123
+    class: "edge"
     expect: true
     event:
       Image: C:\Users\victim\AppData\Local\rt\n\node.exe
       CommandLine: C:\Users\victim\AppData\Local\rt\n\node.exe C:\Users\victim\AppData\Local\rt\d.js --source=W-123
   - name: benign corporate node.exe script outside rt path using --source=
+    near_miss: "node.exe with --source= outside the rt folder"
     expect: false
     event:
       Image: C:\Program Files\nodejs\node.exe
@@ -31,12 +33,14 @@ cases:
       Image: C:\Windows\System32\wscript.exe
       CommandLine: wscript //B "C:\Scripts\drive-map.vbs"
   - name: Stage 4 started by WmiPrvSE with forward-slash paths
+    class: "edge"
     expect: true
     event:
       Image: C:\Users\victim\AppData\Local\rt\n\node.exe
       CommandLine: '"C:/Users/victim/AppData/Local/rt/n/node.exe" "C:/Users/victim/AppData/Local/rt/d.js" --source=LK'
       ParentImage: C:\Windows\System32\wbem\WmiPrvSE.exe
   - name: Stage 4 started by WmiPrvSE with a relative script path
+    class: "edge"
     expect: true
     event:
       Image: C:\Users\victim\AppData\Local\rt\n\node.exe
@@ -44,12 +48,14 @@ cases:
       CurrentDirectory: C:\Users\victim\AppData\Local\rt\
       ParentImage: C:\Windows\System32\wbem\WmiPrvSE.exe
   - name: Stage 4 started by WmiPrvSE through 8.3 paths with a renamed script
+    class: "edge"
     expect: true
     event:
       Image: C:\Users\VICTIM~1\AppData\Local\rt\n\node.exe
       CommandLine: C:\Users\VICTIM~1\APPDAT~1\Local\rt\n\node.exe C:\Users\VICTIM~1\APPDAT~1\Local\rt\d.cjs --source=LK
       ParentImage: C:\Windows\System32\wbem\WmiPrvSE.exe
   - name: Stage 4 started by WmiPrvSE from a renamed folder and script
+    class: "edge"
     expect: true
     event:
       Image: C:\Users\victim\AppData\Local\cache\n\node.exe
@@ -72,4 +78,20 @@ cases:
     event:
       Image: C:\Program Files\nodejs\node.exe
       CommandLine: '"C:\Program Files\nodejs\node.exe" "C:\ops\health-check.js"'
+      ParentImage: C:\Windows\System32\wbem\WmiPrvSE.exe
+  - name: administrative script in an unrelated folder named rt launching node.exe with d.js and a --source= parameter
+    class: suspicious
+    expect: true
+    note: documented false positive; the rule keys on the rt folder name
+    event:
+      Image: C:\Program Files\nodejs\node.exe
+      CommandLine: '"C:\Program Files\nodejs\node.exe" "D:\ops\rt\d.js" --source=inventory'
+      ParentImage: C:\Windows\System32\cmd.exe
+  - name: management tooling starting node.exe through WMI with a --source= argument
+    class: suspicious
+    expect: true
+    note: documented false positive; the WMI branch needs ParentImage
+    event:
+      Image: C:\Program Files\nodejs\node.exe
+      CommandLine: '"C:\Program Files\nodejs\node.exe" "C:\ops\collect.js" --source=cmdb'
       ParentImage: C:\Windows\System32\wbem\WmiPrvSE.exe

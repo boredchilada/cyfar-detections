@@ -2,6 +2,7 @@
 # A 40 KB body must produce an HTTP event and reach http.request_body inspection.
 # The rule uses $HTTP_SERVERS, which the validator's suricata.yaml must define.
 name: harness-large-request-body
+unpublished: "harness self-test rule, reserved SID 1999000001, never published"
 rule: |
   alert http any any -> $HTTP_SERVERS any (msg:"CYFAR TEST harness large request body"; flow:established,to_server; http.method; content:"POST"; http.request_body; content:"HARNESS-BODY-MARKER"; sid:1999000001; rev:1;)
 tests:

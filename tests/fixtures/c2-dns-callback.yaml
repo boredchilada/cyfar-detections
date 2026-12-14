@@ -1,4 +1,5 @@
 name: "reverse-control-agent C2 DNS lookups and TLS SNI"
+unpublished: "these rules are not in suricata/*.rules; the fixture keeps their behavior tests until they are published or retired"
 
 # Multi-rule fixture: 4 rules covering the C2 callback and R2 dropper
 # fetch stages. All operate on DNS or TLS (not HTTP body), so they

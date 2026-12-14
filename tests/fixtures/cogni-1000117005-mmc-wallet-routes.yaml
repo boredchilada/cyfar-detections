@@ -60,6 +60,7 @@ tests:
       server_ip: 198.51.100.60
   # Expected design collision: /api/mmc/report on an unrelated service alerts across any port
   - name: "collision-unrelated-app-mmc-report"
+    class: "suspicious"
     expected_sids: [1000117005]
     request:
       method: POST
@@ -70,6 +71,7 @@ tests:
       server_ip: 198.51.100.81
       body: '{"report":"daily"}'
   - name: "positive-upper-case-path-other-campaign-number"
+    class: "edge"
     expected_sids: [1000117005]
     request:
       method: GET
@@ -81,6 +83,7 @@ tests:
       headers:
         User-Agent: axios/1.13.2
   - name: "positive-trailing-slash-report"
+    class: "edge"
     expected_sids: [1000117005]
     request:
       method: POST
@@ -91,6 +94,7 @@ tests:
       server_ip: 198.51.100.60
       body: '{"report":"daily"}'
   - name: "negative-mmc-devices-query"
+    near_miss: "mmc route with a different resource name"
     expected_sids: []
     request:
       method: GET
