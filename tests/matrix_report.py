@@ -52,11 +52,13 @@ def worst(statuses):
 
 
 def sha256_file(path):
-    digest = hashlib.sha256()
+    """SHA-256 of the file as committed: text files are hashed with LF line endings, so a Windows checkout
+    (core.autocrlf) gives the same value as `git show <commit>:<path>`. Binary files are hashed as they are."""
     with open(path, "rb") as handle:
-        for block in iter(lambda: handle.read(65536), b""):
-            digest.update(block)
-    return digest.hexdigest()
+        data = handle.read()
+    if b"\0" not in data:
+        data = data.replace(b"\r\n", b"\n")
+    return hashlib.sha256(data).hexdigest()
 
 
 def norm(text):
@@ -495,6 +497,10 @@ def cell_status(rule, cls, pairs, manifest_entry, mode="check"):
 def judge(eng, results, mode="check"):
     pairs, errors = build_pairs(eng, results)
     label_errors, errors = errors, list(eng["errors"])
+    for item in (results.get("sigma") or {}).get("conversion_errors") or []:
+        rid = f"sigma:{item['rule']}"
+        if rid in eng["rules"]:
+            errors.append(f"{rid}: the rule did not convert, so the replay left it out: {item['error']}")
     cells = {}
     manifest = eng["manifest"] or {}
     for rid, rule in eng["rules"].items():

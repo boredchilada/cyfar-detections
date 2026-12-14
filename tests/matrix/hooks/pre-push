@@ -6,8 +6,24 @@
 # MATRIX_EXPORT_DIR names the folder that holds the export (default: the system temporary folder). Security
 # software can remove or lock a test file in a temporary export, so on a workstation with such software point it
 # at a folder the scanner excludes. After unpacking, the hook compares the export with the commit's file list and
-# stops, naming each file, when one is missing or cannot be read.
+# stops, naming each file, when one is missing or cannot be read. The same check runs again after the matrix, before
+# cleanup, because a scanner can act later.
 zero=0000000000000000000000000000000000000000
+
+# Print each file of the commit that is missing or unreadable in the export; fail if there is one.
+check_export() {
+  bad=0
+  while IFS= read -r file; do
+    if [ ! -f "$1/$file" ]; then
+      echo "pre-push: the export is missing $file" >&2
+      bad=1
+    elif ! ( : < "$1/$file" ) 2>/dev/null; then  # a subshell: a failed redirect would end this shell
+      echo "pre-push: the export cannot read $file" >&2
+      bad=1
+    fi
+  done < "$2"
+  return $bad
+}
 remote_name=$1
 status=0
 while read -r local_ref local_sha remote_ref remote_sha; do
@@ -27,18 +43,8 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   # On Windows, hand the native Python a drive path rather than an MSYS path.
   if command -v cygpath >/dev/null 2>&1; then tmp=$(cygpath -m "$tmp"); fi
   git archive "$local_sha" | tar -x -C "$tmp" || { rm -rf "$tmp"; exit 1; }
-  broken=0
   git -c core.quotepath=off ls-tree -r --name-only "$local_sha" > "$tmp.files" || { rm -rf "$tmp" "$tmp.files"; exit 1; }
-  while IFS= read -r file; do
-    if [ ! -f "$tmp/$file" ]; then
-      echo "pre-push: the export is missing $file" >&2
-      broken=1
-    elif ! ( : < "$tmp/$file" ) 2>/dev/null; then  # a subshell: a failed redirect would end this shell
-      echo "pre-push: the export cannot read $file" >&2
-      broken=1
-    fi
-  done < "$tmp.files"
-  if [ "$broken" -ne 0 ]; then
+  if ! check_export "$tmp" "$tmp.files"; then
     echo "pre-push: the export of $local_sha is incomplete, so the matrix was not run; push blocked." >&2
     echo "pre-push: security software may have removed a file; set MATRIX_EXPORT_DIR to a folder it excludes." >&2
     rm -rf "$tmp" "$tmp.files"
@@ -52,6 +58,11 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   else
     echo "pre-push: no base to compare with; running the matrix for every engagement"
     MATRIX_COMMIT=$local_sha sh "$tmp/tests/run_matrix.sh" --ci || status=1
+  fi
+  # Scanners can act after the unpack, so check again once the matrix has run.
+  if ! check_export "$tmp" "$tmp.files"; then
+    echo "pre-push: a file of the export vanished or became unreadable during the run, so the result is not trusted; push blocked." >&2
+    status=1
   fi
   rm -rf "$tmp" "$tmp.changed" "$tmp.files"
 done

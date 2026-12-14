@@ -237,7 +237,7 @@ def run_sigma(repo, work):
     eng = doc["engine"]
     engine = {"name": "sigma", **eng, "base_image_digest": digest_in(os.path.join(repo, "tests", "sigma", "Dockerfile")),
               "image_id": image_id, "label": f"pySigma {eng['pysigma']}, {eng['backend']}, SQLite semantics"}
-    return {"engine": engine, "cases": cases}
+    return {"engine": engine, "cases": cases, "conversion_errors": doc.get("conversion_errors", [])}
 
 
 def run_host(repo, engagements):

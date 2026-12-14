@@ -110,6 +110,9 @@ def read_jsonl(paths):
     return events
 
 
+CONVERSION_ERRORS = {}
+
+
 def write_json(records):
     """Write per-case results when SIGMA_JSON names a file, with engine versions."""
     out = os.environ.get("SIGMA_JSON")
@@ -123,7 +126,9 @@ def write_json(records):
         "semantics": "sqlite",
     }
     with open(out, "w", encoding="utf-8") as handle:
-        json.dump({"engine": engine, "cases": records}, handle, indent=1)
+        json.dump({"engine": engine, "cases": records,
+                   "conversion_errors": [{"rule": name[:-4], "error": err} for name, err in sorted(CONVERSION_ERRORS.items())]},
+                  handle, indent=1)
 
 
 def mode_validate():
@@ -156,8 +161,9 @@ def mode_validate():
             if other_name not in sql_cache:
                 try:
                     sql_cache[other_name] = rule_sql(other_path)
-                except Exception:  # a rule that does not convert is reported by its own fixture
+                except Exception as exc:  # left out of the replay; the matrix reports it as a finding
                     sql_cache[other_name] = None
+                    CONVERSION_ERRORS[other_name] = f"{type(exc).__name__}: {exc}"[:300]
             if sql_cache[other_name]:
                 others[other_name[:-4]] = matching_rows(conn, sql_cache[other_name])
         print(f"== {rule_name} ({os.path.basename(fixture_path)})")
