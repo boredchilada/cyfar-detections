@@ -14,6 +14,8 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     base=$(git merge-base "$local_sha" "refs/remotes/$remote_name/main" 2>/dev/null) || base=''
   fi
   tmp=$(mktemp -d) || exit 1
+  # On Windows, hand the native Python a drive path rather than an MSYS path.
+  if command -v cygpath >/dev/null 2>&1; then tmp=$(cygpath -m "$tmp"); fi
   git archive "$local_sha" | tar -x -C "$tmp" || { rm -rf "$tmp"; exit 1; }
   if [ -n "$base" ]; then
     git diff --name-only "$base" "$local_sha" > "$tmp.changed"
