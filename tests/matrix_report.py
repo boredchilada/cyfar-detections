@@ -489,8 +489,8 @@ def goodware_cell(rule, manifest_entry, goodware, file_sha, mode):
             problems.append(f"no {fmt} file was scanned")
         else:
             counted.append(f"{scanned_by[fmt]} {fmt} files")
-    if problems:
-        status = "UNVERIFIED"
+    if problems or (nothing and mode == "release"):
+        status = "UNVERIFIED"  # release needs a measured goodware result for every declared format
     notes = []
     if counted:
         notes.append("goodware: " + ", ".join(counted) + (", 0 hits" if not problems else ""))
