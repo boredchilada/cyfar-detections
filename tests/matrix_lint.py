@@ -57,7 +57,9 @@ def tracked_files(repo):
     for root, dirs, names in os.walk(repo):
         dirs[:] = [d for d in dirs if d not in SKIP_DIRS]
         for name in names:
-            found.append(os.path.relpath(os.path.join(root, name), repo).replace(os.sep, "/"))
+            rel = os.path.relpath(os.path.join(root, name), repo).replace(os.sep, "/")
+            if rel != "tests/matrix/internal.local.yml":  # operator file: git-ignored, never part of the tree
+                found.append(rel)
     return found
 
 
