@@ -114,6 +114,7 @@ def walk_sample_fields(node, found):
 
 
 HEX_BASELINE = "tests/matrix/hex-baseline.txt"
+GOODWARE_LOCK = "tests/yara/goodware.lock"  # third-party archive and tree hashes; checked by lock_errors below
 DIGEST_PREFIX = re.compile(r"sha256:$")
 
 
@@ -128,6 +129,30 @@ def stray_hex(text, known):
     return found
 
 
+def lock_errors(text):
+    """Structure of tests/yara/goodware.lock: https sources, hex digests, and no other 64-hex string."""
+    import json
+
+    try:
+        doc = json.loads(text)
+    except ValueError as exc:
+        return [f"{GOODWARE_LOCK}: not valid JSON ({exc})"]
+    errors = []
+    for src in doc.get("sources", []):
+        name = src.get("id", "?")
+        for field in ("id", "format", "name", "version", "url", "archive_sha256", "tree_sha256", "files"):
+            if field not in src:
+                errors.append(f"{GOODWARE_LOCK}: source {name} has no {field}")
+        if not str(src.get("url", "")).startswith("https://"):
+            errors.append(f"{GOODWARE_LOCK}: source {name} url is not https")
+        for field in ("archive_sha256", "tree_sha256"):
+            if not re.fullmatch(r"[0-9a-f]{64}", str(src.get(field, ""))):
+                errors.append(f"{GOODWARE_LOCK}: source {name} {field} is not a sha256")
+    if len(HEX64.findall(text)) != 2 * len(doc.get("sources", [])):
+        errors.append(f"{GOODWARE_LOCK}: holds a 64-hex string that is not an archive or tree digest of a source")
+    return errors
+
+
 def read_hex_baseline(repo):
     text = read_text(os.path.join(repo, HEX_BASELINE)) or ""
     return {line.strip().lower() for line in text.splitlines() if line.strip() and not line.startswith("#")}
@@ -138,7 +163,7 @@ def write_hex_baseline(repo):
     known = rule_hashes(repo, files)
     found = set()
     for rel in files:
-        if rel == HEX_BASELINE or magic_of(os.path.join(repo, rel)):
+        if rel in (HEX_BASELINE, GOODWARE_LOCK) or magic_of(os.path.join(repo, rel)):
             continue
         text = read_text(os.path.join(repo, rel))
         if text:
@@ -194,7 +219,9 @@ def run(repo):
                 for value in found:
                     if not posixpath.normpath(value).startswith(SAMPLE_ROOT):
                         errors.append(f"{rel}: sample path {value!r} is outside {SAMPLE_ROOT}")
-        if in_matrix and rel != HEX_BASELINE:
+        if rel == GOODWARE_LOCK:
+            errors.extend(lock_errors(text))
+        elif in_matrix and rel != HEX_BASELINE:
             for match in HEX64.finditer(text):
                 if match.group(0).lower() not in known:
                     errors.append(f"{rel}: 64-hex string that is not a rule meta sha256: {match.group(0)[:16]}...")

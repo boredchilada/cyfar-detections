@@ -35,7 +35,7 @@ CLASSES = ("malicious", "suspicious", "benign", "edge")
 PROVENANCE = ("captured", "derived", "synthetic", "unrecorded")
 CATEGORIES = ("EXPLOIT", "MALWARE", "C2", "ATTACK", "POLICY", "HUNTING")
 STRICT = ("EXPLOIT", "MALWARE", "C2", "ATTACK")
-RANK = {"PASS": 1, "UNVERIFIED": 2, "MISSING": 3, "INVALID": 4, "FAIL": 5}
+RANK = {"PASS": 1, "UNVERIFIED-ACCEPTED": 2, "UNVERIFIED": 3, "MISSING": 4, "INVALID": 5, "FAIL": 6}
 SCOPES = ("fire", "quiet", "none-known")
 FORMATS = ("suricata", "yara", "sigma", "host")
 NO_FP = re.compile(r"^\s*none expected", re.I)
@@ -310,6 +310,8 @@ def load_engagement(repo, slug, slugs=None):
             if rid not in rules:
                 errors.append(f"tests/matrix/{slug}.yml: manifest entry {rid} names no rule of this engagement")
     return {"slug": slug, "rules": rules, "files": files, "cases": cases, "manifest": manifest, "errors": errors,
+            "accepted_raw": [i for i in (load_internal(repo).get("unverified_accepted") or [])
+                             if isinstance(i, dict) and str(i.get("rule", "")).startswith(("yara:", "suricata:", "sigma:", "host:"))],
             "unreached": unreached}
 
 
@@ -399,7 +401,7 @@ def check_label(pair, case, where, errors, fired):
     if pair["format"] == "yara" and cls == "malicious":
         errors.append(f"{where}: a YARA malicious case needs a real sample (sample lane); label synthetic cases edge")
     if pair["format"] == "yara" and case.get("has_sample"):
-        errors.append(f"{where}: sample fields are not accepted before the sample lane exists")
+        errors.append(f"{where}: sample fields are not used; the sample lane reads meta sha256 from the rule")
 
 
 def lookup_fired(results, case, slug):
@@ -425,7 +427,55 @@ def lookup_result(results, case):
 # Cells
 # ---------------------------------------------------------------------------------------------------------
 
-def cell_status(rule, cls, pairs, manifest_entry, mode="check"):
+def sample_cell(rule, sample, file_sha, accepted, manifest_entry):
+    """Cell for a YARA malicious class from the sample lane result of this rule."""
+    if sample is None:
+        status, note = "UNVERIFIED", "sample lane not run (synthetic cases are edge cases)"
+    elif sample.get("rule_file_sha256") != file_sha:
+        status, note = "UNVERIFIED", "the sample result is for a different revision of the rule file"
+    elif sample["status"] == "PASS":
+        return "PASS", "sample verified by hash; the rule fires"
+    elif sample["status"] == "FAIL":
+        return "FAIL", "the verified sample does not fire the rule"
+    else:
+        status, note = "UNVERIFIED", sample.get("detail", "sample not verified")
+    if accepted:
+        if not (manifest_entry or {}).get("validation_note"):
+            return status, note + "; accepted in the internal file, but the manifest has no validation_note"
+        return "UNVERIFIED-ACCEPTED", note
+    return status, note
+
+
+def goodware_cell(rule, manifest_entry, goodware, file_sha, mode):
+    """Return (status or None, note or None) for the goodware corpus result of a YARA rule's benign class."""
+    if rule["format"] != "yara":
+        return None, None
+    if goodware is None:
+        return ("UNVERIFIED", "goodware lane not run") if mode == "release" else (None, None)
+    fname = rule["file"].split("/")[-1]
+    if goodware.get("rule_files", {}).get(fname) != file_sha:
+        return "UNVERIFIED", "the goodware result is for a different revision of the rule file"
+    formats = (manifest_entry or {}).get("goodware_formats") or []
+    if not formats:
+        return None, "goodware: no format declared in the manifest"
+    notes, status = [], None
+    for fmt in formats:
+        sources = [s for s in goodware["sources"].values() if s["format"] == fmt]
+        built = [s for s in sources if s["status"] == "PASS"]
+        if not built:
+            notes.append(f"no goodware for format {fmt}")
+            if sources:
+                status = "UNVERIFIED"
+            continue
+        notes.append(f"goodware {fmt}: {goodware['files_scanned_by_format'].get(fmt, 0)} files")
+    hits = goodware["hits"].get(rule["title"], [])
+    if hits:
+        return "FAIL", f"{len(hits)} goodware file(s) fire the rule"
+    return status, ", ".join(notes) + ", 0 hits"
+
+
+def cell_status(rule, cls, pairs, manifest_entry, mode="check", sample=None, file_sha=None, accepted=False,
+                goodware=None):
     """Return (status, note) for one rule and class."""
     mine = [p for p in pairs if p["rule"] == rule["id"] and p["class"] == cls]
     soft = rule["category"] not in STRICT
@@ -434,7 +484,7 @@ def cell_status(rule, cls, pairs, manifest_entry, mode="check"):
     if cls == "malicious":
         if not mine:
             if rule["format"] == "yara":
-                return "UNVERIFIED", "sample lane not run (synthetic cases are edge cases)"
+                return sample_cell(rule, sample, file_sha, accepted, manifest_entry)
             return "MISSING", "no targeted malicious case"
         own = [p for p in mine if not p["covered_by"]]
         if not own:
@@ -461,7 +511,9 @@ def cell_status(rule, cls, pairs, manifest_entry, mode="check"):
             return "FAIL", "a benign case fires"
         if soft and not any(p["near_miss"] for p in mine):
             return worst(["MISSING", runner]), "a hunting or policy rule needs one near_miss benign case"
-        return runner, f"{len(mine)} case(s)"
+        gw_status, gw_note = goodware_cell(rule, manifest_entry, goodware, file_sha, mode)
+        note = f"{len(mine)} case(s)" + (f"; {gw_note}" if gw_note else "")
+        return worst([runner, gw_status] if gw_status else [runner]), note
 
     # suspicious
     scope = ((manifest_entry or {}).get("suspicious") or {})
@@ -503,10 +555,37 @@ def judge(eng, results, mode="check"):
             errors.append(f"{rid}: the rule did not convert, so the replay left it out: {item['error']}")
     cells = {}
     manifest = eng["manifest"] or {}
+    samples = (results.get("yara_samples") or {}).get("rules") or {}
+    goodware = (results.get("yara_goodware") or {}).get("doc")
+    accepted = accepted_rules(eng)
     for rid, rule in eng["rules"].items():
         entry = manifest.get(rid)
-        cells[rid] = {cls: cell_status(rule, cls, pairs, entry, mode) for cls in CLASSES}
+        file_sha = eng["files"].get(rule["file"])
+        cells[rid] = {cls: cell_status(rule, cls, pairs, entry, mode, samples.get(rid), file_sha, rid in accepted,
+                                       goodware) for cls in CLASSES}
     return {"pairs": pairs, "cells": cells, "errors": errors, "label_errors": label_errors}
+
+
+def load_internal(repo):
+    """The git-ignored operator file, or {}."""
+    path = os.path.join(repo, "tests", "matrix", "internal.local.yml")
+    if not os.path.exists(path):
+        return {}
+    try:
+        return read_yaml(path) or {}
+    except Exception:
+        return {}
+
+
+def accepted_rules(eng):
+    """Rule ids with an operator approval for the current revision (rule file SHA-256) of their file."""
+    out = {}
+    for item in eng.get("accepted_raw") or []:
+        rid = item.get("rule")
+        rule = eng["rules"].get(rid)
+        if rule and item.get("rule_sha256") == eng["files"].get(rule["file"]):
+            out[rid] = item
+    return out
 
 
 def label_errors_fail(eng, mode):
@@ -606,7 +685,7 @@ def git_info(repo):
     return commit, dirty
 
 
-def build_receipt(repo, run_id, mode, engagements, results, lint_summary, lane_seconds=None):
+def build_receipt(repo, run_id, mode, engagements, results, lint_summary, lane_seconds=None, yara_lane=None):
     commit, dirty = git_info(repo)
     out = {
         "schema": 1,
@@ -618,6 +697,7 @@ def build_receipt(repo, run_id, mode, engagements, results, lint_summary, lane_s
         "engines": engine_versions(results),
         "lint": lint_summary,
         "lane_seconds": lane_seconds or {},
+        "yara_lane": yara_lane,
         "engagements": {},
     }
     for slug, (eng, judged, extra) in engagements.items():
@@ -633,6 +713,11 @@ def build_receipt(repo, run_id, mode, engagements, results, lint_summary, lane_s
             "rule_files_sha256": eng["files"],
             "rules": classes,
             "validation_notes": {rid: m.get("validation_note") for rid, m in manifest.items() if m.get("validation_note")},
+            "unverified_accepted": [
+                {"rule": rid, "rule_sha256": item["rule_sha256"],
+                 "validation_note": (manifest.get(rid) or {}).get("validation_note")}
+                for rid, item in sorted(accepted_rules(eng).items())
+                if judged["cells"][rid]["malicious"][0] == "UNVERIFIED-ACCEPTED"],
             "unreached_branches": eng["unreached"],
             "findings": judged["errors"] + judged["label_errors"] + extra,
             "benign_corpus": results.get("benign", {}).get(slug),

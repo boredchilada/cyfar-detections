@@ -33,22 +33,27 @@ rules:
       scope: none-known
       reason: No look-alike input is recorded. The rule keys on the kit's AJAX action names in the query string.
   "yara:CYFAR_MALWARE_CogniCleaner_WordPress_Plugin":
+    goodware_formats: [php]
     suspicious:
       scope: none-known
       reason: No look-alike input is recorded. Genuine LiteSpeed Cache and MU plugin text are benign cases.
   "yara:CYFAR_MALWARE_VantageSync_Collector_PE":
+    goodware_formats: [pe]
     suspicious:
       scope: none-known
       reason: No look-alike input is recorded. The rule keys on the collector header with routes, or the collector export names.
   "yara:CYFAR_MALWARE_ABE_Payload_COM_Helper":
+    goodware_formats: [pe]
     suspicious:
       scope: none-known
       reason: No look-alike input is recorded. The rule keys on the ABE environment variable names with the COM calls or the failure message.
   "yara:CYFAR_MALWARE_ContagiousInterview_Mac_Clipwatcher":
+    goodware_formats: [macho]
     suspicious:
       scope: none-known
       reason: No look-alike input is recorded. The rule keys on the agent identifier with the capture log line or function names.
   "yara:CYFAR_MALWARE_OtterCookie_VSCode_Session_Package":
+    goodware_formats: [js]
     suspicious:
       scope: none-known
       reason: No look-alike input is recorded. Genuine extension manifests are benign cases.

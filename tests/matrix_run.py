@@ -217,6 +217,47 @@ def run_yara(repo, work):
     return {"engine": engine, "cases": cases}
 
 
+SAMPLE_STATUSES = {"PASS", "FAIL", "UNVERIFIED"}
+SAMPLE_ENTRY_KEYS = {"rule", "rule_file", "sha256", "status", "rule_file_sha256", "detail", "size_bytes", "fired"}
+LANE_FILE_LIMIT = 5 * 1024 * 1024
+
+
+def load_json_limited(path):
+    if os.path.getsize(path) > LANE_FILE_LIMIT:
+        raise SystemExit(f"{path} is larger than {LANE_FILE_LIMIT} bytes; the lane returns JSON summaries only")
+    with open(path, encoding="utf-8") as handle:
+        return json.load(handle)
+
+
+def load_sample_dir(folder, commit):
+    """Read the JSON the REMnux wrapper returned. Returns (results entries, receipt of the lane or None, notes)."""
+    out, notes = {}, []
+    receipt_path = os.path.join(folder, "yara-lane-receipt.json")
+    receipt = load_json_limited(receipt_path) if os.path.exists(receipt_path) else None
+    if receipt is None:
+        raise SystemExit(f"{folder} has no yara-lane-receipt.json; run tests/remnux_sample_lane.sh first")
+    if receipt.get("commit") != commit:
+        notes.append(f"sample lane receipt is for commit {str(receipt.get('commit'))[:10]}, this run is "
+                     f"{str(commit)[:10]}; its results are ignored")
+        return out, receipt, notes
+    path = os.path.join(folder, "yara-samples.json")
+    if os.path.exists(path):
+        doc = load_json_limited(path)
+        for rid, entry in doc.get("rules", {}).items():
+            extra = set(entry) - SAMPLE_ENTRY_KEYS
+            if extra or entry.get("status") not in SAMPLE_STATUSES:
+                raise SystemExit(f"{path}: entry {rid} has fields or a status the lane does not produce: {sorted(extra)}")
+        out["yara_samples"] = {"engine": {"name": "yara-sample-lane", "label": "sample lane, yara-python "
+                               f"{doc['engine']['yara_python']}, libyara {doc['engine']['yara']}, image {str(receipt.get('image_id'))[:19]}"},
+                               "rules": doc["rules"], "counts": doc.get("counts")}
+    path = os.path.join(folder, "yara-goodware.json")
+    if os.path.exists(path):
+        doc = load_json_limited(path)
+        out["yara_goodware"] = {"engine": {"name": "yara-goodware-lane", "label": "goodware lane, lock sha256 "
+                                f"{doc['lock_sha256'][:12]}"}, "doc": doc}
+    return out, receipt, notes
+
+
 def run_sigma(repo, work):
     out = os.path.join(work, "sigma")
     os.makedirs(out)
@@ -272,6 +313,7 @@ def main():
         group.add_argument("--" + mode, dest="mode", action="store_const", const=mode)
     ap.add_argument("--formats")
     ap.add_argument("--no-lint", action="store_true")
+    ap.add_argument("--samples", help="folder with the JSON from tests/remnux_sample_lane.sh (YARA sample and goodware lanes)")
     ap.add_argument("--repo", default=os.path.abspath(os.path.join(HERE, "..")))
     args = ap.parse_args()
 
@@ -319,6 +361,12 @@ def main():
         if "host" in formats:
             results["host"] = timed("host", run_host, repo, list(engagements.values()))
         results = {k: v for k, v in results.items() if v}
+        yara_lane = None
+        if args.samples:
+            extra_results, yara_lane, lane_notes = load_sample_dir(args.samples, commit)
+            results.update(extra_results)
+            for note in lane_notes:
+                print("note: " + note)
         results["benign"] = {}
         if "suricata" in formats:
             started = time.monotonic()
@@ -374,7 +422,7 @@ def main():
         lint_summary = {"errors": len(lint_findings), "warnings": lint["warnings"][:50], **lint.get("summary", {})}
         receipt = mr.build_receipt(repo, run_id, mode, judged_all,
                                    {k: ({"engine": v["engine"]} if k != "benign" else v) for k, v in results.items()},
-                                   lint_summary, lane_seconds)
+                                   lint_summary, lane_seconds, yara_lane)
         path = mr.write_receipt(repo, receipt)
         print(f"\nReceipt: {os.path.relpath(path, repo).replace(os.sep, '/')}")
         print("Result: " + ("PASS" if code == 0 else "FAIL") + f" ({mode})")

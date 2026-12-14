@@ -8,6 +8,8 @@
 #   quiet       look-alikes exist and the rule stays quiet on them; the suspicious cases stay quiet
 #   none-known  no look-alike input is recorded; the reason says what was checked
 # validation_note is public text shown with the rule. Use it for a limit a reader should know about.
+# goodware_formats (YARA rules): the file formats the rule targets, for example [php], [pe], [macho], [js]; the goodware corpus is chosen by them.
+# A rule without a verified sample can be accepted once per revision: see 'Sample lane and goodware' in tests/matrix/README.md.
 engagement: example-engagement-slug
 rules:
   "suricata:1000000000":

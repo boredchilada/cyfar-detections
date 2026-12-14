@@ -51,7 +51,7 @@ Put these keys on a case. All are optional; a case with no `class` gets a defaul
 
 The runner also replays every Suricata and Sigma case against all rules of the engagement. A derived `benign` case on which another rule of the engagement fires is a finding; label it. Defaults: a targeted case that fires is `malicious` with provenance `unrecorded`. A targeted case that stays quiet is `benign`. A label that contradicts the expectation is reported as a finding: a `benign` case that fires, a `malicious` case that stays quiet, a quiet `edge` case with no `out_of_scope`.
 
-A case that fires on look-alike input is `suspicious`. Set `scope: fire` for the rule in the manifest. A YARA case built from the rule's own strings is an `edge` case with `provenance: synthetic`. A YARA `malicious` case needs a real sample and is not accepted yet.
+A case that fires on look-alike input is `suspicious`. Set `scope: fire` for the rule in the manifest. A YARA case built from the rule's own strings is an `edge` case with `provenance: synthetic`. A YARA `malicious` result comes from the sample lane, not from a case (see below).
 
 ## Hooks and worktrees
 
@@ -79,3 +79,16 @@ cases:
 Exit 1 means the script found a marker and counts as firing. Exit 0 is quiet. Exit 2 is an error or a coverage gap; use it on an `edge` case with `out_of_scope`. Set `wp_base: true` to start from the shared clean WordPress tree in the file header.
 
 Scripts that need a real host (running processes, host namespaces, a container engine, systemd) are not run in this lane. `capabilities.yml` records why. A branch no lane reaches is reported `UNVERIFIED` with a reason.
+
+## Sample lane and goodware (YARA)
+
+The `malicious` class of a YARA rule is the real sample named by the rule's `meta` `sha256`. Samples live only on the analysis host, in a corpus folder; they never come to the machine that runs the matrix, and the repository holds no sample path or sample bytes.
+
+1. On a clean checkout, run `MATRIX_REMNUX_SSH=<user@host> MATRIX_REMNUX_WORK=<folder> MATRIX_SAMPLE_ROOT_HOST=<corpus> MATRIX_GOODWARE_ROOT_HOST=<goodware> sh tests/remnux_sample_lane.sh <out dir>`. The commit goes to the host as a `git bundle`. The lane runs in the pinned YARA image with no network and read-only mounts, and never executes a sample. Only three JSON files come back: `yara-samples.json`, `yara-goodware.json` and `yara-lane-receipt.json`. They hold rule names, hashes, sizes, statuses and counts.
+2. Run `sh tests/run_matrix.sh --post <slug> --release --samples <out dir>`. The runner ignores results for another commit, and a result for another revision of a rule file counts as `UNVERIFIED`.
+3. A sample is found as `<corpus>/by-sha256/<hash>`, or through the corpus manifest. Missing sample, no `meta` `sha256`, or a stored file whose hash differs gives `UNVERIFIED` (the file is not scanned when the hash differs). A verified sample that the rule does not fire on is `FAIL`. A run is limited to 200 samples and 2 GB.
+4. `--release` fails on `UNVERIFIED`. The operator can accept one rule once per revision: add `{rule, rule_sha256, approver, date}` under `unverified_accepted` in the git-ignored `internal.local.yml`, where `rule_sha256` is the receipt's hash of the rule file, and give the rule a `validation_note` in the manifest. The receipt then shows `UNVERIFIED-ACCEPTED` with the rule hash and the note, and never the approver.
+5. Goodware (benign tier 2): `tests/yara/goodware.lock` pins third-party software by archive hash and by a hash over the extracted files. `tests/yara/goodware_build.py build --root <folder>` rebuilds the corpus on the host and refuses any file that differs from the lock. Each rule names its target formats as `goodware_formats` in the manifest. A format with no built source shows `no goodware for format <f>` in the cell note; it does not count as zero hits. Any hit is a `FAIL`.
+
+The sample root for the lint is `MATRIX_SAMPLE_ROOT` (default `/corpus/`); a sample path outside it fails the lint.
+
