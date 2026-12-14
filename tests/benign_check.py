@@ -18,7 +18,7 @@ import tempfile
 import yaml
 
 from craft_pcap import craft_pcap
-from eve import CANARY_RULE, check_parsed, expected_protocols, read_eve
+from eve import CANARY_RULE, check_anomalies, check_parsed, expected_protocols, read_eve
 from suricata_config import render
 
 # Same configuration as validate.py, plus the ports the benign corpus uses.
@@ -86,12 +86,12 @@ def run_suricata(rule_path, yaml_path, pcap_path, log_dir):
     )
 
     if result.returncode != 0:
-        return None, set(), f"suricata exited {result.returncode}: {result.stderr.strip()}"
+        return None, set(), set(), f"suricata exited {result.returncode}: {result.stderr.strip()}"
 
-    alerts, protocols = read_eve(eve_path)
+    alerts, protocols, anomalies = read_eve(eve_path)
     fired = sorted(alerts.items())
 
-    return fired, protocols, None
+    return fired, protocols, anomalies, None
 
 
 def main():
@@ -130,6 +130,7 @@ def main():
     total_cases = 0
     fp_cases = []
     invalid_cases = []
+    config_errors = []
 
     work_dir = tempfile.mkdtemp(prefix="benign_")
     try:
@@ -157,7 +158,7 @@ def main():
                 pcap_path = os.path.join(tc_dir, "traffic.pcap")
                 craft_pcap(req, pcap_path, client_port=49152 + i)
 
-                fired, protocols, err = run_suricata(rule_path, yaml_path, pcap_path, tc_dir)
+                fired, protocols, anomalies, err = run_suricata(rule_path, yaml_path, pcap_path, tc_dir)
                 invalid = None
                 if not err:
                     try:
@@ -166,9 +167,13 @@ def main():
                                 req, None, req.get("app_proto"), req.get("app_proto_reason")
                             ),
                             protocols,
+                        ) or check_anomalies(
+                            anomalies, req.get("tls_anomalies", ()), req.get("tls_anomalies_reason")
                         )
                     except ValueError as exc:
-                        err = str(exc)
+                        config_errors.append((spec_name, req_name, str(exc)))
+                        print(f"  [CONFIG] {req_name} -- {exc}")
+                        continue
 
                 if invalid:
                     print(f"  [INVALID] {req_name} -- {invalid}")
@@ -192,14 +197,18 @@ def main():
     print(f"\n{'='*60}")
     print(
         f"Total: {total_cases} benign cases, {len(fp_cases)} false positive(s), "
-        f"{len(invalid_cases)} invalid"
+        f"{len(invalid_cases)} invalid, {len(config_errors)} configuration error(s)"
     )
     print(f"{'='*60}")
 
-    if fp_cases or invalid_cases:
+    if fp_cases or invalid_cases or config_errors:
         if fp_cases:
             print("\nFalse positives:")
             for spec_name, req_name, detail in fp_cases:
+                print(f"  {spec_name} / {req_name}: {detail}")
+        if config_errors:
+            print("\nConfiguration errors (fix the corpus entry):")
+            for spec_name, req_name, detail in config_errors:
                 print(f"  {spec_name} / {req_name}: {detail}")
         if invalid_cases:
             print("\nInvalid (traffic not parsed, result proves nothing):")

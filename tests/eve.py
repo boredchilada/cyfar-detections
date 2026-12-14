@@ -24,11 +24,12 @@ _RULE_HEADER = re.compile(r"^\s*(?:alert|drop|reject|pass)\s+(\w+)\s", re.M)
 
 
 def read_eve(eve_path):
-    """Return (alert SIDs with messages as {sid: msg}, set of parsed protocol event types)."""
+    """Return (alerts {sid: msg}, parsed protocol event types, TLS anomaly event names)."""
     alerts = {}
     protocols = set()
+    anomalies = set()
     if not os.path.exists(eve_path):
-        return alerts, protocols
+        return alerts, protocols, anomalies
     with open(eve_path) as handle:
         for line in handle:
             line = line.strip()
@@ -47,34 +48,11 @@ def read_eve(eve_path):
                     alerts[int(sid)] = event.get("alert", {}).get("signature", "")
             elif kind in PARSED_PROTOCOLS:
                 protocols.add(kind)
-    return alerts, protocols
-    with open(eve_path) as handle:
-        for line in handle:
-            line = line.strip()
-            if not line:
-                continue
-            try:
-                event = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            kind = event.get("event_type")
-            if kind == "alert":
-                sid = event.get("alert", {}).get("signature_id")
-                if sid is not None and int(sid) == CANARY_SID:
-                    protocols.add("tls")
-                elif sid is not None:
-                    alerts[int(sid)] = event.get("alert", {}).get("signature", "")
-            elif kind in PARSED_PROTOCOLS:
-                protocols.add(kind)
-            elif kind == "flow":
-                # A TLS client hello or DNS query with no server reply is detected
-                # (the flow gets its app_proto) but logs no tls or dns event. HTTP
-                # needs a real http event: a flow labelled http can still have an
-                # unparsed request, which is the case INVALID exists to catch.
-                proto = event.get("app_proto")
-                if proto in PARSED_PROTOCOLS and proto != "http":
-                    protocols.add(proto)
-    return alerts, protocols
+            elif kind == "anomaly":
+                detail = event.get("anomaly", {})
+                if (detail.get("app_proto") or event.get("app_proto")) == "tls":
+                    anomalies.add(str(detail.get("event", "unknown")))
+    return alerts, protocols, anomalies
 
 
 def expected_protocols(request_spec, rule_text=None, override=None, reason=None):
@@ -89,8 +67,8 @@ def expected_protocols(request_spec, rule_text=None, override=None, reason=None)
     protocol of its port: 443 TLS, 53 DNS, 21 or 2121 FTP.
     """
     if override is not None:
-        if not reason:
-            raise ValueError("app_proto needs an app_proto_reason: it changes what INVALID checks")
+        if not (isinstance(reason, str) and reason.strip()):
+            raise ValueError("app_proto needs a non-blank app_proto_reason: it changes what INVALID checks")
         names = [override] if isinstance(override, str) else list(override)
         return set() if names == ["none"] else set(names)
     raw_mode = any(
@@ -110,3 +88,19 @@ def check_parsed(expected, seen):
     if not expected or expected & seen:
         return None
     return f"no {'/'.join(sorted(expected))} event in eve.json (saw {sorted(seen) or 'none'}): traffic was not parsed"
+
+
+def check_anomalies(anomalies, allowed=(), reason=None):
+    """Return an INVALID reason when TLS logged an app-layer anomaly the case did not declare.
+
+    A ClientHello the parser accepted but flagged (a bad extension or SNI length)
+    still carries the bytes the rule saw, so a quiet result on it is not evidence.
+    A case declares an expected anomaly with `tls_anomalies: [event names]` and a
+    non-blank `tls_anomalies_reason`.
+    """
+    if allowed and not (isinstance(reason, str) and reason.strip()):
+        raise ValueError("tls_anomalies needs a non-blank tls_anomalies_reason")
+    extra = set(anomalies) - set(allowed)
+    if extra:
+        return f"TLS anomaly {sorted(extra)}: the parser flagged the stream, so the result is not trusted"
+    return None

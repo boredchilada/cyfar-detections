@@ -21,7 +21,7 @@ from datetime import datetime, timezone
 import yaml
 
 from craft_pcap import craft_pcap
-from eve import CANARY_RULE, check_parsed, expected_protocols, read_eve
+from eve import CANARY_RULE, check_anomalies, check_parsed, expected_protocols, read_eve
 from suricata_config import render
 
 
@@ -88,7 +88,10 @@ def syntax_check(rule_path, yaml_path):
     return result.returncode == 0, result.stderr
 
 
-def fire_test(rule_path, yaml_path, pcap_path, log_dir, expected_sids, expected_protos=frozenset()):
+def fire_test(
+    rule_path, yaml_path, pcap_path, log_dir, expected_sids, expected_protos=frozenset(),
+    allowed_anomalies=(), anomalies_reason=None,
+):
     """Level 2: replay a pcap and check eve.json for expected SIDs.
 
     `expected_sids` is a list of ints. If empty, the test expects NO
@@ -120,10 +123,15 @@ def fire_test(rule_path, yaml_path, pcap_path, log_dir, expected_sids, expected_
     if result.returncode != 0:
         return "FAIL", f"suricata -r exited {result.returncode}: {result.stderr}"
 
-    alerts, seen = read_eve(eve_path)
+    alerts, seen, anomalies = read_eve(eve_path)
     fired_sids = set(alerts)
 
-    invalid = check_parsed(set(expected_protos), seen)
+    try:
+        invalid = check_parsed(set(expected_protos), seen) or check_anomalies(
+            anomalies, allowed_anomalies, anomalies_reason
+        )
+    except ValueError as exc:
+        return "FAIL", str(exc)
     if invalid:
         return "INVALID", invalid
 
@@ -218,7 +226,8 @@ def run_fixture(fixture_path):
                 status, detail = "FAIL", str(exc)
             if protos is not None:
                 status, detail = fire_test(
-                    rule_path, yaml_path, pcap_path, tc_dir, expected_sids, protos
+                    rule_path, yaml_path, pcap_path, tc_dir, expected_sids, protos,
+                    tc.get("tls_anomalies", ()), tc.get("tls_anomalies_reason"),
                 )
             ok = status == "PASS"
             print(f"  [{status}] Level 2: {tc_name} -- {detail}")
