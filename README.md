@@ -19,7 +19,7 @@ Each rule traces back to a specific engagement on the blog. The report has the c
 - [Scan, Exploit, Spread: Inside SafeNetv2](./actors/scan-exploit-spread-inside-safenetv2.md)
 - [Highway to VShell: cPanel Cron Jobs, a Docker Upload, and SNOWLIGHT](./actors/highway-to-vshell-cpanel-cron-jobs-a-docker-upload-and-snowlight.md)
 - [Before the Clipboard: A cogni WordPress Kit Feeding DPRK's Contagious Interview](./actors/cogni-cleaner-wordpress-clickfix-etherhiding.md)
-- ["give me the mcp token": An ARTEX-Linked Operator Hunts Cloud and AI Keys](./actors/ai-agent-credential-hunter.md) (report not yet published)
+- ["give me the mcp token": An ARTEX-Linked Operator Hunts Cloud and AI Keys](./actors/ai-agent-credential-hunter.md)
 - [Four Ways to Stage One Implant: s1n-1.5 Against an Exposed Docker API](./actors/four-ways-to-stage-one-implant-s1n-1-5-against-an-exposed-docker-api.md) (report not yet published)
 
 ## What's in here
@@ -220,7 +220,7 @@ Actor page: [actors/cogni-cleaner-wordpress-clickfix-etherhiding.md](./actors/co
 
 ### Cloud and AI credential hunting through the Docker Engine API and MCP
 
-"give me the mcp token": An ARTEX-Linked Operator Hunts Cloud and AI Keys (report not yet published)
+["give me the mcp token": An ARTEX-Linked Operator Hunts Cloud and AI Keys](https://cyfar.ca/engagements/give-me-the-mcp-token-an-artex-linked-operator-hunts-cloud-and-ai-keys)
 
 Actor page: [actors/ai-agent-credential-hunter.md](./actors/ai-agent-credential-hunter.md)
 

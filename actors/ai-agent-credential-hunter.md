@@ -1,6 +1,6 @@
 # "give me the mcp token": An ARTEX-Linked Operator Hunts Cloud and AI Keys
 
-Report: not yet published
+Report: ["give me the mcp token": An ARTEX-Linked Operator Hunts Cloud and AI Keys](https://cyfar.ca/engagements/give-me-the-mcp-token-an-artex-linked-operator-hunts-cloud-and-ai-keys)
 
 An ARTEX-linked operator hunted cloud and model-provider credentials through the Docker Engine API and MCP. The operator created containers with host-root mounts and ran `grep`-family credential searches inside them.
 
