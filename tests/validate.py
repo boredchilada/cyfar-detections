@@ -233,6 +233,7 @@ def run_fixture(fixture_path):
             print(f"  [{status}] Level 2: {tc_name} -- {detail}")
             receipt["tests"].append(
                 {
+                    "index": i,
                     "name": tc_name,
                     "passed": ok,
                     "status": status,

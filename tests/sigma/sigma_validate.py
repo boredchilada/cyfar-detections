@@ -110,6 +110,22 @@ def read_jsonl(paths):
     return events
 
 
+def write_json(records):
+    """Write per-case results when SIGMA_JSON names a file, with engine versions."""
+    out = os.environ.get("SIGMA_JSON")
+    if not out:
+        return
+    from importlib.metadata import version
+
+    engine = {
+        "pysigma": version("pysigma"),
+        "backend": "pysigma-backend-sqlite " + version("pysigma-backend-sqlite"),
+        "semantics": "sqlite",
+    }
+    with open(out, "w", encoding="utf-8") as handle:
+        json.dump({"engine": engine, "cases": records}, handle, indent=1)
+
+
 def mode_validate():
     fixtures = sorted(glob.glob(os.path.join(FIXTURES_DIR, "*.yml")))
     if not fixtures:
@@ -117,6 +133,7 @@ def mode_validate():
         return 1
     rules = {os.path.basename(p): p for p in rule_files()}
     covered, passed, failed = set(), 0, 0
+    records = []
     for fixture_path in fixtures:
         with open(fixture_path, encoding="utf-8") as handle:
             fixture = yaml.safe_load(handle)
@@ -139,6 +156,18 @@ def mode_validate():
             print(f"  {label} {'fires' if fired else 'silent'}: {case['name']}{note}")
             passed += ok
             failed += not ok
+            records.append(
+                {
+                    "fixture": os.path.basename(fixture_path),
+                    "rule": rule_name,
+                    "index": i,
+                    "name": case["name"],
+                    "expect": bool(case["expect"]),
+                    "fired": fired,
+                    "status": "PASS" if ok else "FAIL",
+                }
+            )
+    write_json(records)
     uncovered = sorted(set(rules) - covered)
     for name in uncovered:
         print(f"FAIL no fixture for rule {name}")
