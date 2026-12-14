@@ -32,6 +32,10 @@ The runner needs Docker and Python 3 with PyYAML. Exit code 0 means every select
 
 The hook exports the commit being pushed into a temporary folder, finds the engagements the push changes, and runs `--ci` for them. A change to the runner, the Dockerfiles or the hook selects every engagement. `git push --no-verify` skips it.
 
+After unpacking, the hook compares the export with the file list of the commit. A file that is missing or unreadable stops the hook, which names the file and blocks the push without running the matrix. Security software can remove or lock a test file in a temporary export (some fixtures contain strings that scanners flag). On a workstation with such software, set `MATRIX_EXPORT_DIR` to a folder the scanner excludes; the hook creates its export under that folder instead of the system temporary folder. The lint reports a file it cannot read as a finding.
+
+The runner prints the wall-clock time of each lane and records it in the receipt (`lane_seconds`).
+
 ## Labels
 
 Put these keys on a case. All are optional; a case with no `class` gets a default.

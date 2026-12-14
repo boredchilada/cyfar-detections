@@ -375,9 +375,9 @@ def build_pairs(eng, results):
                 pair["status"], pair["detail"] = "FAIL", "no runner result for this case"
             else:
                 pair["status"], pair["detail"] = run
-            if pair["derived"] and cls == "benign" and others:
-                errors.append(f"{where}: derived benign case, but {others} fire on it; label it "
-                              f"(class malicious with covered_by, or suspicious)")
+            if cls == "benign" and others:
+                errors.append(f"{where}: benign case, but {others} fire on it; label it (class malicious with "
+                              f"covered_by, or suspicious) or fix the sibling rule's false positive")
             check_label(pair, case, where, errors, fired)
             pairs.append(pair)
     return pairs, errors
@@ -449,7 +449,8 @@ def cell_status(rule, cls, pairs, manifest_entry, mode="check"):
         firing = [p for p in mine if p["expect_fire"]]
         if not firing:
             return worst(["MISSING", runner]), "no edge case fires; a quiet edge case does not count"
-        return runner, f"{len(firing)} firing, {len(mine) - len(firing)} out of scope"
+        out_of_scope = [p for p in mine if not p["expect_fire"] and p["out_of_scope"]]
+        return runner, f"{len(firing)} firing, {len(out_of_scope)} out of scope"
 
     if cls == "benign":
         if not mine:
@@ -588,14 +589,18 @@ def git_info(repo):
     def run(*args):
         return subprocess.run(["git", "-C", repo] + list(args), capture_output=True, text=True)
 
-    if os.environ.get("MATRIX_COMMIT"):
-        return os.environ["MATRIX_COMMIT"], False
+    claimed = os.environ.get("MATRIX_COMMIT")
+    if claimed and not os.path.exists(os.path.join(repo, ".git")):
+        return claimed, False  # a hook export: the commit was unpacked from this id
     head, status = run("rev-parse", "HEAD"), run("status", "--porcelain")
+    commit = head.stdout.strip() if head.returncode == 0 else ""
     dirty = head.returncode != 0 or status.returncode != 0 or bool(status.stdout.strip())
-    return (head.stdout.strip() if head.returncode == 0 else ""), dirty
+    if claimed and commit != claimed:
+        dirty = True  # MATRIX_COMMIT names a commit this checkout is not at
+    return commit, dirty
 
 
-def build_receipt(repo, run_id, mode, engagements, results, lint_summary):
+def build_receipt(repo, run_id, mode, engagements, results, lint_summary, lane_seconds=None):
     commit, dirty = git_info(repo)
     out = {
         "schema": 1,
@@ -606,6 +611,7 @@ def build_receipt(repo, run_id, mode, engagements, results, lint_summary):
         "dirty": dirty,
         "engines": engine_versions(results),
         "lint": lint_summary,
+        "lane_seconds": lane_seconds or {},
         "engagements": {},
     }
     for slug, (eng, judged, extra) in engagements.items():

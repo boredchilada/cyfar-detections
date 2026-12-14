@@ -26,6 +26,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from datetime import datetime, timezone
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -301,22 +302,31 @@ def main():
         for eng in engagements.values():
             eng["rules"] = {k: v for k, v in eng["rules"].items() if v["format"] in formats}
             eng["cases"] = [c for c in eng["cases"] if c["format"] in formats]
-        results = {}
+        results, lane_seconds = {}, {}
+
+        def timed(name, fn, *fn_args):
+            started = time.monotonic()
+            value = fn(*fn_args)
+            lane_seconds[name] = round(time.monotonic() - started, 1)
+            return value
+
         if "suricata" in formats:
-            results["suricata"] = run_suricata(repo, list(engagements.values()), work)
+            results["suricata"] = timed("suricata", run_suricata, repo, list(engagements.values()), work)
         if "yara" in formats and any(c["format"] == "yara" for e in engagements.values() for c in e["cases"]):
-            results["yara"] = run_yara(repo, work)
+            results["yara"] = timed("yara", run_yara, repo, work)
         if "sigma" in formats and any(c["format"] == "sigma" for e in engagements.values() for c in e["cases"]):
-            results["sigma"] = run_sigma(repo, work)
+            results["sigma"] = timed("sigma", run_sigma, repo, work)
         if "host" in formats:
-            results["host"] = run_host(repo, list(engagements.values()))
+            results["host"] = timed("host", run_host, repo, list(engagements.values()))
         results = {k: v for k, v in results.items() if v}
         results["benign"] = {}
         if "suricata" in formats:
+            started = time.monotonic()
             for slug, eng in engagements.items():
                 bc = run_benign(repo, slug, work)
                 if bc:
                     results["benign"][slug] = bc
+            lane_seconds["benign"] = round(time.monotonic() - started, 1)
 
         lint = {} if args.no_lint else matrix_lint.run(repo)
         lint_findings = lint.get("errors", [])
@@ -346,6 +356,8 @@ def main():
             if bc and "error" not in bc:
                 print(f"Benign corpus: {bc['cases']} cases, {bc['false_positives']} false positive(s)\n")
             code |= mr.exit_code(eng, judged, extra, mode)
+        print("Wall-clock per lane: " + (", ".join(f"{k} {v} s" for k, v in lane_seconds.items()) or "no lane ran")
+              + f"; total {round(sum(lane_seconds.values()), 1)} s")
         print("Engines:")
         for fmt, res in results.items():
             if fmt != "benign":
@@ -362,7 +374,7 @@ def main():
         lint_summary = {"errors": len(lint_findings), "warnings": lint["warnings"][:50], **lint.get("summary", {})}
         receipt = mr.build_receipt(repo, run_id, mode, judged_all,
                                    {k: ({"engine": v["engine"]} if k != "benign" else v) for k, v in results.items()},
-                                   lint_summary)
+                                   lint_summary, lane_seconds)
         path = mr.write_receipt(repo, receipt)
         print(f"\nReceipt: {os.path.relpath(path, repo).replace(os.sep, '/')}")
         print("Result: " + ("PASS" if code == 0 else "FAIL") + f" ({mode})")

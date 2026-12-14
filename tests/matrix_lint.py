@@ -70,8 +70,11 @@ def read_text(path):
 
 
 def magic_of(path):
-    with open(path, "rb") as handle:
-        head = handle.read(4096)
+    try:
+        with open(path, "rb") as handle:
+            head = handle.read(4096)
+    except OSError:
+        return None  # run() reports the read error as a finding
     for sig, name in MAGIC.items():
         if head.startswith(sig):
             return name
@@ -165,6 +168,12 @@ def run(repo):
 
     for rel in files:
         full = os.path.join(repo, rel)
+        try:
+            with open(full, "rb") as handle:
+                handle.read(1)
+        except OSError as exc:
+            errors.append(f"{rel}: cannot read the file ({exc.strerror or exc}); security software may have blocked it")
+            continue
         kind = magic_of(full)
         if kind:
             errors.append(f"{rel}: starts with {kind} executable magic")

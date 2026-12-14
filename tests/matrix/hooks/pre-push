@@ -2,6 +2,11 @@
 # Pre-push hook: run the test matrix for the engagements a push changes. Installed by
 # tests/matrix/install-hooks.sh. Runs from a clean export of the commit being pushed, so uncommitted work
 # cannot change the result. Skip it with `git push --no-verify`.
+#
+# MATRIX_EXPORT_DIR names the folder that holds the export (default: the system temporary folder). Security
+# software can remove or lock a test file in a temporary export, so on a workstation with such software point it
+# at a folder the scanner excludes. After unpacking, the hook compares the export with the commit's file list and
+# stops, naming each file, when one is missing or cannot be read.
 zero=0000000000000000000000000000000000000000
 remote_name=$1
 status=0
@@ -13,10 +18,33 @@ while read -r local_ref local_sha remote_ref remote_sha; do
   else
     base=$(git merge-base "$local_sha" "refs/remotes/$remote_name/main" 2>/dev/null) || base=''
   fi
-  tmp=$(mktemp -d) || exit 1
+  if [ -n "$MATRIX_EXPORT_DIR" ]; then
+    mkdir -p "$MATRIX_EXPORT_DIR" || exit 1
+    tmp=$(mktemp -d "$MATRIX_EXPORT_DIR/export.XXXXXX") || exit 1
+  else
+    tmp=$(mktemp -d) || exit 1
+  fi
   # On Windows, hand the native Python a drive path rather than an MSYS path.
   if command -v cygpath >/dev/null 2>&1; then tmp=$(cygpath -m "$tmp"); fi
   git archive "$local_sha" | tar -x -C "$tmp" || { rm -rf "$tmp"; exit 1; }
+  broken=0
+  git -c core.quotepath=off ls-tree -r --name-only "$local_sha" > "$tmp.files" || { rm -rf "$tmp" "$tmp.files"; exit 1; }
+  while IFS= read -r file; do
+    if [ ! -f "$tmp/$file" ]; then
+      echo "pre-push: the export is missing $file" >&2
+      broken=1
+    elif ! { : < "$tmp/$file"; } 2>/dev/null; then
+      echo "pre-push: the export cannot read $file" >&2
+      broken=1
+    fi
+  done < "$tmp.files"
+  if [ "$broken" -ne 0 ]; then
+    echo "pre-push: the export of $local_sha is incomplete, so the matrix was not run; push blocked." >&2
+    echo "pre-push: security software may have removed a file; set MATRIX_EXPORT_DIR to a folder it excludes." >&2
+    rm -rf "$tmp" "$tmp.files"
+    status=1
+    continue
+  fi
   if [ -n "$base" ]; then
     git diff --name-only "$base" "$local_sha" > "$tmp.changed"
     echo "pre-push: test matrix for $local_ref ($(wc -l < "$tmp.changed" | tr -d ' ') changed paths)"
@@ -25,7 +53,7 @@ while read -r local_ref local_sha remote_ref remote_sha; do
     echo "pre-push: no base to compare with; running the matrix for every engagement"
     MATRIX_COMMIT=$local_sha sh "$tmp/tests/run_matrix.sh" --ci || status=1
   fi
-  rm -rf "$tmp" "$tmp.changed"
+  rm -rf "$tmp" "$tmp.changed" "$tmp.files"
 done
 if [ "$status" -ne 0 ]; then
   echo "pre-push: the test matrix failed; push blocked (git push --no-verify skips this check)" >&2
