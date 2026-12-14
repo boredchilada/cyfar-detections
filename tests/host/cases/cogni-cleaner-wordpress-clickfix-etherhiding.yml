@@ -18,6 +18,7 @@ cases:
   # ---- malicious: artifacts the kit leaves, one per scan section
   - name: disabled kit plugin folder under wp-content/plugins
     class: malicious
+    provenance: synthetic
     files: &wp
       wp/wp-settings.php: "<?php // wp\n"
       wp/wp-config.php: "<?php\ndefine('DB_NAME', 'x');\n"
@@ -26,6 +27,7 @@ cases:
     expect: {exit: 1, stdout: ["plugin artifact present"]}
   - name: kit marker inside a plugin PHP file
     class: malicious
+    provenance: synthetic
     files:
       <<: *wp
       wp/wp-content/plugins/seo-helper/seo-helper.php: "<?php\nadd_action('wp_ajax_nopriv_lsc_cogni_self_update_push', 'x');\n"
@@ -34,6 +36,7 @@ cases:
     expect: {exit: 1, stdout: ["cogni-cleaner kit marker in plugin file"]}
   - name: kit MU-plugin file name
     class: malicious
+    provenance: synthetic
     files:
       <<: *wp
       wp/wp-content/mu-plugins/0cogni-ping.php: "<?php\n"
@@ -42,6 +45,7 @@ cases:
     expect: {exit: 1, stdout: ["MU-plugin present"]}
   - name: upload lock comment in wp-config.php
     class: malicious
+    provenance: synthetic
     files:
       wp/wp-settings.php: "<?php // wp\n"
       wp/wp-config.php: "<?php\n// lsc-cogni-upload-lock\n"
@@ -50,6 +54,7 @@ cases:
     expect: {exit: 1, stdout: ["upload lock comment"]}
   - name: cleanup report file under uploads
     class: malicious
+    provenance: synthetic
     files:
       <<: *wp
       wp/wp-content/uploads/cogni-cleaner-report.txt: "report\n"
@@ -59,6 +64,7 @@ cases:
   - name: kit option name in a SQL dump
     wp_base: true
     class: malicious
+    provenance: synthetic
     files:
       dump.sql: "INSERT INTO wp_options VALUES (1,'cogni_captcha_js','x','yes');\n"
     args: ["{root}/wp", "--sql-dump", "{root}/dump.sql"]
@@ -66,24 +72,28 @@ cases:
   - name: kit AJAX action in an access log
     wp_base: true
     class: malicious
+    provenance: synthetic
     files:
       access.log: "203.0.113.9 - - \"POST /wp-admin/admin-ajax.php?action=lsc_cogni_self_update_ping HTTP/1.1\" 200 1\n"
     args: ["{root}/wp", "--access-log", "{root}/access.log"]
     expect: {exit: 1, stdout: ["kit HTTP endpoint or AJAX marker found in access log"]}
   - name: unixkernalloader autostart entry in an endpoint home
     class: malicious
+    provenance: synthetic
     files:
       home/.config/autostart/unixkernalloader.desktop: "[Desktop Entry]\n"
     args: ["--endpoint-home", "{root}/home"]
     expect: {exit: 1, stdout: ["endpoint staging or persistence artifact present"]}
   - name: port 3011 upload resume file in an endpoint home
     class: malicious
+    provenance: synthetic
     files:
       home/.vs_cache/fz-resume-host.json: "{}\n"
     args: ["--endpoint-home", "{root}/home"]
     expect: {exit: 1, stdout: ["upload resume file present"]}
   - name: WP_CACHE false is reported only together with a marker
     class: malicious
+    provenance: synthetic
     files:
       wp/wp-settings.php: "<?php // wp\n"
       wp/wp-config.php: "<?php\ndefine('WP_CACHE', false);\n// lsc-cogni-upload-lock\n"

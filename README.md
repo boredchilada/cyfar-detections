@@ -442,14 +442,14 @@ The pass bar depends on the rule category in the rule's message, name or title.
 
 - `EXPLOIT`, `MALWARE`, `C2`, `ATTACK`: every malicious case and every in-scope edge case fires, every benign case stays quiet, and each class has at least one targeted case, including an edge case that fires.
 - `POLICY`, `HUNTING`: documented benign activity may fire. Each such case is `suspicious`. At least one `near_miss` benign case must stay quiet.
-- Sigma: one `suspicious` case for each entry in `falsepositives:` that does not start with "None expected".
+- Sigma: one `suspicious` case for each entry in `falsepositives:` that says more than "None expected".
 
-A cell is `PASS`, `FAIL`, `INVALID` (the engine never parsed the traffic, so a quiet result proves nothing), `MISSING` (a required class has no targeted case), `UNTESTED`, or `UNVERIFIED` (the input was not available). A YARA rule's `malicious` cell is `UNVERIFIED` until a run against the real sample exists. Synthetic YARA cases are `edge` cases and never replace it.
+A cell is `PASS`, `FAIL`, `INVALID` (the engine never parsed the traffic, so a quiet result proves nothing), `MISSING` (a required class has no targeted case), or `UNVERIFIED` (the input was not available). A YARA rule's `malicious` cell is `UNVERIFIED` until a run against the real sample exists. Synthetic YARA cases are `edge` cases and never replace it.
 
 ```
 bash tests/run_matrix.sh --post <engagement-slug>      # one engagement, fails on anything missing
 bash tests/run_matrix.sh --ci --changed origin/main..HEAD
-bash tests/run_matrix.sh --release --post <slug>       # also fails on UNVERIFIED
+bash tests/run_matrix.sh --release --post <slug>       # also fails on UNVERIFIED; needs a clean tree and a captured or derived malicious case per rule
 ```
 
 The runner needs Docker and Python 3 with PyYAML. It builds the Suricata, YARA and Sigma test images from the pinned bases, runs the host scripts that take a path argument in a container with no network and no capabilities, prints a rule-by-class table per format, and writes `tests/output/<run-id>/matrix-receipt.json` with the commit, the SHA-256 of each rule file and the engine versions. A repository lint runs with it: no executable files, no stray hashes, no private strings, no oversize fixtures. `bash tests/matrix/install-hooks.sh` installs a pre-push hook that runs the matrix for the engagements a push touches.

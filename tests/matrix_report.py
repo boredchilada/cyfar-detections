@@ -13,7 +13,8 @@ Labels live on the cases in the existing fixture files (see tests/matrix/README.
 the derived default: a targeted case that fires is malicious (provenance unrecorded), a targeted case that stays
 quiet is benign. Runners produce results; this module only judges them. It imports no engine.
 
-Statuses: PASS, FAIL, INVALID, MISSING, UNTESTED, UNVERIFIED. Precedence in one cell:
+Statuses: PASS, FAIL, INVALID, MISSING, UNVERIFIED. (UNTESTED is reserved for published cards that match no
+repository rule; no code produces it yet.) Precedence in one cell:
 FAIL > INVALID > MISSING > UNVERIFIED > PASS.
 """
 
@@ -38,6 +39,12 @@ RANK = {"PASS": 1, "UNVERIFIED": 2, "MISSING": 3, "INVALID": 4, "FAIL": 5}
 SCOPES = ("fire", "quiet", "none-known")
 FORMATS = ("suricata", "yara", "sigma", "host")
 NO_FP = re.compile(r"^\s*none expected", re.I)
+
+
+def counts_as_false_positive(entry):
+    """A falsepositives entry counts unless every clause of it only says "None expected ..."."""
+    clauses = [c for c in re.split(r"[;\n]", str(entry)) if c.strip()]
+    return not clauses or not all(NO_FP.match(c) for c in clauses)
 
 
 def worst(statuses):
@@ -139,7 +146,7 @@ def load_rules(repo, slug, slugs):
         files[rel] = sha256_file(path)
         doc = read_yaml(path)
         cat = category_of(doc.get("title", ""))
-        fps = [f for f in (doc.get("falsepositives") or []) if not NO_FP.match(str(f))]
+        fps = [f for f in (doc.get("falsepositives") or []) if counts_as_false_positive(f)]
         rid = f"sigma:{stem}"
         rules[rid] = {"id": rid, "format": "sigma", "category": cat, "title": doc.get("title", ""), "file": rel,
                       "falsepositives": fps}
@@ -186,10 +193,15 @@ def suricata_cases(repo, rules):
         if doc.get("unpublished"):
             errors.append(f"tests/fixtures/{base}: marked unpublished but holds published SIDs {mine}")
             continue
+        statements = re.split(r"(?m)^(?=\s*(?:alert|drop|reject|pass)\s)", doc["rule"])
+        seen = {}
+        for statement in statements:
+            text = norm("\n".join(l for l in statement.splitlines() if not l.lstrip().startswith("#")))
+            found = re.search(r"sid:(\d+)", text)
+            if found:
+                seen[found.group(1)] = text
         for sid in mine:
-            published = rules[sids[sid]]["text"]
-            fixture_rule = norm(doc["rule"])
-            if len(fixture_sids) == 1 and fixture_rule != published:
+            if seen.get(sid) != rules[sids[sid]]["text"]:
                 errors.append(f"tests/fixtures/{base}: rule text differs from suricata/*.rules for SID {sid}")
         for index, test in enumerate(doc.get("tests") or []):
             expected = [str(s) for s in (test.get("expected_sids") or [])]
@@ -197,6 +209,7 @@ def suricata_cases(repo, rules):
             default_targets = [sids[s] for s in expected if s in sids] or [sids[s] for s in mine]
             cases.append({"format": "suricata", "file": f"tests/fixtures/{base}", "runner_key": (base, index),
                           "name": test.get("name", f"test_{index}"), "fires": fires,
+                          "evaluated": {sids[s] for s in mine},
                           "default_targets": default_targets, "labels": labels_of(test)})
     return cases, errors
 
@@ -220,7 +233,7 @@ def yara_cases(repo, slug, rules):
                 fires.setdefault(rid, False)
             cases.append({"format": "yara", "file": f"tests/yara/fixtures/{base}", "runner_key": (base, index),
                           "name": case["name"], "fires": fires, "default_targets": default,
-                          "labels": labels_of(case),
+                          "evaluated": set(names.values()), "labels": labels_of(case),
                           "has_sample": "sample" in case or "sample_path" in case})
     return cases, errors
 
@@ -240,7 +253,7 @@ def sigma_cases(repo, rules):
         for index, case in enumerate(doc.get("cases") or []):
             cases.append({"format": "sigma", "file": f"tests/sigma/fixtures/{base}", "runner_key": (base, index),
                           "name": case["name"], "fires": {rid: bool(case["expect"])}, "default_targets": [rid],
-                          "labels": labels_of(case)})
+                          "evaluated": {rid}, "labels": labels_of(case)})
     return cases, errors
 
 
@@ -259,7 +272,7 @@ def host_cases(repo, slug, rules, unreached):
         exit_code = (case.get("expect") or {}).get("exit")
         cases.append({"format": "host", "file": f"tests/host/cases/{slug}.yml", "runner_key": (slug + ".yml", index),
                       "name": case["name"], "fires": {rid: exit_code == 1}, "default_targets": [rid],
-                      "labels": labels_of(case)})
+                      "evaluated": {rid}, "labels": labels_of(case)})
     return cases, errors
 
 
@@ -323,7 +336,22 @@ def build_pairs(eng, results):
         if unknown:
             errors.append(f"{where}: targets name rules outside this engagement: {unknown}")
             continue
+        unrun = [t for t in targets if t not in case["evaluated"]]
+        if unrun:
+            errors.append(f"{where}: targets name {unrun}, which the runner did not evaluate on this case "
+                          f"(it evaluated {sorted(case['evaluated'])})")
+            continue
         run = lookup_result(results, case)
+        fired = lookup_fired(results, case, eng["slug"])
+        if run is not None and run[0] == "PASS":
+            if fired is None and case["format"] in ("suricata", "yara", "sigma"):
+                errors.append(f"{where}: the engagement-wide run produced no result for this case")
+            elif fired is not None:
+                for rid, expected in case["fires"].items():
+                    if (rid in fired) != expected:
+                        errors.append(f"{where}: engagement-wide run disagrees on {rid}: expected "
+                                      f"{'fire' if expected else 'quiet'}")
+        others = sorted((fired or set()) & set(eng["rules"]) - case["evaluated"])
         for rid in targets:
             fire = case["fires"].get(rid, False)
             cls = label.get("class")
@@ -347,25 +375,39 @@ def build_pairs(eng, results):
                 pair["status"], pair["detail"] = "FAIL", "no runner result for this case"
             else:
                 pair["status"], pair["detail"] = run
-            check_label(pair, case, where, errors)
+            if pair["derived"] and cls == "benign" and others:
+                errors.append(f"{where}: derived benign case, but {others} fire on it; label it "
+                              f"(class malicious with covered_by, or suspicious)")
+            check_label(pair, case, where, errors, fired)
             pairs.append(pair)
     return pairs, errors
 
 
-def check_label(pair, case, where, errors):
+def check_label(pair, case, where, errors, fired):
     cls, fire = pair["class"], pair["expect_fire"]
     if cls == "benign" and fire:
         errors.append(f"{where}: benign case fires {pair['rule']}; relabel it suspicious with a reason")
     if cls == "malicious" and not fire:
         cover = pair["covered_by"]
-        if not cover or not case["fires"].get(cover):
-            errors.append(f"{where}: malicious case stays quiet for {pair['rule']}; set covered_by to a rule that fires")
+        if not cover or fired is None or cover not in fired:
+            errors.append(f"{where}: malicious case stays quiet for {pair['rule']}; set covered_by to a rule of this "
+                          f"engagement that fires on it in the engagement-wide run")
     if cls == "edge" and not fire and not pair["out_of_scope"]:
         errors.append(f"{where}: quiet edge case needs out_of_scope: <reason>")
     if pair["format"] == "yara" and cls == "malicious":
         errors.append(f"{where}: a YARA malicious case needs a real sample (sample lane); label synthetic cases edge")
     if pair["format"] == "yara" and case.get("has_sample"):
         errors.append(f"{where}: sample fields are not accepted before the sample lane exists")
+
+
+def lookup_fired(results, case, slug):
+    """Rule ids of this case's engagement that fired in the engagement-wide run, or None when not known."""
+    entry = results.get(case["format"], {}).get("cases", {}).get(case["runner_key"])
+    if not entry or entry.get("fired_by") is None:
+        return None
+    by = entry["fired_by"]
+    got = by.get(slug, by.get("*"))
+    return None if got is None else set(got)
 
 
 def lookup_result(results, case):
@@ -381,7 +423,7 @@ def lookup_result(results, case):
 # Cells
 # ---------------------------------------------------------------------------------------------------------
 
-def cell_status(rule, cls, pairs, manifest_entry):
+def cell_status(rule, cls, pairs, manifest_entry, mode="check"):
     """Return (status, note) for one rule and class."""
     mine = [p for p in pairs if p["rule"] == rule["id"] and p["class"] == cls]
     soft = rule["category"] not in STRICT
@@ -392,9 +434,14 @@ def cell_status(rule, cls, pairs, manifest_entry):
             if rule["format"] == "yara":
                 return "UNVERIFIED", "sample lane not run (synthetic cases are edge cases)"
             return "MISSING", "no targeted malicious case"
-        if any(not p["expect_fire"] and not p["covered_by"] for p in mine):
+        own = [p for p in mine if not p["covered_by"]]
+        if not own:
+            return worst(["MISSING", runner]), "only covered_by cases; a case another rule catches does not count"
+        if any(not p["expect_fire"] for p in own):
             return "FAIL", "a malicious case does not fire"
-        return runner, f"{len(mine)} case(s)"
+        if mode == "release" and not any(p["provenance"] in ("captured", "derived") for p in own):
+            return worst(["MISSING", runner]), "release needs one captured or derived malicious case"
+        return runner, f"{len(own)} case(s)"
 
     if cls == "edge":
         if not mine:
@@ -428,8 +475,11 @@ def cell_status(rule, cls, pairs, manifest_entry):
     if kind == "fire":
         if not mine:
             return "MISSING", "manifest says the rule fires on look-alikes but no suspicious case is recorded"
-        if any(not p["expect_fire"] for p in mine):
-            return "FAIL", "scope fire but a suspicious case is quiet"
+        if any(not p["expect_fire"] and not p["out_of_scope"] for p in mine):
+            return "FAIL", "scope fire but a suspicious case is quiet; add out_of_scope: <reason> or relabel it"
+        mine = [p for p in mine if p["expect_fire"]]
+        if not mine:
+            return "MISSING", "no suspicious case fires; a quiet out_of_scope case does not count"
         need = len(rule.get("falsepositives", [])) if rule["format"] == "sigma" else 1
         if len(mine) < need:
             return worst(["MISSING", runner]), f"{len(mine)} suspicious case(s) for {need} documented false positives"
@@ -441,14 +491,14 @@ def cell_status(rule, cls, pairs, manifest_entry):
     return runner, f"{len(mine)} case(s)"
 
 
-def judge(eng, results):
+def judge(eng, results, mode="check"):
     pairs, errors = build_pairs(eng, results)
     errors = eng["errors"] + errors
     cells = {}
     manifest = eng["manifest"] or {}
     for rid, rule in eng["rules"].items():
         entry = manifest.get(rid)
-        cells[rid] = {cls: cell_status(rule, cls, pairs, entry) for cls in CLASSES}
+        cells[rid] = {cls: cell_status(rule, cls, pairs, entry, mode) for cls in CLASSES}
     return {"pairs": pairs, "cells": cells, "errors": errors}
 
 
@@ -512,6 +562,8 @@ def exit_code(eng, judged, extra_findings, mode):
     if judged["errors"] or extra_findings:
         return 1
     bad = failing_statuses(mode)
+    if mode == "ci" and eng["manifest"] is not None:
+        bad = bad + ("MISSING", "UNTESTED")
     if eng["unreached"] and "UNVERIFIED" in bad:
         return 1
     for cells in judged["cells"].values():
@@ -522,12 +574,15 @@ def exit_code(eng, judged, extra_findings, mode):
 
 
 def git_info(repo):
+    """Return (commit, dirty). Untracked files count as dirty and so does any git failure."""
     def run(*args):
-        return subprocess.run(["git", "-C", repo] + list(args), capture_output=True, text=True).stdout.strip()
+        return subprocess.run(["git", "-C", repo] + list(args), capture_output=True, text=True)
 
-    commit = os.environ.get("MATRIX_COMMIT") or run("rev-parse", "HEAD")
-    dirty = bool(run("status", "--porcelain", "--untracked-files=no")) if not os.environ.get("MATRIX_COMMIT") else False
-    return commit, dirty
+    if os.environ.get("MATRIX_COMMIT"):
+        return os.environ["MATRIX_COMMIT"], False
+    head, status = run("rev-parse", "HEAD"), run("status", "--porcelain")
+    dirty = head.returncode != 0 or status.returncode != 0 or bool(status.stdout.strip())
+    return (head.stdout.strip() if head.returncode == 0 else ""), dirty
 
 
 def build_receipt(repo, run_id, mode, engagements, results, lint_summary):

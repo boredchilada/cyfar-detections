@@ -149,7 +149,28 @@ def fire_test(
     return "PASS", "no alerts (correct for negative test)"
 
 
-def run_fixture(fixture_path):
+def engagement_run(engagement_rules, yaml_path, pcap_path, log_dir):
+    """Replay the pcap against a whole published rule file; return the SIDs that fired, or None on error.
+
+    The fixture's own rule decides PASS or FAIL. This run only records which other published rules also
+    fire on the input, so a case label can be checked against the rules the engine really evaluated.
+    """
+    os.makedirs(log_dir, exist_ok=True)
+    result = subprocess.run(
+        [
+            "suricata", "-r", pcap_path, "-S", engagement_rules, "-c", yaml_path, "-l", log_dir,
+            "--set", "outputs.0.eve-log.filename=eve.json",
+        ],
+        capture_output=True,
+        text=True,
+        timeout=60,
+    )
+    if result.returncode != 0:
+        return None
+    return sorted(read_eve(os.path.join(log_dir, "eve.json"))[0])
+
+
+def run_fixture(fixture_path, engagement_rules=None):
     """Run one fixture and return pass/fail totals plus a durable receipt."""
     with open(fixture_path) as f:
         fixture = yaml.safe_load(f)
@@ -179,6 +200,12 @@ def run_fixture(fixture_path):
     try:
         yaml_path = write_suricata_yaml(work_dir)
         rule_path = write_rule_file(work_dir, rule)
+        if engagement_rules:
+            with open(engagement_rules) as handle:
+                combined = os.path.join(work_dir, "engagement.rules")
+                with open(combined, "w") as out:
+                    out.write(handle.read().rstrip() + "\n" + CANARY_RULE + "\n")
+            engagement_rules = combined
 
         ok, stderr = syntax_check(rule_path, yaml_path)
         receipt["syntax"] = {"passed": ok, "detail": stderr.strip()}
@@ -230,6 +257,11 @@ def run_fixture(fixture_path):
                     tc.get("tls_anomalies", ()), tc.get("tls_anomalies_reason"),
                 )
             ok = status == "PASS"
+            engaged = (
+                engagement_run(engagement_rules, yaml_path, pcap_path, os.path.join(tc_dir, "engagement"))
+                if engagement_rules and protos is not None
+                else None
+            )
             print(f"  [{status}] Level 2: {tc_name} -- {detail}")
             receipt["tests"].append(
                 {
@@ -239,6 +271,7 @@ def run_fixture(fixture_path):
                     "status": status,
                     "expected_sids": expected_sids,
                     "pcap_sha256": sha256_file(pcap_path),
+                    "engagement_fired": engaged,
                     "detail": detail,
                 }
             )
@@ -276,7 +309,7 @@ def main():
     fixture_receipts = []
 
     for fp in fixture_files:
-        passed, failed, invalid, receipt = run_fixture(fp)
+        passed, failed, invalid, receipt = run_fixture(fp, os.environ.get("ENGAGEMENT_RULES") or None)
         total_pass += passed
         total_fail += failed
         total_invalid += invalid

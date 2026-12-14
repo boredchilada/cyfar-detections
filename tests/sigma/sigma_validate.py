@@ -134,6 +134,7 @@ def mode_validate():
     rules = {os.path.basename(p): p for p in rule_files()}
     covered, passed, failed = set(), 0, 0
     records = []
+    sql_cache = {}
     for fixture_path in fixtures:
         with open(fixture_path, encoding="utf-8") as handle:
             fixture = yaml.safe_load(handle)
@@ -147,6 +148,18 @@ def mode_validate():
         cases = fixture["cases"]
         conn = load_events([case["event"] for case in cases])
         hits = matching_rows(conn, sql)
+        # Evaluate every other rule on the same events so a case label can be checked against all rules.
+        others = {}
+        for other_name, other_path in rules.items():
+            if other_name == rule_name:
+                continue
+            if other_name not in sql_cache:
+                try:
+                    sql_cache[other_name] = rule_sql(other_path)
+                except Exception:  # a rule that does not convert is reported by its own fixture
+                    sql_cache[other_name] = None
+            if sql_cache[other_name]:
+                others[other_name[:-4]] = matching_rows(conn, sql_cache[other_name])
         print(f"== {rule_name} ({os.path.basename(fixture_path)})")
         for i, case in enumerate(cases):
             fired = i in hits
@@ -164,6 +177,9 @@ def mode_validate():
                     "name": case["name"],
                     "expect": bool(case["expect"]),
                     "fired": fired,
+                    "fired_rules": sorted(
+                        ([rule_name[:-4]] if fired else []) + [name for name, rows in others.items() if i in rows]
+                    ),
                     "status": "PASS" if ok else "FAIL",
                 }
             )

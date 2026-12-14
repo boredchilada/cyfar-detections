@@ -7,9 +7,11 @@ built from a pinned base image; nothing is installed on the host.
   --changed <a>..<b>     engagements touched by a git range (needs a .git directory)
   --changed-list <file>  same, from a file of changed paths, one per line
   --ci | --check | --release
-      ci       fail on FAIL and INVALID; list MISSING, UNTESTED and UNVERIFIED (default without --post)
-      check    also fail on MISSING and UNTESTED (default with --post)
-      release  also fail on UNVERIFIED, and refuse a dirty working tree
+      ci       fail on FAIL and INVALID, and on MISSING when the engagement has a manifest; list the rest
+               (default without --post)
+      check    fail on MISSING for every engagement (default with --post)
+      release  also fail on UNVERIFIED and on a rule with no captured or derived malicious case; refuse any
+               untracked or modified file (skipped when MATRIX_COMMIT names the commit of a clean export)
   --formats a,b          limit lanes: suricata,yara,sigma,host
   --no-lint              skip the repository lint (the lint is part of every other run)
 """
@@ -88,6 +90,8 @@ def engagements_for_paths(repo, paths, slugs):
                 chosen.add(stem)
         elif HARNESS.match(rel):
             return list(slugs)
+        elif rel.startswith("tests/benign-corpus/"):
+            chosen |= {s for s in slugs if os.path.exists(os.path.join(repo, "suricata", s + ".rules"))}
         elif re.match(r"^tests/(fixtures|yara/fixtures|sigma/fixtures)/", rel):
             if not os.path.exists(full):
                 return list(slugs)
@@ -121,38 +125,48 @@ def changed_paths(repo, args):
 # ---------------------------------------------------------------------------------------------------------
 
 def run_suricata(repo, engagements, work):
-    fixtures = sorted({os.path.basename(c["file"]) for e in engagements for c in e["cases"] if c["format"] == "suricata"})
-    if not fixtures:
+    """Run each engagement's fixtures once, with the engagement's whole rules file mounted for the wide replay."""
+    image_id = None
+    cases, receipt = {}, None
+    for eng in engagements:
+        fixtures = sorted({os.path.basename(c["file"]) for c in eng["cases"] if c["format"] == "suricata"})
+        rules_file = os.path.join(repo, "suricata", eng["slug"] + ".rules")
+        if not fixtures or not os.path.exists(rules_file):
+            continue
+        image_id = image_id or build(repo, "cyfar-matrix-suricata", os.path.join(repo, "tests"))
+        out = os.path.join(work, "suricata-" + eng["slug"])
+        os.makedirs(out)
+        cmd = ["docker", "run", "--rm", "-v", f"{mount(os.path.join(repo, 'tests', 'fixtures'))}:/validator/fixtures:ro",
+               "-v", f"{mount(rules_file)}:/engagement.rules:ro", "-e", "ENGAGEMENT_RULES=/engagement.rules",
+               "-v", f"{mount(out)}:/validator/output", "cyfar-matrix-suricata"] + fixtures
+        proc = sh(cmd)
+        receipt_path = os.path.join(out, "validation-receipt.json")
+        if not os.path.exists(receipt_path):
+            raise SystemExit("Suricata lane produced no receipt:\n" + (proc.stdout + proc.stderr)[-800:])
+        with open(receipt_path, encoding="utf-8") as handle:
+            receipt = json.load(handle)
+        for fx in receipt["fixtures"]:
+            name = fx["fixture"]
+            path = os.path.join(repo, "tests", "fixtures", name)
+            doc = mr.read_yaml(path)
+            expected_rule_sha = mr.hashlib.sha256((doc["rule"].strip() + "\n").encode()).hexdigest()
+            if fx["fixture_sha256"] != mr.sha256_file(path) or fx["rule_sha256"] != expected_rule_sha:
+                for i in range(len(doc.get("tests") or [])):
+                    cases[(name, i)] = {"status": "FAIL", "detail": "runner output is for a different fixture or rule"}
+                continue
+            if not (fx.get("syntax") or {}).get("passed"):
+                for i in range(len(doc.get("tests") or [])):
+                    cases[(name, i)] = {"status": "FAIL", "detail": "rule syntax check failed"}
+                continue
+            for t in fx["tests"]:
+                if "index" in t:
+                    entry = cases.setdefault((name, t["index"]), {"fired_by": {}})
+                    entry.update({"status": t.get("status", "PASS" if t["passed"] else "FAIL"),
+                                  "detail": t.get("detail", "")})
+                    if t.get("engagement_fired") is not None:
+                        entry["fired_by"][eng["slug"]] = [f"suricata:{sid}" for sid in t["engagement_fired"]]
+    if receipt is None:
         return None
-    image_id = build(repo, "cyfar-matrix-suricata", os.path.join(repo, "tests"))
-    out = os.path.join(work, "suricata")
-    os.makedirs(out)
-    cmd = ["docker", "run", "--rm", "-v", f"{mount(os.path.join(repo, 'tests', 'fixtures'))}:/validator/fixtures:ro",
-           "-v", f"{mount(out)}:/validator/output", "cyfar-matrix-suricata"] + fixtures
-    proc = sh(cmd)
-    receipt_path = os.path.join(out, "validation-receipt.json")
-    if not os.path.exists(receipt_path):
-        raise SystemExit("Suricata lane produced no receipt:\n" + (proc.stdout + proc.stderr)[-800:])
-    with open(receipt_path, encoding="utf-8") as handle:
-        receipt = json.load(handle)
-    cases = {}
-    for fx in receipt["fixtures"]:
-        name = fx["fixture"]
-        path = os.path.join(repo, "tests", "fixtures", name)
-        doc = mr.read_yaml(path)
-        expected_rule_sha = mr.hashlib.sha256((doc["rule"].strip() + "\n").encode()).hexdigest()
-        if fx["fixture_sha256"] != mr.sha256_file(path) or fx["rule_sha256"] != expected_rule_sha:
-            for i in range(len(doc.get("tests") or [])):
-                cases[(name, i)] = {"status": "FAIL", "detail": "runner output is for a different fixture or rule"}
-            continue
-        if not (fx.get("syntax") or {}).get("passed"):
-            for i in range(len(doc.get("tests") or [])):
-                cases[(name, i)] = {"status": "FAIL", "detail": "rule syntax check failed"}
-            continue
-        for t in fx["tests"]:
-            if "index" in t:
-                cases[(name, t["index"])] = {"status": t.get("status", "PASS" if t["passed"] else "FAIL"),
-                                             "detail": t.get("detail", "")}
     version = receipt.get("suricata", "unknown")
     version = version if isinstance(version, str) else json.dumps(version)
     engine = {"name": "suricata", "version": version, "config_sha256": receipt.get("suricata_config_sha256"),
@@ -193,7 +207,8 @@ def run_yara(repo, work):
         raise SystemExit("YARA lane produced no JSON output")
     with open(path, encoding="utf-8") as handle:
         doc = json.load(handle)
-    cases = {(c["fixture"], c["index"]): {"status": c["status"], "detail": f"got {c['got']}"} for c in doc["cases"]}
+    cases = {(c["fixture"], c["index"]): {"status": c["status"], "detail": f"got {c['got']}",
+                                          "fired_by": {"*": [f"yara:{n}" for n in c["got"]]}} for c in doc["cases"]}
     eng = doc["engine"]
     engine = {"name": "yara", "yara_python": eng["yara_python"], "yara": eng["yara"],
               "base_image_digest": digest_in(os.path.join(repo, "tests", "yara", "Dockerfile")), "image_id": image_id,
@@ -215,7 +230,9 @@ def run_sigma(repo, work):
         raise SystemExit("Sigma lane produced no JSON output")
     with open(path, encoding="utf-8") as handle:
         doc = json.load(handle)
-    cases = {(c["fixture"], c["index"]): {"status": c["status"], "detail": f"fired={c['fired']}"} for c in doc["cases"]}
+    cases = {(c["fixture"], c["index"]): {"status": c["status"], "detail": f"fired={c['fired']}",
+                                          "fired_by": {"*": [f"sigma:{n}" for n in c["fired_rules"]]}}
+             for c in doc["cases"]}
     eng = doc["engine"]
     engine = {"name": "sigma", **eng, "base_image_digest": digest_in(os.path.join(repo, "tests", "sigma", "Dockerfile")),
               "image_id": image_id, "label": f"pySigma {eng['pysigma']}, {eng['backend']}, SQLite semantics"}
@@ -232,7 +249,9 @@ def run_host(repo, engagements):
         if engine["docker_exit"]:
             raise SystemExit("host Lane A failed to run:\n" + engine["harness_stderr"])
         for r in records:
-            cases[(eng["slug"] + ".yml", r["index"])] = {"status": r["status"], "detail": r["detail"]}
+            cases[(eng["slug"] + ".yml", r["index"])] = {
+                "status": r["status"], "detail": r["detail"],
+                "fired_by": {"*": [f"host:{eng['slug']}.sh"] if r.get("fired") else []}}
     if engine is None:
         return None
     engine = {"name": "host-lane-a", "image": LANE_A_IMAGE, "flags": engine["flags"],
@@ -267,8 +286,7 @@ def main():
     elif args.changed or args.changed_list:
         chosen = engagements_for_paths(repo, changed_paths(repo, args), slugs)
         if not chosen:
-            print("No engagement touched by this change; nothing to run.")
-            return 0
+            print("No engagement touched by this change; running the repository lint only.")
     else:
         chosen = slugs
 
@@ -307,7 +325,7 @@ def main():
         code = 0
         judged_all = {}
         for slug, eng in engagements.items():
-            judged = mr.judge(eng, results)
+            judged = mr.judge(eng, results, mode)
             extra = []
             bc = results["benign"].get(slug)
             if bc:

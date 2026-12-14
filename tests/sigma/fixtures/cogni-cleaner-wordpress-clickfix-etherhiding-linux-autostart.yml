@@ -82,3 +82,10 @@ cases:
     event:
       Image: /usr/bin/node
       TargetFilename: /home/alex/.config/autostart/notes-sync.desktop
+  - name: custom script stores a file literally named .vs_cache/main.js
+    class: suspicious
+    expect: true
+    note: documented false positive; the rule matches the path, so any process that writes it fires
+    event:
+      Image: /usr/bin/python3
+      TargetFilename: /home/alex/.vs_cache/main.js

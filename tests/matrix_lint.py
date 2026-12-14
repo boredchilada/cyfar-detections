@@ -4,11 +4,14 @@ What it checks, and what it does not:
 
   1. Magic bytes. No tracked file starts like an ELF, PE or Mach-O executable.
   2. Planted host files. Files planted by tests/host/cases/*.yml are text only and at most 16 KB.
-  3. Sample paths. A `sample` or `sample_path` field may only point into /mnt/storage/corpus/.
+  3. Sample paths. A `sample` or `sample_path` field may only point into the sample root (default /corpus/;
+     set MATRIX_SAMPLE_ROOT where the corpus lives). The path is normalised first, so `..` cannot escape.
   4. 64-hex strings. In tests/matrix/ and tests/host/cases/ every 64-character hex string must also be a
-     `sha256` value in a rule's meta. Elsewhere, a line that assigns a sha256 value must match a rule's meta or be
-     a pinned image digest. Hex payloads in older fixtures (container IDs, ABI data, rule strings) are not
-     sample hashes and are out of scope.
+     `sha256` value in a rule's meta. A line that assigns a sha256 value anywhere must match a rule's meta or be
+     a pinned image digest. In every other file a 64-character hex string must be a rule meta sha256, a
+     `sha256:` image digest, or listed in tests/matrix/hex-baseline.txt, which holds the strings already in the
+     repository (container IDs, ABI data, rule strings). A new one fails. Regenerate the baseline on purpose with
+     `python tests/matrix_lint.py --write-hex-baseline` and review the diff.
   5. Private strings. check_naming.py's PRIVATE pattern, plus tracker IDs and internal product names, over the
      matrix files, the harness and the README.
   6. Fixture SIDs. A Suricata fixture whose SIDs are not in suricata/*.rules must say `unpublished: <reason>`.
@@ -17,8 +20,10 @@ What it checks, and what it does not:
 """
 
 import os
+import posixpath
 import re
 import subprocess
+import sys
 
 import yaml
 
@@ -39,7 +44,7 @@ MAGIC = {
 SKIP_DIRS = {".git", "__pycache__", "node_modules", "output"}
 PLANT_LIMIT = 16 * 1024
 FIXTURE_LIMIT = 100 * 1024
-SAMPLE_ROOT = "/mnt/storage/corpus/"
+SAMPLE_ROOT = posixpath.normpath(os.environ.get("MATRIX_SAMPLE_ROOT", "/corpus")).rstrip("/") + "/"
 MATRIX_SCOPE = ("tests/matrix/", "tests/host/cases/")
 PRIVATE_SCOPE = ("tests/matrix/", "tests/host/cases/", "tests/matrix_", "tests/host_lane_a.py", "tests/run_matrix.sh", "README.md")
 
@@ -105,10 +110,47 @@ def walk_sample_fields(node, found):
             walk_sample_fields(value, found)
 
 
+HEX_BASELINE = "tests/matrix/hex-baseline.txt"
+DIGEST_PREFIX = re.compile(r"sha256:$")
+
+
+def stray_hex(text, known):
+    """64-hex strings in a text that are not rule meta hashes or `sha256:<hex>` image digests."""
+    found = set()
+    for match in HEX64.finditer(text):
+        value = match.group(0).lower()
+        if value in known or DIGEST_PREFIX.search(text[max(0, match.start() - 7):match.start()]):
+            continue
+        found.add(value)
+    return found
+
+
+def read_hex_baseline(repo):
+    text = read_text(os.path.join(repo, HEX_BASELINE)) or ""
+    return {line.strip().lower() for line in text.splitlines() if line.strip() and not line.startswith("#")}
+
+
+def write_hex_baseline(repo):
+    files = tracked_files(repo)
+    known = rule_hashes(repo, files)
+    found = set()
+    for rel in files:
+        if rel == HEX_BASELINE or magic_of(os.path.join(repo, rel)):
+            continue
+        text = read_text(os.path.join(repo, rel))
+        if text:
+            found |= stray_hex(text, known)
+    with open(os.path.join(repo, HEX_BASELINE), "w", encoding="utf-8", newline="\n") as handle:
+        handle.write("# 64-hex strings already in the repository. A new one anywhere else fails the lint.\n")
+        handle.write("\n".join(sorted(found)) + "\n")
+    return len(found)
+
+
 def run(repo):
     errors, warnings = [], []
     files = tracked_files(repo)
     known = rule_hashes(repo, files)
+    hex_baseline = read_hex_baseline(repo)
 
     baseline = set()
     base_path = os.path.join(repo, "tests", "matrix", "oversize-baseline.txt")
@@ -141,12 +183,16 @@ def run(repo):
                 found = []
                 walk_sample_fields(yaml.safe_load(text), found)
                 for value in found:
-                    if not value.startswith(SAMPLE_ROOT):
+                    if not posixpath.normpath(value).startswith(SAMPLE_ROOT):
                         errors.append(f"{rel}: sample path {value!r} is outside {SAMPLE_ROOT}")
-        if in_matrix:
+        if in_matrix and rel != HEX_BASELINE:
             for match in HEX64.finditer(text):
                 if match.group(0).lower() not in known:
                     errors.append(f"{rel}: 64-hex string that is not a rule meta sha256: {match.group(0)[:16]}...")
+        elif rel != HEX_BASELINE:
+            for value in sorted(stray_hex(text, known) - hex_baseline):
+                errors.append(f"{rel}: new 64-hex string {value[:16]}... (not a rule meta sha256 or image digest, "
+                              f"not in {HEX_BASELINE})")
         for match in ASSIGNED_SHA.finditer(text):
             digest = match.group(1).lower()
             if digest not in known and not rel.startswith("yara/"):
@@ -185,3 +231,15 @@ def run(repo):
 
     summary = {"files_scanned": len(files), "rule_meta_hashes": len(known)}
     return {"errors": errors, "warnings": warnings, "summary": summary}
+
+
+if __name__ == "__main__":
+    if "--write-hex-baseline" in sys.argv:
+        root = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+        print(f"{write_hex_baseline(root)} strings written to {HEX_BASELINE}")
+    else:
+        result = run(os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")))
+        for e in result["errors"]:
+            print("FAIL  " + e)
+        print(f"{len(result['errors'])} error(s), {len(result['warnings'])} warning(s)")
+        sys.exit(1 if result["errors"] else 0)

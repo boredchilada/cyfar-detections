@@ -18,7 +18,7 @@ An engagement is the set of rule files with the same slug: `suricata/<slug>.rule
 ## Commands
 
 ```
-bash tests/run_matrix.sh --post <slug>              # one engagement; fails on FAIL, INVALID, MISSING, UNTESTED
+bash tests/run_matrix.sh --post <slug>              # one engagement; fails on FAIL, INVALID, MISSING
 bash tests/run_matrix.sh                            # every engagement; fails on FAIL and INVALID, lists the rest
 bash tests/run_matrix.sh --ci --changed origin/main..HEAD
 bash tests/run_matrix.sh --release --post <slug>    # also fails on UNVERIFIED; needs a clean checkout
@@ -26,7 +26,7 @@ bash tests/run_matrix.sh --post <slug> --formats suricata,sigma
 bash tests/matrix/install-hooks.sh                  # pre-push hook for this clone
 ```
 
-Modes: `--ci` fails on `FAIL` and `INVALID`; `--check` also fails on `MISSING` and `UNTESTED`; `--release` also fails on `UNVERIFIED`. The default is `--check` with `--post` and `--ci` without it. Problems in labels, drift between a fixture's rule text and the published rule, a non-zero benign corpus result, and any lint finding fail in every mode.
+Modes: `--ci` fails on `FAIL` and `INVALID`, and also on `MISSING` for an engagement that has a `tests/matrix/<slug>.yml` manifest; for an engagement without one it only lists `MISSING`. `--check` fails on `MISSING` for every engagement. `--release` also fails on `UNVERIFIED`, on any untracked or modified file, and on a rule with no `captured` or `derived` malicious case. The default is `--check` with `--post` and `--ci` without it. The repository lint runs every time, even when a push touches no engagement. Problems in labels, drift between a fixture's rule text and the published rule, a non-zero benign corpus result, and any lint finding fail in every mode.
 
 The runner needs Docker and Python 3 with PyYAML. Exit code 0 means every selected engagement passed in the chosen mode.
 
@@ -39,15 +39,19 @@ Put these keys on a case. All are optional; a case with no `class` gets a defaul
 | Key | Meaning |
 |---|---|
 | `class` | `malicious`, `suspicious`, `benign` or `edge`. |
-| `targets` | Rule ids the case counts for, such as `suricata:1000117001`, `yara:CYFAR_MALWARE_Name`, `sigma:<file stem>`, `host:<script>`. Default: the rules the case expects to fire. A quiet case on a single-rule Suricata fixture defaults to that rule. A quiet YARA case needs `targets`. |
+| `targets` | Rule ids the case counts for, such as `suricata:1000117001`, `yara:CYFAR_MALWARE_Name`, `sigma:<file stem>`, `host:<script>`. Each must be a rule the runner evaluated on the case: the SIDs in the Suricata fixture's `rule`, the Sigma fixture's `rule`, a rule in the YARA file, the host script. Default: the rules the case expects to fire. A quiet case on a single-rule Suricata fixture defaults to that rule. A quiet YARA case needs `targets`. |
 | `provenance` | `captured`, `derived`, `synthetic` or `unrecorded`. |
 | `near_miss` | On a benign case: what it shares with the rule. |
-| `out_of_scope` | On a quiet edge or suspicious case: why the rule should not fire. |
-| `covered_by` | On malicious input another rule owns: that rule's id. It must fire in the same case. |
+| `out_of_scope` | On a quiet edge or suspicious case: why the rule should not fire. A quiet case with this label does not count toward the class. |
+| `covered_by` | On malicious input another rule owns: that rule's id. That rule must fire on the case in the engagement-wide run. A `covered_by` case never counts toward the malicious minimum. |
 
-Defaults: a targeted case that fires is `malicious` with provenance `unrecorded`. A targeted case that stays quiet is `benign`. A label that contradicts the expectation is reported as a finding: a `benign` case that fires, a `malicious` case that stays quiet, a quiet `edge` case with no `out_of_scope`.
+The runner also replays every Suricata and Sigma case against all rules of the engagement. A derived `benign` case on which another rule of the engagement fires is a finding; label it. Defaults: a targeted case that fires is `malicious` with provenance `unrecorded`. A targeted case that stays quiet is `benign`. A label that contradicts the expectation is reported as a finding: a `benign` case that fires, a `malicious` case that stays quiet, a quiet `edge` case with no `out_of_scope`.
 
 A case that fires on look-alike input is `suspicious`. Set `scope: fire` for the rule in the manifest. A YARA case built from the rule's own strings is an `edge` case with `provenance: synthetic`. A YARA `malicious` case needs a real sample and is not accepted yet.
+
+## Hooks and worktrees
+
+`install-hooks.sh` sets `core.hooksPath` for the clone. In a git worktree that setting lives in the config shared by every worktree, and it points into the worktree's own git directory. Removing that worktree removes the hook for the others. Install from the main checkout.
 
 ## Host script cases
 
