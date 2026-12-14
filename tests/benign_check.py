@@ -18,47 +18,11 @@ import tempfile
 import yaml
 
 from craft_pcap import craft_pcap
+from eve import check_parsed, expected_protocols, read_eve
+from suricata_config import render
 
-# Minimal suricata.yaml — same as validate.py.
-SURICATA_YAML = """\
-%YAML 1.1
----
-vars:
-  address-groups:
-    HOME_NET: "[10.0.0.0/8]"
-    EXTERNAL_NET: "!$HOME_NET"
-  port-groups:
-    HTTP_PORTS: "[80, 2375, 2376, 3100, 8000, 8080, 8443, 8545, 8888, 9090]"
-
-app-layer:
-  protocols:
-    http:
-      enabled: yes
-      ports: [80, 2375, 2376, 3100, 8000, 8080, 8443, 8545, 8888, 9090]
-    dns:
-      tcp:
-        enabled: yes
-        detection-ports:
-          dp: 53
-    tls:
-      enabled: yes
-      detection-ports:
-        dp: [443, 50031]
-
-outputs:
-  - eve-log:
-      enabled: yes
-      filetype: regular
-      filename: eve.json
-      types:
-        - alert
-
-logging:
-  default-log-level: error
-  outputs:
-    - console:
-        enabled: yes
-"""
+# Same configuration as validate.py, plus the ports the benign corpus uses.
+SURICATA_YAML = render(http_ports=[80, 2375, 2376, 3100, 8000, 8080, 8443, 8545, 8888, 9090])
 
 
 def find_repo_root():
@@ -122,27 +86,12 @@ def run_suricata(rule_path, yaml_path, pcap_path, log_dir):
     )
 
     if result.returncode != 0:
-        return None, f"suricata exited {result.returncode}: {result.stderr.strip()}"
+        return None, set(), f"suricata exited {result.returncode}: {result.stderr.strip()}"
 
-    fired = []
-    if os.path.exists(eve_path):
-        with open(eve_path) as f:
-            for line in f:
-                line = line.strip()
-                if not line:
-                    continue
-                try:
-                    event = json.loads(line)
-                except json.JSONDecodeError:
-                    continue
-                if event.get("event_type") == "alert":
-                    alert = event.get("alert", {})
-                    sid = alert.get("signature_id")
-                    msg = alert.get("signature", "")
-                    if sid is not None:
-                        fired.append((int(sid), msg))
+    alerts, protocols = read_eve(eve_path)
+    fired = sorted(alerts.items())
 
-    return fired, None
+    return fired, protocols, None
 
 
 def main():
@@ -207,9 +156,17 @@ def main():
                 pcap_path = os.path.join(tc_dir, "traffic.pcap")
                 craft_pcap(req, pcap_path, client_port=49152 + i)
 
-                fired, err = run_suricata(rule_path, yaml_path, pcap_path, tc_dir)
+                fired, protocols, err = run_suricata(rule_path, yaml_path, pcap_path, tc_dir)
+                invalid = None
+                if not err:
+                    invalid = check_parsed(
+                        expected_protocols(req, None, req.get("app_proto")), protocols
+                    )
 
-                if err:
+                if invalid:
+                    print(f"  [INVALID] {req_name} -- {invalid}")
+                    fp_cases.append((spec_name, req_name, f"INVALID: {invalid}"))
+                elif err:
                     print(f"  [ERR]  {req_name} -- {err}")
                     fp_cases.append((spec_name, req_name, err))
                 elif fired:

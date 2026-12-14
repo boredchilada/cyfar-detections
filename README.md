@@ -41,7 +41,7 @@ tests/
   validate.py      Test runner: builds pcaps, replays through Suricata, checks SIDs
   benign_check.py  FP checker: runs all rules against the benign corpus
   craft_pcap.py    Generates pcaps from YAML specs
-  Dockerfile       Suricata 7.0 container for the runner
+  Dockerfile       Suricata 8.0.x container for the runner (pinned by digest)
 ```
 
 ## Current rules
@@ -296,7 +296,7 @@ Running `docker compose run --rm naming-check` from `tests/` enforces this stand
 
 The test runner validates every Suricata rule in two passes. First it runs `suricata -T` to confirm the rule parses without syntax errors. Then it generates a synthetic pcap from the fixture's HTTP request spec, replays it through Suricata, and checks `eve.json` for the expected alert SIDs. Positive tests confirm the rule fires on traffic that matches the detection. Negative tests send similar but benign traffic and confirm the rule stays quiet.
 
-Requires Docker. Builds a Suricata 7.0 container with scapy for pcap generation.
+Requires Docker. Builds a Suricata 8.0.8 container (pinned by image digest in `tests/Dockerfile`) with scapy for pcap generation. The validator's `suricata.yaml` sets the stock 100 KiB libhtp request-body limit and defines the standard address groups such as `$HTTP_SERVERS`. A case that never produces an app-layer event for its protocol is reported `INVALID` and fails the run, because a quiet result on unparsed traffic proves nothing.
 
 ```bash
 cd tests
@@ -335,6 +335,8 @@ tests:
 ```
 
 Fixtures for protocols other than HTTP replace the request fields with raw client bytes: `raw` for text and `raw_hex` for binary payloads. The NetScaler DNS and TLS fixtures use `raw_hex` to send a DNS query over TCP and a TLS ClientHello.
+
+Request bodies can be padded without storing the padding. `body_pad: {byte: "41", count: 40000}` appends 40,000 `0x41` bytes to the body (`where: start` puts them before it), and the crafter splits every request into 1,400-byte TCP segments. A case that deliberately has no HTTP event (an encrypted stream sent to a rule that inspects HTTP) names the protocol it does produce with `app_proto: tls`, or `app_proto: none`.
 
 If you write your own Suricata rules, you can add a fixture and run the same validator to test them.
 

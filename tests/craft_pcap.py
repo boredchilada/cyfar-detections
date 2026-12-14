@@ -9,6 +9,31 @@ import os
 
 from scapy.all import IP, TCP, Raw, wrpcap
 
+# Largest TCP payload per packet. Real clients cannot send a 40 KB request in one
+# segment; a single oversized segment gives no HTTP event on some engines.
+MSS = 1400
+
+
+def _pad_body(body_bytes, pad):
+    """Apply a fixture's ``body_pad`` to the encoded body.
+
+    ``body_pad: {byte: "41", count: 40000}`` repeats one hex byte. ``where`` is
+    ``end`` (default) or ``start``: put the padding before the content to push it
+    past a buffer limit, or after it to test a long tail. Content-Length covers
+    the padded body.
+    """
+    if not pad:
+        return body_bytes
+    byte = _hex_bytes(pad["byte"])
+    count = int(pad["count"])
+    if len(byte) != 1 or count < 0:
+        raise ValueError("body_pad requires one hex byte and a non-negative count")
+    where = pad.get("where", "end")
+    if where not in ("end", "start"):
+        raise ValueError("body_pad where must be 'end' or 'start'")
+    filler = byte * count
+    return filler + body_bytes if where == "start" else body_bytes + filler
+
 
 def build_http_request(spec):
     """Turn a fixture request spec into a raw HTTP/1.1 request string."""
@@ -17,13 +42,14 @@ def build_http_request(spec):
     host = spec.get("host", "target.example.com")
     headers = spec.get("headers", {})
     body = spec.get("body", "")
+    pad = spec.get("body_pad")
 
     lines = [f"{method} {uri} HTTP/1.1"]
     lines.append(f"Host: {host}")
     for k, v in headers.items():
         lines.append(f"{k}: {v}")
-    if body:
-        body_bytes = body.encode("utf-8")
+    if body or pad:
+        body_bytes = _pad_body(body.encode("utf-8"), pad)
         lines.append(f"Content-Length: {len(body_bytes)}")
     else:
         body_bytes = b""
@@ -144,6 +170,10 @@ def craft_pcap(request_spec, output_path, client_port=49152):
                 ack=server_seq,
             )
         )
+
+    client_payloads = [
+        payload[i : i + MSS] for payload in client_payloads for i in range(0, len(payload), MSS)
+    ] or client_payloads
 
     for client_payload in client_payloads:
         packets.append(

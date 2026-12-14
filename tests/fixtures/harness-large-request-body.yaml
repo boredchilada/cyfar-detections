@@ -1,0 +1,49 @@
+# Harness check, not a published rule: proves the validator delivers large request bodies.
+# A 40 KB body must produce an HTTP event and reach http.request_body inspection.
+# The rule uses $HTTP_SERVERS, which the validator's suricata.yaml must define.
+name: harness-large-request-body
+rule: |
+  alert http any any -> $HTTP_SERVERS any (msg:"CYFAR TEST harness large request body"; flow:established,to_server; http.method; content:"POST"; http.request_body; content:"HARNESS-BODY-MARKER"; sid:1999000001; rev:1;)
+tests:
+  - name: marker-after-40KB-padding
+    request:
+      method: POST
+      uri: /upload
+      headers: {Content-Type: application/octet-stream}
+      body: "HARNESS-BODY-MARKER"
+      body_pad: {byte: "41", count: 40000, where: start}
+    expected_sids: [1999000001]
+  - name: marker-before-40KB-padding
+    request:
+      method: POST
+      uri: /upload
+      headers: {Content-Type: application/octet-stream}
+      body: "HARNESS-BODY-MARKER"
+      body_pad: {byte: "41", count: 40000}
+    expected_sids: [1999000001]
+  - name: 40KB-body-without-marker
+    request:
+      method: POST
+      uri: /upload
+      headers: {Content-Type: application/octet-stream}
+      body: "no marker here"
+      body_pad: {byte: "41", count: 40000}
+    expected_sids: []
+  # libhtp request-body-limit is the stock 100 KiB: a marker past it is not inspected,
+  # a marker inside it is. Both cases still need an HTTP event to count.
+  - name: marker-after-90KB-padding-inside-limit
+    request:
+      method: POST
+      uri: /upload
+      headers: {Content-Type: application/octet-stream}
+      body: "HARNESS-BODY-MARKER"
+      body_pad: {byte: "41", count: 90000, where: start}
+    expected_sids: [1999000001]
+  - name: marker-after-120KB-padding-past-limit
+    request:
+      method: POST
+      uri: /upload
+      headers: {Content-Type: application/octet-stream}
+      body: "HARNESS-BODY-MARKER"
+      body_pad: {byte: "41", count: 120000, where: start}
+    expected_sids: []

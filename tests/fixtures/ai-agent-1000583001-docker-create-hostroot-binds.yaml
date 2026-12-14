@@ -870,6 +870,7 @@ tests:
   # known limit: TLS on 2376 is opaque without decryption
   - name: limit-tls-2376
     expected_sids: []
+    app_proto: tls
     request:
       raw_hex: 16030100310100002d03030000000000000000000000000000000000000000000000000000000000000000000002002f01000002ff01
       port: 2376

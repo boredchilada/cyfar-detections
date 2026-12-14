@@ -5,7 +5,7 @@ Reads YAML fixture files from ./fixtures/, runs each rule through:
   Level 2 — craft a pcap per test case, replay with suricata -r,
             check eve.json for expected alert/no-alert.
 
-Designed to run inside the Docker container (jasonish/suricata:7.0 base).
+Designed to run inside the Docker container (Suricata 8.0.x base, pinned by digest in the Dockerfile).
 """
 
 import glob
@@ -21,6 +21,8 @@ from datetime import datetime, timezone
 import yaml
 
 from craft_pcap import craft_pcap
+from eve import check_parsed, expected_protocols, read_eve
+from suricata_config import render
 
 
 def sha256_file(path):
@@ -43,53 +45,13 @@ def suricata_version():
     text = (result.stdout or result.stderr).strip()
     return text.splitlines()[0] if text else f"exit={result.returncode}"
 
-# Minimal Suricata configuration for HTTP, cleartext FTP, DNS and TLS fixtures.
 # HTTP sticky-buffer rules need the HTTP parser; FTP fixtures also enable the
 # native parser even when a rule deliberately inspects the reassembled TCP stream.
 # DNS (over TCP) and TLS fixtures feed hex payloads through the same TCP crafter.
-SURICATA_YAML = """\
-%YAML 1.1
----
-vars:
-  address-groups:
-    HOME_NET: "[10.0.0.0/8]"
-    EXTERNAL_NET: "!$HOME_NET"
-  port-groups:
-    HTTP_PORTS: "[80, 2375, 2376, 3100, 8000, 8080, 8443, 8888]"
-    FTP_PORTS: "[21, 2121]"
-
-app-layer:
-  protocols:
-    http:
-      enabled: yes
-      ports: [80, 2375, 2376, 3100, 8000, 8080, 8443, 8888]
-    ftp:
-      enabled: yes
-      ports: [21, 2121]
-    dns:
-      tcp:
-        enabled: yes
-        detection-ports:
-          dp: 53
-    tls:
-      enabled: yes
-      detection-ports:
-        dp: [443, 50031]
-
-outputs:
-  - eve-log:
-      enabled: yes
-      filetype: regular
-      filename: eve.json
-      types:
-        - alert
-
-logging:
-  default-log-level: error
-  outputs:
-    - console:
-        enabled: yes
-"""
+SURICATA_YAML = render(
+    http_ports=[80, 2375, 2376, 3100, 8000, 8080, 8443, 8888],
+    ftp_ports=[21, 2121],
+)
 
 
 def write_suricata_yaml(directory):
@@ -126,13 +88,15 @@ def syntax_check(rule_path, yaml_path):
     return result.returncode == 0, result.stderr
 
 
-def fire_test(rule_path, yaml_path, pcap_path, log_dir, expected_sids):
+def fire_test(rule_path, yaml_path, pcap_path, log_dir, expected_sids, expected_protos=frozenset()):
     """Level 2: replay a pcap and check eve.json for expected SIDs.
 
     `expected_sids` is a list of ints. If empty, the test expects NO
-    alerts (negative test case).
+    alerts (negative test case). `expected_protos` names the app-layer
+    protocols that must appear in eve.json; if none do, the case is INVALID
+    because the engine never parsed the traffic and a quiet result proves nothing.
 
-    Returns (ok: bool, detail: str).
+    Returns (status, detail) with status PASS, FAIL or INVALID.
     """
     eve_path = os.path.join(log_dir, "eve.json")
     # Clean any stale eve.json from a prior run in this dir.
@@ -154,38 +118,27 @@ def fire_test(rule_path, yaml_path, pcap_path, log_dir, expected_sids):
     )
 
     if result.returncode != 0:
-        return False, f"suricata -r exited {result.returncode}: {result.stderr}"
+        return "FAIL", f"suricata -r exited {result.returncode}: {result.stderr}"
 
-    # Parse eve.json for alert events.
-    fired_sids = set()
-    if os.path.exists(eve_path):
-        with open(eve_path) as f:
-            for line in f:
-                line = line.strip()
-                if not line:
-                    continue
-                try:
-                    event = json.loads(line)
-                except json.JSONDecodeError:
-                    continue
-                if event.get("event_type") == "alert":
-                    sid = event.get("alert", {}).get("signature_id")
-                    if sid is not None:
-                        fired_sids.add(int(sid))
+    alerts, seen = read_eve(eve_path)
+    fired_sids = set(alerts)
+
+    invalid = check_parsed(set(expected_protos), seen)
+    if invalid:
+        return "INVALID", invalid
 
     if expected_sids:
         missing = set(expected_sids) - fired_sids
         extra = fired_sids - set(expected_sids)
         if missing:
-            return False, f"expected SIDs {sorted(missing)} did not fire; got {sorted(fired_sids)}"
+            return "FAIL", f"expected SIDs {sorted(missing)} did not fire; got {sorted(fired_sids)}"
         if extra:
-            return False, f"unexpected SIDs {sorted(extra)} fired"
-        return True, f"SIDs {sorted(fired_sids)} fired as expected"
-    else:
-        # Negative test: no alerts expected.
-        if fired_sids:
-            return False, f"expected no alerts but got SIDs {sorted(fired_sids)}"
-        return True, "no alerts (correct for negative test)"
+            return "FAIL", f"unexpected SIDs {sorted(extra)} fired"
+        return "PASS", f"SIDs {sorted(fired_sids)} fired as expected"
+    # Negative test: no alerts expected.
+    if fired_sids:
+        return "FAIL", f"expected no alerts but got SIDs {sorted(fired_sids)}"
+    return "PASS", "no alerts (correct for negative test)"
 
 
 def run_fixture(fixture_path):
@@ -211,6 +164,7 @@ def run_fixture(fixture_path):
 
     passes = 0
     fails = 0
+    invalid = 0
 
     # --- Level 1: syntax check ---
     work_dir = tempfile.mkdtemp(prefix="sv_")
@@ -228,7 +182,7 @@ def run_fixture(fixture_path):
             for line in stderr.strip().splitlines():
                 print(f"         {line}")
             fails += 1
-            return passes, fails, receipt
+            return passes, fails, invalid, receipt
 
         # --- Level 2: fire tests ---
         if not tests:
@@ -236,13 +190,13 @@ def run_fixture(fixture_path):
                 reason = str(fixture["syntax_only_reason"])
                 print(f"  [SKIP] Level 2: explicit syntax-only fixture -- {reason}")
                 receipt["behavioral_validation"] = {"status": "syntax-only", "reason": reason}
-                return passes, fails, receipt
+                return passes, fails, invalid, receipt
             print("  [FAIL] Level 2: no test cases defined")
             fails += 1
             receipt["tests"].append(
                 {"name": "fixture_has_tests", "passed": False, "detail": "no behavioral tests"}
             )
-            return passes, fails, receipt
+            return passes, fails, invalid, receipt
 
         for i, tc in enumerate(tests):
             tc_name = tc.get("name", f"test_{i}")
@@ -255,13 +209,17 @@ def run_fixture(fixture_path):
             pcap_path = os.path.join(tc_dir, "traffic.pcap")
             craft_pcap(request_spec, pcap_path, client_port=49152 + i)
 
-            ok, detail = fire_test(rule_path, yaml_path, pcap_path, tc_dir, expected_sids)
-            status = "PASS" if ok else "FAIL"
+            protos = expected_protocols(request_spec, rule, tc.get("app_proto"))
+            status, detail = fire_test(
+                rule_path, yaml_path, pcap_path, tc_dir, expected_sids, protos
+            )
+            ok = status == "PASS"
             print(f"  [{status}] Level 2: {tc_name} -- {detail}")
             receipt["tests"].append(
                 {
                     "name": tc_name,
                     "passed": ok,
+                    "status": status,
                     "expected_sids": expected_sids,
                     "pcap_sha256": sha256_file(pcap_path),
                     "detail": detail,
@@ -269,13 +227,15 @@ def run_fixture(fixture_path):
             )
             if ok:
                 passes += 1
+            elif status == "INVALID":
+                invalid += 1
             else:
                 fails += 1
 
     finally:
         shutil.rmtree(work_dir, ignore_errors=True)
 
-    return passes, fails, receipt
+    return passes, fails, invalid, receipt
 
 
 def main():
@@ -295,19 +255,23 @@ def main():
     fixture_files.sort()
     total_pass = 0
     total_fail = 0
+    total_invalid = 0
     fixture_receipts = []
 
     for fp in fixture_files:
-        passed, failed, receipt = run_fixture(fp)
+        passed, failed, invalid, receipt = run_fixture(fp)
         total_pass += passed
         total_fail += failed
+        total_invalid += invalid
         fixture_receipts.append(receipt)
 
     validation_receipt = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "suricata": suricata_version(),
+        "suricata_config_sha256": hashlib.sha256(SURICATA_YAML.encode()).hexdigest(),
         "total_pass": total_pass,
         "total_fail": total_fail,
+        "total_invalid": total_invalid,
         "fixtures": fixture_receipts,
     }
     receipt_path = os.path.join(output_dir, "validation-receipt.json")
@@ -316,10 +280,10 @@ def main():
         handle.write("\n")
 
     print(f"\n{'='*60}")
-    print(f"Total: {total_pass} passed, {total_fail} failed")
+    print(f"Total: {total_pass} passed, {total_fail} failed, {total_invalid} invalid")
     print(f"Receipt: {receipt_path}")
     print(f"{'='*60}")
-    sys.exit(1 if total_fail > 0 else 0)
+    sys.exit(1 if total_fail > 0 or total_invalid > 0 else 0)
 
 
 if __name__ == "__main__":
