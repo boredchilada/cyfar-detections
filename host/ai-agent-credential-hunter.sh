@@ -18,7 +18,7 @@
 # Exit codes: 0 every check ran and nothing was found; 1 at least one FOUND or REVIEW line (coverage errors,
 # if any, also go to stderr); 2 nothing found but at least one check could not run.
 # Commands used: docker/podman version, ps, inspect, diff, events, volume inspect; find, grep, awk, readlink,
-# tr, sha256sum/shasum, optional ss on read-only paths.
+# tr, sha256sum/shasum, optional ss and timeout on read-only paths.
 
 LC_ALL=C
 export LC_ALL
@@ -287,6 +287,26 @@ add_socket_path() {
   fi
 }
 
+# A socket that dockerd, podman or rootlesskit listens on is not necessarily an engine API: dockerd also listens
+# on its own metrics.sock and libnetwork/<id>.sock. Sockets found only through ss are used only when they answer a
+# version call like an engine API, or deny this user (a real API that check_engine then reports as unreadable).
+ss_socket_is_api() {
+  ssa_sock=$1
+  ssa_pref=$2
+  ssa_to=''
+  command -v timeout >/dev/null 2>&1 && ssa_to='timeout 10'
+  if { [ "$ssa_pref" = podman ] && [ -n "$PODMAN_BIN" ]; } || [ -z "$DOCKER_BIN" ]; then
+    [ -n "$PODMAN_BIN" ] || return 1
+    # shellcheck disable=SC2086 # ssa_to is an optional command prefix
+    ssa_err=$($ssa_to "$PODMAN_BIN" --url "unix://$ssa_sock" version --format '{{.Server.Version}}' 2>&1 </dev/null >/dev/null) && return 0
+  else
+    # shellcheck disable=SC2086 # ssa_to is an optional command prefix
+    ssa_err=$($ssa_to "$DOCKER_BIN" -H "unix://$ssa_sock" version --format '{{.Server.Version}}' 2>&1 </dev/null >/dev/null) && return 0
+  fi
+  case "$ssa_err" in *[Pp]ermission\ denied*|*[Aa]ccess\ denied*) return 0 ;; esac
+  return 1
+}
+
 # Discover container engine sockets beyond fixed paths: /run, /var/run, /run/user/*, running daemons in /proc
 # (explicit -H/--host flags and custom XDG_RUNTIME_DIR layouts) and listening sockets via ss when available.
 discover_sockets() {
@@ -361,6 +381,8 @@ EOF
     if [ -n "$ds_ss" ]; then
       while IFS="$tab" read -r ds_k ds_sock; do
         [ -n "$ds_sock" ] || continue
+        [ -S "$ds_sock" ] || continue
+        ss_socket_is_api "$ds_sock" "$ds_k" || continue
         add_socket_path "$ds_sock" "$ds_k"
       done <<EOF
 $ds_ss

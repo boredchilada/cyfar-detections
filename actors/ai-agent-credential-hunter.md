@@ -30,3 +30,5 @@ Shared rule: `sid:1000231001` is counted once under [Self-Blocking Docker API Ab
 - `sid:1000231001` (shared): `tests/fixtures/voidlink-1001-create-external.yaml` and `tests/fixtures/docker-api-encoded-paths.yaml`
 - `CYFAR HUNTING recon and ARTEX tool User-Agents`: `tests/sigma/fixtures/ai-agent-credential-hunter-useragents.yml`
 - `CYFAR HUNTING ARTEX task folders and probe files`: `tests/sigma/fixtures/ai-agent-credential-hunter-artex-files.yml`
+- `CYFAR ATTACK Cloud and model-provider credential grep inside a container`: `tests/sigma/fixtures/ai-agent-credential-hunter-grep.yml`
+- `CYFAR HUNTING Docker and AI credential hunter host triage`: `tests/host/test_ai_agent_credential_hunter_host.sh` (run as root in a throwaway Debian or Alpine container; it starts its own dockerd)
