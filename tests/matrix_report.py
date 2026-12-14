@@ -639,7 +639,7 @@ def render(slug, eng, judged, results, extra_findings, mode):
     if unverified:
         lines.append("Not PASS:")
         for status, rid, cls, note in unverified:
-            lines.append(f"  {status:<11}{rid}  {cls}: {note}")
+            lines.append(f"  {status:<22}{rid}  {cls}: {note}")
         lines.append("")
     failing_labels = label_errors_fail(eng, mode)
     findings = judged["errors"] + (judged["label_errors"] if failing_labels else []) + extra_findings

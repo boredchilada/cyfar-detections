@@ -344,6 +344,8 @@ def main():
         for eng in engagements.values():
             eng["rules"] = {k: v for k, v in eng["rules"].items() if v["format"] in formats}
             eng["cases"] = [c for c in eng["cases"] if c["format"] in formats]
+            if "host" not in formats:
+                eng["unreached"] = []  # host branches are not part of this run
         results, lane_seconds = {}, {}
 
         def timed(name, fn, *fn_args):
