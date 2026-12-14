@@ -352,6 +352,8 @@ def main():
     else:
         chosen = slugs
 
+    if mode == "release" and (args.formats or args.no_lint):
+        raise SystemExit("--release runs every lane and the lint; it does not accept --formats or --no-lint")
     commit, dirty = mr.git_info(repo)
     if mode == "release" and dirty:
         raise SystemExit("--release needs a clean checkout at the commit under test; commit or stash first")
@@ -444,7 +446,8 @@ def main():
         lint_summary = {"errors": len(lint_findings), "warnings": lint["warnings"][:50], **lint.get("summary", {})}
         receipt = mr.build_receipt(repo, run_id, mode, judged_all,
                                    {k: ({"engine": v["engine"]} if k != "benign" else v) for k, v in results.items()},
-                                   lint_summary, lane_seconds, yara_lane)
+                                   lint_summary, lane_seconds, yara_lane,
+                                   formats=formats if args.formats else None, lint_ran=not args.no_lint)
         path = mr.write_receipt(repo, receipt)
         print(f"\nReceipt: {os.path.relpath(path, repo).replace(os.sep, '/')}")
         print("Result: " + ("PASS" if code == 0 else "FAIL") + f" ({mode})")

@@ -710,7 +710,8 @@ def git_info(repo):
     return commit, dirty
 
 
-def build_receipt(repo, run_id, mode, engagements, results, lint_summary, lane_seconds=None, yara_lane=None):
+def build_receipt(repo, run_id, mode, engagements, results, lint_summary, lane_seconds=None, yara_lane=None,
+                  formats=None, lint_ran=True):
     commit, dirty = git_info(repo)
     out = {
         "schema": 1,
@@ -721,6 +722,8 @@ def build_receipt(repo, run_id, mode, engagements, results, lint_summary, lane_s
         "dirty": dirty,
         "engines": engine_versions(results),
         "lint": lint_summary,
+        "formats": sorted(formats) if formats else None,
+        "lint_ran": lint_ran,
         "lane_seconds": lane_seconds or {},
         "yara_lane": yara_lane,
         "engagements": {},
