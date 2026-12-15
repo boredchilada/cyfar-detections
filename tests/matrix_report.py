@@ -694,6 +694,11 @@ def exit_code(eng, judged, extra_findings, mode):
     return 0
 
 
+def is_export(repo):
+    """True for a tree without .git whose commit id was supplied through MATRIX_COMMIT (the pre-push hook's export)."""
+    return bool(os.environ.get("MATRIX_COMMIT")) and not os.path.exists(os.path.join(repo, ".git"))
+
+
 def git_info(repo):
     """Return (commit, dirty). Untracked files count as dirty and so does any git failure."""
     def run(*args):
@@ -722,6 +727,7 @@ def build_receipt(repo, run_id, mode, engagements, results, lint_summary, lane_s
         "dirty": dirty,
         "engines": engine_versions(results),
         "lint": lint_summary,
+        "export": is_export(repo),
         "formats": sorted(formats) if formats else None,
         "lint_ran": lint_ran,
         "lane_seconds": lane_seconds or {},

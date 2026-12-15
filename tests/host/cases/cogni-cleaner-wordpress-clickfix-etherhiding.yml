@@ -7,6 +7,7 @@ script: cogni-cleaner-wordpress-clickfix-etherhiding.sh
 lane: A
 # Branches the lane cannot reach. They are reported UNVERIFIED with this reason and fail --release.
 unverified:
+  - "exit@29,49,55,61,72,79: the six argument-error exits all print the same usage text and exit 2, so no case can tell which of the six lines ended the run. The cases that pass arguments the script rejects confirm exit 2 and the usage text only."
   - "grep_store: gzip is not installed. The test image ships gzip, so the warning branch is not reached."
 # wp_base: true merges this minimal clean WordPress tree into a case, so log and dump cases get a valid root.
 wp_base:
@@ -183,7 +184,6 @@ cases:
     args: ["{root}/wp", "--access-log", "{root}/access.log.bz2"]
     expect: {exit: 2, stderr: ["File is compressed with bzip2"]}
   - name: no arguments prints usage and exits 2
-    exits: [29]
     class: edge
     out_of_scope: "argument handling, not a detection path"
     args: []
@@ -290,35 +290,30 @@ cases:
     class: edge
     out_of_scope: exit-path case, an argument error reports nothing else
     provenance: synthetic
-    exits: [49]
     args: ["{root}/wp", "--sql-dump"]
     expect: {exit: 2, stderr: ["usage:"]}
   - name: --access-log without a value prints usage and exits 2
     class: edge
     out_of_scope: exit-path case, an argument error reports nothing else
     provenance: synthetic
-    exits: [55]
     args: ["{root}/wp", "--access-log"]
     expect: {exit: 2, stderr: ["usage:"]}
   - name: --endpoint-home without a value prints usage and exits 2
     class: edge
     out_of_scope: exit-path case, an argument error reports nothing else
     provenance: synthetic
-    exits: [61]
     args: ["--endpoint-home"]
     expect: {exit: 2, stderr: ["usage:"]}
   - name: unknown option prints usage and exits 2
     class: edge
     out_of_scope: exit-path case, an argument error reports nothing else
     provenance: synthetic
-    exits: [72]
     args: ["{root}/wp", "--bogus"]
     expect: {exit: 2, stderr: ["usage:"]}
   - name: options only, no WordPress root and no endpoint home, exits 2
     class: edge
     out_of_scope: exit-path case, an argument error reports nothing else
     provenance: synthetic
-    exits: [79]
     files: {dump.sql: "-- empty\n"}
     args: ["--sql-dump", "{root}/dump.sql"]
     expect: {exit: 2, stderr: ["usage:"]}

@@ -362,6 +362,8 @@ def main():
     else:
         chosen = slugs
 
+    if mode == "release" and mr.is_export(repo):
+        raise SystemExit("--release does not run on an exported tree with MATRIX_COMMIT; run it in the repository checkout at the commit to push")
     if mode == "release" and (args.formats or args.no_lint):
         raise SystemExit("--release runs every lane and the lint; it does not accept --formats or --no-lint")
     commit, dirty = mr.git_info(repo)

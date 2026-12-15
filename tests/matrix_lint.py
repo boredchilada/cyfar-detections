@@ -156,20 +156,33 @@ def exit_path_errors(rel, doc, script_text):
     errors = []
     sites = dict(exit_sites(script_text))
     reached = {}
+    claims = {}  # line -> set of output needles of the cases that claim it
     for case in doc.get("cases") or []:
+        expect = case.get("expect") or {}
         for line in case.get("exits") or []:
             if line not in sites:
                 errors.append(f"{rel}: case {case.get('name')!r} lists exits: {line}, which is not an exit line of {doc.get('script')}")
-            elif (case.get("expect") or {}).get("exit") != sites[line]:
+            elif expect.get("exit") != sites[line]:
                 errors.append(f"{rel}: case {case.get('name')!r} lists exit line {line} (exit {sites[line]}) but expects exit "
-                              f"{(case.get('expect') or {}).get('exit')}")
+                              f"{expect.get('exit')}")
             else:
                 reached[line] = case.get("name")
+                claims.setdefault(line, []).append(frozenset([("out", n) for n in expect.get("stdout") or []] +
+                                                              [("err", n) for n in expect.get("stderr") or []]))
+    # A case can only prove the line it reaches when its expected output separates it from the other lines that end in
+    # the same exit code. Lines whose cases cannot be told apart must be listed together as `exit@a,b,c: <reason>`.
+    for a, b in ((x, y) for x in claims for y in claims if x < y and sites[x] == sites[y]):
+        for ca in claims[a]:
+            for cb in claims[b]:
+                if ca <= cb or cb <= ca:
+                    errors.append(f"{rel}: exit lines {a} and {b} (both exit {sites[a]}) are claimed by cases whose expected output cannot "
+                                  f"tell them apart; give the cases distinguishing stdout or stderr text, or drop the claims and list "
+                                  f"the lines together as 'exit@{a},{b}: <reason>'")
     listed = set()
     for entry in doc.get("unverified") or []:
-        m = re.match(r"exit@(\d+):\s*\S", str(entry))
+        m = re.match(r"exit@(\d+(?:,\d+)*):\s*\S", str(entry))
         if m:
-            listed.add(int(m.group(1)))
+            listed |= {int(x) for x in m.group(1).split(",")}
     for line, code in sorted(sites.items()):
         if line not in reached and line not in listed:
             errors.append(f"{rel}: {doc.get('script')} line {line} (exit {code}) is neither reached by a case (exits: [{line}]) "
