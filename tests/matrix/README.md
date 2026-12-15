@@ -80,6 +80,10 @@ Exit 1 means the script found a marker and counts as firing. Exit 0 is quiet. Ex
 
 Scripts that need a real host (running processes, host namespaces, a container engine, systemd) are not run in this lane. `capabilities.yml` records why. A branch no lane reaches is reported `UNVERIFIED` with a reason.
 
+## Host scripts: Lane A and Lane B
+
+`tests/host/cases/<script name>.yml` lists the cases for one host script. Lane A (the default) plants a text tree in a container that runs as root with every capability dropped, no network, a read-only repository and a tmpfs work folder. A case marked `lane: B` runs in a Kata container on the analysis host (set `MATRIX_REMNUX_SSH` and `MATRIX_REMNUX_WORK`; without them these cases show `UNVERIFIED`, and `--release` fails). Lane B cases can plant files at absolute paths (`abs_files`, `abs_dirs`, `abs_modes`), start benign stand-in processes (`processes`: a copy of `sleep` under the name a check looks for, with an optional `argv0`, environment and deleted executable), and set `dockerenv`. A file-level `pid2_stand_in: true` makes the first process a stand-in named `kthreadd`. Nothing planted is ever run by the harness, no sample is involved, and no seam is added to a published script. A branch no lane reaches is listed under `unverified:` with its reason and fails `--release`. The lint rejects a planted file over 16 KB or one that starts with ELF, PE or Mach-O magic.
+
 ## Sample lane and goodware (YARA)
 
 The `malicious` class of a YARA rule is the real sample named by the rule's `meta` `sha256`. Samples live only on the analysis host, in a corpus folder; they never come to the machine that runs the matrix, and the repository holds no sample path or sample bytes.

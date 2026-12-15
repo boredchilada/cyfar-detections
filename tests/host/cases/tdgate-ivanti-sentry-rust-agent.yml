@@ -1,0 +1,78 @@
+# Cases for host/tdgate-ivanti-sentry-rust-agent.sh. The script refuses to run unless it sees a host: root, no
+# /.dockerenv or /run/.containerenv, no container name in PID 1's cgroup, PID 2 named kthreadd, and the same mount
+# namespace as PID 1. Lane A (a Docker container) reaches the refusal branch. Lane B runs it in a Kata container with
+# /.dockerenv removed, a stand-in named kthreadd as the first process (so PID 2 reads kthreadd) and benign stand-in
+# processes. Planted content is text markers, empty files and names; nothing planted is run.
+script: tdgate-ivanti-sentry-rust-agent.sh
+pid2_stand_in: true
+unverified:
+  - "host PID namespace: Docker cannot give a Kata container the PID namespace of the VM, so the PID 2 test is met by a stand-in named kthreadd. The same test on a real host is not reached."
+  - "process records that become unreadable during the scan (read_errors): the container has one user and no second PID namespace to make /proc entries disappear."
+  - "wildcard listener inventory: the image has no ss or netstat, so only the missing-tool branch is reached."
+cases:
+  # ---- Lane A: refusal branch
+  - name: refuses inside a Docker container (/.dockerenv present)
+    class: edge
+    out_of_scope: exit-path case, the script refuses to run outside a host and reports nothing else
+    provenance: synthetic
+    args: []
+    expect: {exit: 2, stderr: ["host PID namespace required (found /.dockerenv)"]}
+  # ---- Lane B: findings from stand-in processes
+  - name: process whose executable was deleted
+    lane: B
+    class: malicious
+    provenance: synthetic
+    processes: [{comm: updater, deleted: true}]
+    expect: {exit: 1, stdout: ["DELETED-EXE"]}
+  - name: userspace process named like a kernel worker
+    lane: B
+    class: malicious
+    provenance: synthetic
+    processes: [{comm: kwrk, argv0: "[kworker/0:0]"}]
+    expect: {exit: 1, stdout: ["USERSPACE-KWORKER"]}
+  - name: process started with --bypass
+    lane: B
+    class: malicious
+    provenance: synthetic
+    processes: [{comm: helper, argv0: "helper --bypass x"}]
+    expect: {exit: 1, stdout: ["BYPASS-ARG"]}
+  - name: process with TD_ state in its environment
+    lane: B
+    class: malicious
+    provenance: synthetic
+    processes: [{comm: helper, env: {TD_STATE: x}}]
+    expect: {exit: 1, stdout: ["TDGATE-ENV"]}
+  - name: agent file in /tmp
+    lane: B
+    class: malicious
+    provenance: synthetic
+    abs_files: {/tmp/.td-agent: "x\n"}
+    expect: {exit: 1, stdout: [".td-agent"]}
+  - name: cron entry with the loader name
+    lane: B
+    class: malicious
+    provenance: synthetic
+    abs_files: {/etc/cron.d/job: "* * * * * root /tmp/.tdins.sh\n"}
+    expect: {exit: 1, stdout: ["CRON-ENTRY"]}
+  # ---- Lane B: near misses and exit paths
+  - name: process whose argument only looks like the flag
+    lane: B
+    class: benign
+    near_miss: an argument that starts with --bypass- but is not --bypass
+    provenance: synthetic
+    processes: [{comm: helper, argv0: "helper --bypass-cache x"}]
+    expect: {exit: 2, stdout_absent: ["BYPASS-ARG"], stderr: ["listener inventory unavailable"]}
+  - name: "no finding, but no ss or netstat: incomplete, exit 2"
+    lane: B
+    class: edge
+    out_of_scope: exit-path case, the script reports an incomplete check and no finding
+    provenance: synthetic
+    expect: {exit: 2, stdout_absent: ["DELETED-EXE", "USERSPACE-KWORKER", "BYPASS-ARG", "TDGATE-ENV"], stderr: ["listener inventory unavailable"]}
+  - name: a scan error never hides a match
+    lane: B
+    class: edge
+    provenance: synthetic
+    abs_files: {/tmp/.td-agent: "x\n"}
+    abs_dirs: [/tmp/locked]
+    abs_modes: {/tmp/locked: "000"}
+    expect: {exit: 1, stdout: [".td-agent"], stderr: ["COVERAGE ERROR"]}

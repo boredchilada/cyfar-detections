@@ -35,6 +35,7 @@ sys.path.insert(0, HERE)
 import matrix_lint  # noqa: E402
 import matrix_report as mr  # noqa: E402
 from host_lane_a import LANE_A_IMAGE, run_lane_a  # noqa: E402
+from host_lane_b import run_lane_b  # noqa: E402
 
 HARNESS = re.compile(
     r"^tests/(?:[^/]+\.py|Dockerfile|run_matrix\.sh|yara/(?:[^/]+\.py|Dockerfile)|sigma/(?:[^/]+\.py|Dockerfile)|matrix/hooks/.*)$"
@@ -309,14 +310,20 @@ def run_host(repo, engagements):
         engine, records = run_lane_a(repo, path)
         if engine["docker_exit"]:
             raise SystemExit("host Lane A failed to run:\n" + engine["harness_stderr"])
-        for r in records:
+        engine_b, records_b = run_lane_b(repo, path)
+        if engine_b["docker_exit"]:
+            raise SystemExit("host Lane B failed to run:\n" + engine_b["harness_stderr"])
+        lane_b = {"kernel": engine_b.get("guest_kernel"), "not_run": engine_b.get("not_run")} if records_b else None
+        for r in records + records_b:
             cases[(eng["slug"] + ".yml", r["index"])] = {
                 "status": r["status"], "detail": r["detail"],
                 "fired_by": {"*": [f"host:{eng['slug']}.sh"] if r.get("fired") else []}}
     if engine is None:
         return None
-    engine = {"name": "host-lane-a", "image": LANE_A_IMAGE, "flags": engine["flags"],
-              "label": "Lane A, " + LANE_A_IMAGE.split("@")[0] + ", root, --cap-drop ALL, --network none, read-only repo"}
+    label = "Lane A, " + LANE_A_IMAGE.split("@")[0] + ", root, --cap-drop ALL, --network none, read-only repo"
+    if lane_b:
+        label += "; Lane B, " + ("not run" if lane_b["not_run"] else f"Kata guest kernel {lane_b['kernel']}")
+    engine = {"name": "host-lane-a", "image": LANE_A_IMAGE, "flags": engine["flags"], "label": label}
     return {"engine": engine, "cases": cases}
 
 

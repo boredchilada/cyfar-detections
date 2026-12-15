@@ -101,11 +101,17 @@ def dir_mode(case, sub, explicit):
     return 0o755
 
 
-def build_archive(script, cases):
+def lane_of(case):
+    return case.get("lane", "A")
+
+
+def build_archive(script, cases, indices=None):
+    """Tar of the cases to run. `indices` are the positions in the case file (kept so results map back)."""
+    indices = list(range(len(cases))) if indices is None else indices
     buffer = io.BytesIO()
     with tarfile.open(fileobj=buffer, mode="w") as tar:
         _add(tar, "driver.sh", DRIVER.encode(), 0o755)
-        for i, case in enumerate(cases):
+        for i, case in zip(indices, (cases[k] for k in indices)):
             root = f"cases/{i:03d}/root"
             for d in ("cases", f"cases/{i:03d}", root):
                 try:
@@ -130,7 +136,8 @@ def build_archive(script, cases):
                         _add(tar, f"{root}/{sub}", b"", 0o755, is_dir=True)
                 _add(tar, f"{root}/{rel}", data, mode)
             args = [a.replace("{root}", f"/work/{root}") for a in case.get("args", [])]
-            cmd = " ".join(["sh", shlex.quote(f"/repo/host/{script}")] + [shlex.quote(a) for a in args]) + "\n"
+            env = " ".join(f"{k}={shlex.quote(v.replace('{root}', f'/work/{root}'))}" for k, v in (case.get("env") or {}).items())
+            cmd = " ".join(([env] if env else []) + ["sh", shlex.quote(f"/repo/host/{script}")] + [shlex.quote(a) for a in args]) + "\n"
             _add(tar, f"cases/{i:03d}/cmd", cmd.encode(), 0o644)
     return buffer.getvalue()
 
@@ -177,7 +184,8 @@ def judge(case, got):
         if needle in got["out"]:
             problems.append(f"stdout has {needle!r}")
     if problems:
-        return "FAIL", "; ".join(problems)
+        seen = " ".join((got["out"] + " | " + got["err"]).split())[:240]
+        return "FAIL", "; ".join(problems) + f" [output: {seen}]"
     return "PASS", f"exit {got['rc']} as expected"
 
 
@@ -185,7 +193,10 @@ def run_lane_a(repo_root, cases_path, timeout=300):
     """Run every case in `cases_path`. Return (engine info, list of result records)."""
     doc, cases = load_cases(cases_path)
     script = doc["script"]
-    archive = build_archive(script, cases)
+    mine = [i for i, c in enumerate(cases) if lane_of(c) == "A"]
+    if not mine:
+        return {"lane": "A", "docker_exit": 0, "harness_stderr": "", "image": LANE_A_IMAGE, "flags": " ".join(DOCKER_FLAGS)}, []
+    archive = build_archive(script, cases, mine)
     repo = os.path.abspath(repo_root).replace("\\", "/")
     command = (
         ["docker", "run"]
@@ -195,7 +206,8 @@ def run_lane_a(repo_root, cases_path, timeout=300):
     proc = subprocess.run(command, input=archive, capture_output=True, timeout=timeout)
     parsed = parse_output(proc.stdout.decode("utf-8", "replace"))
     records = []
-    for i, case in enumerate(cases):
+    for i in mine:
+        case = cases[i]
         status, detail = judge(case, parsed.get(i))
         got = parsed.get(i)
         records.append(

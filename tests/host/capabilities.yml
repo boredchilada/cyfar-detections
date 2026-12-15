@@ -14,19 +14,20 @@
 #   windows             PowerShell 5.1 or 7 on Windows
 # lane:
 #   A        container as root with every capability dropped, no network, read-only repo, planted text tree (tests/host_lane_a.py)
-#   B        rootful container or Kata container with benign stand-in processes (planned)
+#   B        Kata container on the analysis host (own kernel, no network, every capability dropped, script from a read-only mount),
+#            benign stand-in processes and absolute-path plants (tests/host_lane_b.py; needs MATRIX_REMNUX_SSH and MATRIX_REMNUX_WORK)
 #   Pester   Pester 5 on powershell.exe, work folder in a temp directory
 scripts:
   - script: ai-agent-credential-hunter.sh
     platform: linux
     needs: [root, container-engine, fixed-paths, host-namespaces, network-tools]
     lane: B
-    status: existing harness tests/host/test_ai_agent_credential_hunter_host.sh needs root, --privileged, a Docker daemon and network; not run by the matrix
+    status: existing harness tests/host/test_ai_agent_credential_hunter_host.sh needs root, --privileged, a Docker daemon and network; not run by the matrix; no matrix case file yet
   - script: boatnet-docker-etherhiding.sh
     platform: linux
     needs: [fixed-paths, running-processes]
     lane: B
-    status: no harness yet
+    status: no harness yet (a case file is part of the engagement backfill)
   - script: cogni-cleaner-wordpress-clickfix-etherhiding.sh
     platform: linux
     needs: [path-argument]
@@ -36,42 +37,42 @@ scripts:
     platform: linux
     needs: [root, host-namespaces, fixed-paths, container-engine, systemd]
     lane: B
-    status: no harness yet
+    status: no harness yet (a case file is part of the engagement backfill)
   - script: ivanti-sentry-cve-2026-10520.sh
     platform: linux
     needs: [root, fixed-paths, systemd]
     lane: B
-    status: no harness yet
+    status: no harness yet (a case file is part of the engagement backfill)
   - script: n4d-mcp-worm.sh
     platform: linux
     needs: [fixed-paths, running-processes]
     lane: B
-    status: no harness yet
+    status: no harness yet (a case file is part of the engagement backfill)
   - script: netscaler-cve-2026-88771.sh
     platform: linux
     needs: [fixed-paths]
     lane: B
-    status: no harness yet
+    status: no harness yet (a case file is part of the engagement backfill)
   - script: s1n-docker-api-implant.sh
     platform: linux
     needs: [path-argument, root, running-processes]
-    lane: A
-    status: tests/host/test_s1n_host.sh (10 cases, ROOT= tree; process checks are skipped by design and stay UNVERIFIED)
+    lane: A and B
+    status: "tests/host/cases/s1n-docker-api-implant.yml (Lane A: 10 cases on a ROOT= tree; Lane B: 4 cases with stand-in processes and a planted /tmp folder); the container-CLI branches stay UNVERIFIED"
   - script: safenet-multi-exploit-worm.sh
     platform: linux
     needs: [fixed-paths, running-processes, network-tools, root]
     lane: B
-    status: no harness yet
+    status: no harness yet (a case file is part of the engagement backfill)
   - script: snowlight-vshell-access-cluster.sh
     platform: linux
     needs: [running-processes, host-namespaces, fixed-paths]
     lane: B
-    status: no harness yet
+    status: no harness yet (a case file is part of the engagement backfill)
   - script: tdgate-ivanti-sentry-rust-agent.sh
     platform: linux
     needs: [root, host-namespaces, running-processes, fixed-paths, network-tools]
-    lane: B
-    status: exits 2 inside a container on purpose (it checks /.dockerenv, cgroup, kthreadd and the mount namespace); needs the Kata check before any lane can run it
+    lane: A and B
+    status: "tests/host/cases/tdgate-ivanti-sentry-rust-agent.yml (Lane A: the refusal branch; Lane B: 9 cases in a Kata container with /.dockerenv removed and a stand-in named kthreadd as PID 2); the real host PID namespace is not reached and stays UNVERIFIED"
   - script: tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.ps1
     platform: windows
     needs: [windows]
@@ -81,4 +82,4 @@ scripts:
     platform: linux
     needs: [root, systemd, fixed-paths]
     lane: B
-    status: no harness yet
+    status: no harness yet (a case file is part of the engagement backfill)

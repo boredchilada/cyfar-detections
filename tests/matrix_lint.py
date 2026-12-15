@@ -100,9 +100,9 @@ def rule_hashes(repo, files):
 def planted_sizes(doc):
     base = doc.get("wp_base") or {}
     for part in (base, *(doc.get("cases") or [])):
-        for key in ("files", "gz", "bz2"):
+        for key in ("files", "abs_files", "gz", "bz2", "gz_truncated"):
             for rel, text in (part.get(key) or {}).items():
-                yield rel, len(str(text).encode("utf-8"))
+                yield rel, len(str(text).encode("utf-8")), str(text).encode("utf-8")[:4]
 
 
 def walk_sample_fields(node, found):
@@ -243,9 +243,12 @@ def run(repo):
                     errors.append(f"{rel}:{number}: private or internal string {hit.group(0)!r}")
         if rel.startswith("tests/host/cases/") and rel.endswith(".yml"):
             doc = yaml.safe_load(text) or {}
-            for plant, length in planted_sizes(doc):
+            for plant, length, head in planted_sizes(doc):
                 if length > PLANT_LIMIT:
                     errors.append(f"{rel}: planted file {plant} is {length} bytes, over the 16 KB limit")
+                kind = MAGIC.get(head) or ("PE" if head[:2] == b"MZ" else None)
+                if kind:
+                    errors.append(f"{rel}: planted file {plant} starts with {kind} executable magic")
         if rel.startswith("tests/fixtures/") and rel.endswith((".yaml", ".yml")):
             doc = yaml.safe_load(text) or {}
             sids = re.findall(r"sid:(\d+)", doc.get("rule", "") or "")

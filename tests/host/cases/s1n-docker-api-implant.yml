@@ -1,0 +1,115 @@
+# Cases for host/s1n-docker-api-implant.sh. Lane A cases plant a tree under ROOT and check the file branches; Lane B
+# cases run the script as root in a Kata container against benign stand-in processes (the process checks are skipped
+# whenever ROOT is set). Planted content is text markers, empty files and names; nothing planted is run.
+# Fields: see tests/host_lane_a.py and tests/host_lane_b.py. Exit 1 = a finding, 2 = a check could not run.
+script: s1n-docker-api-implant.sh
+unverified:
+  - "container and image checks (step 7): the Lane B image has no docker or podman CLI, so the branches that inspect containers and images are not reached."
+  - "unreadable process records (steps 6): the Lane B container has one user, so another user's /proc entry cannot be made unreadable."
+cases:
+  # ---- Lane A: file branches under ROOT
+  - name: clean root exits 0
+    class: benign
+    provenance: synthetic
+    files: {etc/passwd: "root:x:0:0:root:/root:/bin/sh\n"}
+    dirs: [tmp, home]
+    env: {ROOT: "{root}"}
+    expect: {exit: 0}
+  - name: keeper under the staging folder /tmp/.rr
+    class: malicious
+    provenance: synthetic
+    files:
+      etc/passwd: "root:x:0:0:root:/root:/bin/sh\n"
+      tmp/.rr/.systemd-resolved-helper.keeper: &kbody "#!/bin/sh\n# systemd-resolved-helper keeper - start the node only if it is not already up.\nexec /usr/bin/python3 /opt/custom/agent.py\n"
+    env: {ROOT: "{root}"}
+    expect: {exit: 1, stdout: ["s1n keeper script"]}
+  - name: keeper under /tmp/.s
+    class: malicious
+    provenance: synthetic
+    files:
+      etc/passwd: "root:x:0:0:root:/root:/bin/sh\n"
+      tmp/.s/.systemd-resolved-helper.keeper: *kbody
+    env: {ROOT: "{root}"}
+    expect: {exit: 1, stdout: ["s1n keeper script"]}
+  - name: keeper under a custom C2_DIR below /opt
+    class: malicious
+    provenance: synthetic
+    files:
+      etc/passwd: "root:x:0:0:root:/root:/bin/sh\n"
+      opt/custom/agent/.renamed-unit.keeper: *kbody
+    env: {ROOT: "{root}"}
+    expect: {exit: 1, stdout: ["s1n keeper script"]}
+  - name: keeper under the install folder
+    class: malicious
+    provenance: synthetic
+    files:
+      etc/passwd: "root:x:0:0:root:/root:/bin/sh\n"
+      usr/lib/systemd/systemd-resolved-helper/.systemd-resolved-helper.keeper: *kbody
+    env: {ROOT: "{root}"}
+    expect: {exit: 1, stdout: ["s1n keeper script"]}
+  - name: keeper at the container root /.rr
+    class: malicious
+    provenance: synthetic
+    files:
+      etc/passwd: "root:x:0:0:root:/root:/bin/sh\n"
+      .rr/.systemd-resolved-helper.keeper: *kbody
+    env: {ROOT: "{root}"}
+    expect: {exit: 1, stdout: ["s1n keeper script"]}
+  - name: hidden file named like a keeper without the marker text
+    class: benign
+    near_miss: same hidden-file name pattern as the keeper, without the marker text
+    provenance: synthetic
+    files:
+      etc/passwd: "root:x:0:0:root:/root:/bin/sh\n"
+      opt/custom/.backup.keeper: "hello\n"
+    env: {ROOT: "{root}"}
+    expect: {exit: 0}
+  - name: keeper-named file outside the searched folders
+    class: benign
+    near_miss: a real keeper file, in a folder the script does not search
+    provenance: synthetic
+    files:
+      etc/passwd: "root:x:0:0:root:/root:/bin/sh\n"
+      mnt/data/.systemd-resolved-helper.keeper: *kbody
+    env: {ROOT: "{root}"}
+    expect: {exit: 0}
+  - name: unreadable account list with a finding, the finding wins
+    class: edge
+    provenance: synthetic
+    files:
+      tmp/.rr/.systemd-resolved-helper.keeper: *kbody
+    env: {ROOT: "{root}"}
+    expect: {exit: 1, stdout: ["s1n keeper script"]}
+  - name: unreadable account list and no finding exits 2
+    class: edge
+    out_of_scope: exit-path case, the script reports an incomplete check and no finding
+    provenance: synthetic
+    dirs: [tmp]
+    env: {ROOT: "{root}"}
+    expect: {exit: 2, stderr: ["cannot read"]}
+  # ---- Lane B: live processes and the script's own paths
+  - name: process named systemd-resolvd
+    lane: B
+    class: malicious
+    provenance: synthetic
+    processes: [{comm: systemd-resolvd}]
+    expect: {exit: 1, stdout: ["s1n agent process name systemd-resolvd"]}
+  - name: process launched with AGENT_CONF pointing at agent.json
+    lane: B
+    class: malicious
+    provenance: synthetic
+    processes: [{comm: node-helper, env: {AGENT_CONF: /opt/x/agent.json}}]
+    expect: {exit: 1, stdout: ["process launched with AGENT_CONF"]}
+  - name: collector bundle folder in /tmp
+    lane: B
+    class: malicious
+    provenance: synthetic
+    abs_dirs: [/tmp/.cg]
+    expect: {exit: 1, stdout: ["s1n collector bundle folder"]}
+  - name: the real resolver name and an unrelated AGENT_CONF value
+    lane: B
+    class: benign
+    near_miss: process name differs by one letter and AGENT_CONF does not name agent.json
+    provenance: synthetic
+    processes: [{comm: systemd-resolve, env: {AGENT_CONF: /etc/app/settings.conf}}]
+    expect: {exit: 0}

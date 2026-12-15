@@ -4,7 +4,7 @@
 # The triage script runs in this process. Live-state cmdlets (Get-CimInstance, Get-ScheduledTask, Get-Item for Run keys,
 # Get-NetTCPConnection, Get-DnsClientCache, Get-WinEvent, and Get-ChildItem for read errors) are replaced with functions
 # that return synthetic records, so the test starts no process and creates no registry key, task or service.
-# File checks use a fixture folder under this tests\host folder (removed at the end, default permissions).
+# File checks use a fixture folder in the user's temp folder (removed at the end, default permissions).
 # Exit: 0 when every check passes, 1 otherwise.
 param([string]$Script = (Join-Path $PSScriptRoot '..\..\host\tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.ps1'))
 Set-StrictMode -Version 2.0
@@ -127,7 +127,7 @@ function Invoke-Triage([hashtable]$Parameters) {
 }
 
 # ----- fixture folder for the file-based checks (inside the repo test tree) -----
-$work = Join-Path $PSScriptRoot ('_work-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
+$work = Join-Path ([System.IO.Path]::GetTempPath()) ('tdgates-pester-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
 try {
     $profiles = Join-Path $work 'Users'
     $victimTemp = Join-Path $profiles 'victim\AppData\Local\Temp'
