@@ -303,6 +303,7 @@ def run_sigma(repo, work):
 
 def run_host(repo, engagements):
     cases, engine = {}, None
+    lane_b_seen = None  # (guest kernel, not-run note) of the Lane B runs, across every engagement
     for eng in engagements:
         if not any(c["format"] == "host" for c in eng["cases"]):
             continue
@@ -313,7 +314,9 @@ def run_host(repo, engagements):
         engine_b, records_b = run_lane_b(repo, path)
         if engine_b["docker_exit"]:
             raise SystemExit("host Lane B failed to run:\n" + engine_b["harness_stderr"])
-        lane_b = {"kernel": engine_b.get("guest_kernel"), "not_run": engine_b.get("not_run")} if records_b else None
+        if records_b:
+            lane_b_seen = {"kernel": engine_b.get("guest_kernel") or (lane_b_seen or {}).get("kernel"),
+                           "not_run": engine_b.get("not_run") if not (lane_b_seen and not lane_b_seen["not_run"]) else None}
         for r in records + records_b:
             cases[(eng["slug"] + ".yml", r["index"])] = {
                 "status": r["status"], "detail": r["detail"],
@@ -321,8 +324,8 @@ def run_host(repo, engagements):
     if engine is None:
         return None
     label = "Lane A, " + LANE_A_IMAGE.split("@")[0] + ", root, --cap-drop ALL, --network none, read-only repo"
-    if lane_b:
-        label += "; Lane B, " + ("not run" if lane_b["not_run"] else f"Kata guest kernel {lane_b['kernel']}")
+    if lane_b_seen:
+        label += "; Lane B, " + ("not run" if lane_b_seen["not_run"] else f"Kata guest kernel {lane_b_seen['kernel']}")
     engine = {"name": "host-lane-a", "image": LANE_A_IMAGE, "flags": engine["flags"], "label": label}
     return {"engine": engine, "cases": cases}
 

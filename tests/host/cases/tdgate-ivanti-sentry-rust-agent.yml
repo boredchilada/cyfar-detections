@@ -9,16 +9,28 @@ unverified:
   - "host PID namespace: Docker cannot give a Kata container the PID namespace of the VM, so the PID 2 test is met by a stand-in named kthreadd. The same test on a real host is not reached."
   - "process records that become unreadable during the scan (read_errors): the container has one user and no second PID namespace to make /proc entries disappear."
   - "wildcard listener inventory: the image has no ss or netstat, so only the missing-tool branch is reached."
+  - "exit@12: container cgroup test. The line needs docker, containerd, kubepods, libpod or lxc in /proc/1/cgroup; both lanes show `0::/`, and a planted /proc file is not possible."
+  - "exit@17: host mount namespace test. The line needs a mount namespace that differs from PID 1's; unshare needs CAP_SYS_ADMIN, which both lanes drop."
+  - "exit@124: clean exit 0. The script needs ss or netstat to finish a scan with no error; the image has neither, and a planted stand-in would be a planted file that the script runs."
 cases:
   # ---- Lane A: refusal branch
   - name: refuses inside a Docker container (/.dockerenv present)
+    exits: [9]
     class: edge
     out_of_scope: exit-path case, the script refuses to run outside a host and reports nothing else
     provenance: synthetic
     args: []
     expect: {exit: 2, stderr: ["host PID namespace required (found /.dockerenv)"]}
+  - name: refuses when not run as root
+    class: edge
+    out_of_scope: exit-path case, the script refuses to run and reports nothing else
+    provenance: synthetic
+    exits: [7]
+    user: "65534:65534"
+    expect: {exit: 2, stderr: ["run as root on the host"]}
   # ---- Lane B: findings from stand-in processes
   - name: process whose executable was deleted
+    exits: [122]
     lane: B
     class: malicious
     provenance: synthetic
@@ -55,6 +67,21 @@ cases:
     abs_files: {/etc/cron.d/job: "* * * * * root /tmp/.tdins.sh\n"}
     expect: {exit: 1, stdout: ["CRON-ENTRY"]}
   # ---- Lane B: near misses and exit paths
+  - name: refuses when /run/.containerenv exists
+    lane: B
+    class: edge
+    out_of_scope: exit-path case, the script refuses to run and reports nothing else
+    provenance: synthetic
+    abs_files: {/run/.containerenv: "x\n"}
+    expect: {exit: 2, stderr: ["host PID namespace required (found /run/.containerenv)"]}
+  - name: refuses when PID 2 is not kthreadd
+    lane: B
+    class: edge
+    out_of_scope: exit-path case, the script refuses to run and reports nothing else
+    provenance: synthetic
+    exits: [14]
+    pid2_stand_in: false
+    expect: {exit: 2, stderr: ["PID 2 is not kthreadd"]}
   - name: process whose argument only looks like the flag
     lane: B
     class: benign
@@ -63,6 +90,7 @@ cases:
     processes: [{comm: helper, argv0: "helper --bypass-cache x"}]
     expect: {exit: 2, stdout_absent: ["BYPASS-ARG"], stderr: ["listener inventory unavailable"]}
   - name: "no finding, but no ss or netstat: incomplete, exit 2"
+    exits: [123]
     lane: B
     class: edge
     out_of_scope: exit-path case, the script reports an incomplete check and no finding

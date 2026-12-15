@@ -83,7 +83,7 @@ def all_slugs(repo):
             slugs.add(os.path.basename(path)[: -len(ext)])
     for path in glob.glob(os.path.join(repo, "tests", "matrix", "*.yml")):
         stem = os.path.basename(path)[:-4]
-        if stem not in ("TEMPLATE",):
+        if stem not in ("TEMPLATE", "internal.local"):
             slugs.add(stem)
     for path in glob.glob(os.path.join(repo, "sigma", "*.yml")):
         if not slug_of_sigma(os.path.basename(path)[:-4], slugs):

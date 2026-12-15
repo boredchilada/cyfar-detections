@@ -31,7 +31,7 @@ DOCKER_FLAGS = [
     "--cap-drop", "ALL",
     "--security-opt", "no-new-privileges",
     "--read-only",
-    "--tmpfs", "/work:rw,size=64m",
+    "--tmpfs", "/work:rw,size=64m,mode=1777",
     "--tmpfs", "/tmp:rw,size=16m",
 ]
 
@@ -196,15 +196,18 @@ def run_lane_a(repo_root, cases_path, timeout=300):
     mine = [i for i, c in enumerate(cases) if lane_of(c) == "A"]
     if not mine:
         return {"lane": "A", "docker_exit": 0, "harness_stderr": "", "image": LANE_A_IMAGE, "flags": " ".join(DOCKER_FLAGS)}, []
-    archive = build_archive(script, cases, mine)
     repo = os.path.abspath(repo_root).replace("\\", "/")
-    command = (
-        ["docker", "run"]
-        + DOCKER_FLAGS
-        + ["-v", f"{repo}:/repo:ro", LANE_A_IMAGE, "sh", "-c", "tar -x --no-same-owner -C /work && sh /work/driver.sh"]
-    )
-    proc = subprocess.run(command, input=archive, capture_output=True, timeout=timeout)
-    parsed = parse_output(proc.stdout.decode("utf-8", "replace"))
+    parsed, stderr, docker_exit = {}, "", 0
+    # One container per user: a case with `user: "65534:65534"` runs as that user, every other case as root.
+    for user in sorted({str(cases[i].get("user", "")) for i in mine}):
+        group = [i for i in mine if str(cases[i].get("user", "")) == user]
+        command = ["docker", "run"] + DOCKER_FLAGS + (["--user", user] if user else []) + [
+            "-v", f"{repo}:/repo:ro", LANE_A_IMAGE, "sh", "-c", "tar -x --no-same-owner -C /work && sh /work/driver.sh"]
+        proc = subprocess.run(command, input=build_archive(script, cases, group), capture_output=True, timeout=timeout)
+        parsed.update(parse_output(proc.stdout.decode("utf-8", "replace")))
+        if proc.returncode:
+            docker_exit = proc.returncode
+            stderr = proc.stderr.decode("utf-8", "replace")[-400:]
     records = []
     for i in mine:
         case = cases[i]
@@ -224,8 +227,8 @@ def run_lane_a(repo_root, cases_path, timeout=300):
         "lane": "A",
         "image": LANE_A_IMAGE,
         "flags": " ".join(DOCKER_FLAGS),
-        "harness_stderr": proc.stderr.decode("utf-8", "replace")[-400:] if proc.returncode else "",
-        "docker_exit": proc.returncode,
+        "harness_stderr": stderr,
+        "docker_exit": docker_exit,
     }
     return engine, records
 

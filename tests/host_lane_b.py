@@ -16,8 +16,11 @@ A case file (tests/host/cases/<slug>.yml) marks a case `lane: B` and may use, be
   processes   [{comm, argv0, env, deleted}]   stand-ins started before the script, killed after it
   dockerenv   absent (default) | present      the /.dockerenv file Docker creates; the TDGate script refuses to run when it exists
 A file-level `pid2_stand_in: true` makes the first process of the container a stand-in named kthreadd, so PID 2 reads
-`kthreadd` the way it does on a host. Docker cannot give a Kata container the VM's own PID namespace, so this stand-in
-is how a script's "host PID namespace" test is satisfied; the refusal branches of the same test are Lane A cases.
+`kthreadd` the way it does on a host; a case may set `pid2_stand_in: false` to run without it (the script's "PID 2 is
+not kthreadd" refusal). Docker cannot give a Kata container the VM's own PID namespace, so the stand-in is how a script's
+"host PID namespace" test is satisfied. A case may set `user: "65534:65534"` to run as that user. Cases are grouped by
+(user, pid2) and each group gets its own container. Before the script runs, every stand-in is checked (comm, argument 0,
+environment, executable); a stand-in that is not what the case says makes the case fail with STANDIN-FAIL, never pass.
 
 Environment: MATRIX_REMNUX_SSH (user@host) and MATRIX_REMNUX_WORK (a work folder on the host).
 """
@@ -88,6 +91,17 @@ def case_command(script, case, index, root):
         lines.append("sleep 0.5")
     for path in deleted:
         lines.append(f"rm -f {shlex.quote(path)}")
+    for k, proc in enumerate(case.get("processes") or []):
+        path = f"/work/stand/{index:03d}/{proc['comm']}"
+        argv0 = proc.get("argv0") or path
+        lines.append(f"set -- $pids; shift {k}; sp=$1")
+        checks = [f'[ "$(cat /proc/$sp/comm 2>/dev/null)" = {shlex.quote(proc["comm"][:15])} ]',
+                  f'[ "$(tr "\\0" "\\n" < /proc/$sp/cmdline 2>/dev/null | head -n1)" = {shlex.quote(argv0)} ]']
+        for key, val in (proc.get("env") or {}).items():
+            checks.append(f'tr "\\0" "\\n" < /proc/$sp/environ 2>/dev/null | grep -Fxq {shlex.quote(f"{key}={val}")}')
+        exe = '[ "$(readlink /proc/$sp/exe 2>/dev/null)" = ' + shlex.quote(path + " (deleted)" if proc.get("deleted") else path) + " ]"
+        checks.append(exe)
+        lines.append(" && ".join(checks) + f' || {{ echo "STANDIN-FAIL: stand-in {proc["comm"]} is not running as the case says" >&2; exit 97; }}')
     args = [x.replace("{root}", f"/work/{root}") for x in case.get("args", [])]
     env = " ".join(f"{k}={shlex.quote(v.replace('{root}', f'/work/{root}'))}" for k, v in (case.get("env") or {}).items())
     lines.append(" ".join(([env] if env else []) + ["sh", shlex.quote(f"/repo/host/{script}")] + [shlex.quote(x) for x in args]))
@@ -99,14 +113,14 @@ def case_command(script, case, index, root):
     return "pids=\n" + "\n".join(lines) + "\n"
 
 
-def build_archive(doc, cases, indices):
+def build_archive(doc, cases, indices, pid2=False):
     script = doc["script"]
     buffer = io.BytesIO()
     with tarfile.open(fileobj=buffer, mode="w") as tar:
         for d in ("work", "work/cases"):
             a._add(tar, d, b"", 0o755, is_dir=True)
         a._add(tar, "work/driver.sh", DRIVER.encode(), 0o755)
-        if doc.get("pid2_stand_in"):
+        if pid2:
             a._add(tar, "work/pid2", b"", 0o644)
         for i in indices:
             case = cases[i]
@@ -158,26 +172,36 @@ def run_lane_b(repo_root, cases_path, timeout=600):
     try:
         _ssh(target, f"mkdir -p {shlex.quote(remote)}/repo/host")
         subprocess.run(["scp", "-q", *SSH_OPTS, local_script, f"{target}:{remote}/repo/host/{script}"], check=True)
-        create = _ssh(target, "docker create " + " ".join(shlex.quote(x) for x in KATA_FLAGS) +
-                      f" -v {shlex.quote(remote)}/repo:/repo:ro {shlex.quote(a.LANE_A_IMAGE)} bash /work/driver.sh")
-        cid = create.stdout.decode().strip().splitlines()[-1] if create.stdout.strip() else None
-        if not cid:
-            engine["docker_exit"] = create.returncode or 1
-            engine["harness_stderr"] = create.stderr.decode("utf-8", "replace")[-400:]
-            raise RuntimeError("docker create failed")
-        copied = _ssh(target, f"docker cp - {cid}:/", stdin=build_archive(doc, cases, mine))
-        if copied.returncode:
-            engine["docker_exit"] = copied.returncode
-            engine["harness_stderr"] = copied.stderr.decode("utf-8", "replace")[-400:]
-            raise RuntimeError("docker cp failed")
-        started = _ssh(target, f"docker start -a {cid}", timeout=timeout)
-        text = started.stdout.decode("utf-8", "replace")
-        for line in text.splitlines():
-            if line.startswith("@@KERNEL "):
-                engine["guest_kernel"] = line.split(None, 1)[1]
-        parsed = a.parse_output(text)
-        engine["docker_exit"] = started.returncode
-        engine["harness_stderr"] = started.stderr.decode("utf-8", "replace")[-400:] if started.returncode else ""
+        parsed = {}
+        groups = {}
+        for i in mine:
+            key = (str(cases[i].get("user", "")), bool(cases[i].get("pid2_stand_in", doc.get("pid2_stand_in", False))))
+            groups.setdefault(key, []).append(i)
+        for (user, pid2), group in sorted(groups.items()):
+            user_flag = f" --user {shlex.quote(user)}" if user else ""
+            create = _ssh(target, "docker create " + " ".join(shlex.quote(x) for x in KATA_FLAGS) + user_flag +
+                          f" -v {shlex.quote(remote)}/repo:/repo:ro {shlex.quote(a.LANE_A_IMAGE)} bash /work/driver.sh")
+            cid = create.stdout.decode().strip().splitlines()[-1] if create.stdout.strip() else None
+            if not cid:
+                engine["docker_exit"] = create.returncode or 1
+                engine["harness_stderr"] = create.stderr.decode("utf-8", "replace")[-400:]
+                raise RuntimeError("docker create failed")
+            copied = _ssh(target, f"docker cp - {cid}:/", stdin=build_archive(doc, cases, group, pid2))
+            if copied.returncode:
+                engine["docker_exit"] = copied.returncode
+                engine["harness_stderr"] = copied.stderr.decode("utf-8", "replace")[-400:]
+                raise RuntimeError("docker cp failed")
+            started = _ssh(target, f"docker start -a {cid}", timeout=timeout)
+            text = started.stdout.decode("utf-8", "replace")
+            for line in text.splitlines():
+                if line.startswith("@@KERNEL "):
+                    engine["guest_kernel"] = line.split(None, 1)[1]
+            parsed.update(a.parse_output(text))
+            if started.returncode:
+                engine["docker_exit"] = started.returncode
+                engine["harness_stderr"] = started.stderr.decode("utf-8", "replace")[-400:]
+            _ssh(target, f"docker rm -f {cid}")
+            cid = None
     except RuntimeError:
         parsed = {}
     finally:

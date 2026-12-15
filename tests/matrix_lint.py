@@ -47,7 +47,8 @@ FIXTURE_LIMIT = 100 * 1024
 SAMPLE_ROOT = posixpath.normpath(os.environ.get("MATRIX_SAMPLE_ROOT", "/corpus")).rstrip("/") + "/"
 MATRIX_SCOPE = ("tests/matrix/", "tests/host/cases/")
 PRIVATE_SCOPE = ("tests/matrix/", "tests/host/cases/", "tests/matrix_", "tests/host_lane_a.py", "tests/run_matrix.sh", "README.md",
-                 "tests/remnux_sample_lane.sh", "tests/yara/remote_run.sh", "tests/yara/sample_lane.py", "tests/yara/goodware_build.py")
+                 "tests/remnux_sample_lane.sh", "tests/yara/remote_run.sh", "tests/yara/sample_lane.py", "tests/yara/goodware_build.py",
+                 "tests/host_lane_a.py", "tests/host_lane_b.py")
 
 
 def tracked_files(repo):
@@ -130,6 +131,52 @@ def stray_hex(text, known):
             continue
         found.add(value)
     return found
+
+
+EXIT_LINE = re.compile(r"(?:^|[;{&|]\s*|\s)exit\s+([0-9]+)\s*(?:[;}]|$)")
+
+
+def exit_sites(script_text):
+    """[(line number, exit code)] for every `exit N` statement of a shell script (comments and strings skipped)."""
+    sites = []
+    for number, line in enumerate(script_text.splitlines(), 1):
+        if line.lstrip().startswith("#"):
+            continue
+        code = re.sub(r'"[^"]*"|\'[^\']*\'', '""', line)  # strings first: "$#" and "exit $3" are not statements
+        code = code.replace("$#", "").split("#", 1)[0]
+        match = EXIT_LINE.search(code)
+        if match:
+            sites.append((number, int(match.group(1))))
+    return sites
+
+
+def exit_path_errors(rel, doc, script_text):
+    """Every `exit N` line of a covered host script is reached by a case (`exits: [line]`, with `expect.exit` equal to N)
+    or listed under `unverified:` as `exit@<line>: <reason>`."""
+    errors = []
+    sites = dict(exit_sites(script_text))
+    reached = {}
+    for case in doc.get("cases") or []:
+        for line in case.get("exits") or []:
+            if line not in sites:
+                errors.append(f"{rel}: case {case.get('name')!r} lists exits: {line}, which is not an exit line of {doc.get('script')}")
+            elif (case.get("expect") or {}).get("exit") != sites[line]:
+                errors.append(f"{rel}: case {case.get('name')!r} lists exit line {line} (exit {sites[line]}) but expects exit "
+                              f"{(case.get('expect') or {}).get('exit')}")
+            else:
+                reached[line] = case.get("name")
+    listed = set()
+    for entry in doc.get("unverified") or []:
+        m = re.match(r"exit@(\d+):\s*\S", str(entry))
+        if m:
+            listed.add(int(m.group(1)))
+    for line, code in sorted(sites.items()):
+        if line not in reached and line not in listed:
+            errors.append(f"{rel}: {doc.get('script')} line {line} (exit {code}) is neither reached by a case (exits: [{line}]) "
+                          f"nor listed under unverified: as 'exit@{line}: <reason>'")
+        if line in reached and line in listed:
+            errors.append(f"{rel}: exit line {line} is both reached by a case and listed as unverified")
+    return errors
 
 
 def lock_errors(text):
@@ -243,6 +290,9 @@ def run(repo):
                     errors.append(f"{rel}:{number}: private or internal string {hit.group(0)!r}")
         if rel.startswith("tests/host/cases/") and rel.endswith(".yml"):
             doc = yaml.safe_load(text) or {}
+            script_path = os.path.join(repo, "host", str(doc.get("script", "")))
+            if doc.get("script") and os.path.exists(script_path):
+                errors.extend(exit_path_errors(rel, doc, read_text(script_path) or ""))
             for plant, length, head in planted_sizes(doc):
                 if length > PLANT_LIMIT:
                     errors.append(f"{rel}: planted file {plant} is {length} bytes, over the 16 KB limit")

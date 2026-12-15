@@ -17,6 +17,7 @@ wp_base:
 cases:
   # ---- malicious: artifacts the kit leaves, one per scan section
   - name: disabled kit plugin folder under wp-content/plugins
+    exits: [304]
     class: malicious
     provenance: synthetic
     files: &wp
@@ -173,6 +174,7 @@ cases:
     args: ["{root}/wp"]
     expect: {exit: 1, stdout: ["cogni-cleaner kit marker in plugin file"], stderr: ["Unreadable plugin file"]}
   - name: bzip2 access log alone is a coverage error, not a clean result
+    exits: [307]
     wp_base: true
     class: edge
     out_of_scope: "bzip2 logs are not searched by design; the script exits 2 and asks for decompression"
@@ -181,6 +183,7 @@ cases:
     args: ["{root}/wp", "--access-log", "{root}/access.log.bz2"]
     expect: {exit: 2, stderr: ["File is compressed with bzip2"]}
   - name: no arguments prints usage and exits 2
+    exits: [29]
     class: edge
     out_of_scope: "argument handling, not a detection path"
     args: []
@@ -228,6 +231,7 @@ cases:
     expect: {exit: 1, stdout: ["ErrTraffic/LenAI overlay marker in plugin file"]}
   # ---- benign: clean hosts and near-misses
   - name: clean WordPress root
+    exits: [309]
     class: benign
     files: *wp
     dirs: [wp/wp-content/plugins, wp/wp-content/mu-plugins]
@@ -281,3 +285,55 @@ cases:
     dirs: [wp/wp-content/plugins]
     args: ["{root}/wp"]
     expect: {exit: 0, stdout_absent: ["FOUND"]}
+  # ---- exit paths: argument errors and a root that cannot be scanned
+  - name: --sql-dump without a value prints usage and exits 2
+    class: edge
+    out_of_scope: exit-path case, an argument error reports nothing else
+    provenance: synthetic
+    exits: [49]
+    args: ["{root}/wp", "--sql-dump"]
+    expect: {exit: 2, stderr: ["usage:"]}
+  - name: --access-log without a value prints usage and exits 2
+    class: edge
+    out_of_scope: exit-path case, an argument error reports nothing else
+    provenance: synthetic
+    exits: [55]
+    args: ["{root}/wp", "--access-log"]
+    expect: {exit: 2, stderr: ["usage:"]}
+  - name: --endpoint-home without a value prints usage and exits 2
+    class: edge
+    out_of_scope: exit-path case, an argument error reports nothing else
+    provenance: synthetic
+    exits: [61]
+    args: ["--endpoint-home"]
+    expect: {exit: 2, stderr: ["usage:"]}
+  - name: unknown option prints usage and exits 2
+    class: edge
+    out_of_scope: exit-path case, an argument error reports nothing else
+    provenance: synthetic
+    exits: [72]
+    args: ["{root}/wp", "--bogus"]
+    expect: {exit: 2, stderr: ["usage:"]}
+  - name: options only, no WordPress root and no endpoint home, exits 2
+    class: edge
+    out_of_scope: exit-path case, an argument error reports nothing else
+    provenance: synthetic
+    exits: [79]
+    files: {dump.sql: "-- empty\n"}
+    args: ["--sql-dump", "{root}/dump.sql"]
+    expect: {exit: 2, stderr: ["usage:"]}
+  - name: WordPress root that does not exist is a coverage error, exit 2
+    class: edge
+    out_of_scope: exit-path case, an incomplete check with no finding
+    provenance: synthetic
+    exits: [166]
+    args: ["{root}/missing"]
+    expect: {exit: 2, stderr: ["WordPress root missing or unreadable"]}
+  - name: folder that is not a WordPress root is a coverage error, exit 2
+    class: edge
+    out_of_scope: exit-path case, an incomplete check with no finding
+    provenance: synthetic
+    exits: [171]
+    dirs: [notwp]
+    args: ["{root}/notwp"]
+    expect: {exit: 2, stderr: ["does not appear to be a readable WordPress root"]}
