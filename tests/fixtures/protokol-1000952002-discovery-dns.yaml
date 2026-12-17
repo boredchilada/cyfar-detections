@@ -1,0 +1,83 @@
+name: "protokol-client 1000952002 to 1000952005 - DNS lookup of a discovery domain"
+
+# DNS over TCP/53 is used because the crafter builds TCP conversations. The rule
+# is protocol-level (alert dns) and matches UDP lookups the same way. Queries are
+# TXT (type 16), as the bot sends them; the rules do not depend on the type.
+# One rule per discovery domain, each with a dotprefix/endswith content match.
+rule: |-
+  alert dns $HOME_NET any -> any any (msg:"CYFAR MALWARE protokol-client DNS lookup of discovery domain imaweirdo.my"; dns.query; dotprefix; content:".imaweirdo.my"; nocase; endswith; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-2-of-4-from-mips-to-iis-protokol-client-adds-a-monero-miner.md; classtype:trojan-activity; priority:1; sid:1000952002; rev:2; metadata:created_at 2026_12_16, updated_at 2026_12_16;)
+  alert dns $HOME_NET any -> any any (msg:"CYFAR MALWARE protokol-client DNS lookup of discovery domain paranoidjuice.info"; dns.query; dotprefix; content:".paranoidjuice.info"; nocase; endswith; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-2-of-4-from-mips-to-iis-protokol-client-adds-a-monero-miner.md; classtype:trojan-activity; priority:1; sid:1000952003; rev:1; metadata:created_at 2026_12_16, updated_at 2026_12_16;)
+  alert dns $HOME_NET any -> any any (msg:"CYFAR MALWARE protokol-client DNS lookup of discovery domain smithsonn-s.top"; dns.query; dotprefix; content:".smithsonn-s.top"; nocase; endswith; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-2-of-4-from-mips-to-iis-protokol-client-adds-a-monero-miner.md; classtype:trojan-activity; priority:1; sid:1000952004; rev:1; metadata:created_at 2026_12_16, updated_at 2026_12_16;)
+  alert dns $HOME_NET any -> any any (msg:"CYFAR MALWARE protokol-client DNS lookup of discovery domain howtodisappearcompletely.zip"; dns.query; dotprefix; content:".howtodisappearcompletely.zip"; nocase; endswith; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-2-of-4-from-mips-to-iis-protokol-client-adds-a-monero-miner.md; classtype:trojan-activity; priority:1; sid:1000952005; rev:1; metadata:created_at 2026_12_16, updated_at 2026_12_16;)
+
+tests:
+  - name: "positive-b2-howtodisappearcompletely-zip"
+    expected_sids: [1000952005]
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 208.67.222.222
+      port: 53
+      raw_hex: "003112340100000100000000000002623218686f77746f646973617070656172636f6d706c6574656c79037a69700000100001"
+  - name: "positive-b2-paranoidjuice-info"
+    expected_sids: [1000952003]
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 208.67.222.222
+      port: 53
+      raw_hex: "00271234010000010000000000000262320d706172616e6f69646a7569636504696e666f0000100001"
+  - name: "positive-b2-smithsonn-s-top"
+    expected_sids: [1000952004]
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 208.67.222.222
+      port: 53
+      raw_hex: "00241234010000010000000000000262320b736d697468736f6e6e2d7303746f700000100001"
+  - name: "positive-apex-imaweirdo-my"
+    expected_sids: [1000952002]
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 203.0.113.53
+      port: 53
+      raw_hex: "001e12340100000100000000000009696d6177656972646f026d790000100001"
+  - name: "positive-mixed-case-b2-imaweirdo-my"
+    expected_sids: [1000952002]
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 203.0.113.53
+      port: 53
+      raw_hex: "002112340100000100000000000002423209496d6157656972646f024d590000100001"
+  - name: "positive-other-prefix-under-smithsonn-s-top"
+    expected_sids: [1000952004]
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 203.0.113.53
+      port: 53
+      raw_hex: "00241234010000010000000000000278370b736d697468736f6e6e2d7303746f700000100001"
+  - name: "negative-discovery-name-as-left-label-of-other-domain"
+    expected_sids: []
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 203.0.113.53
+      port: 53
+      raw_hex: "002a12340100000100000000000009696d6177656972646f026d79076578616d706c65036e65740000100001"
+  - name: "negative-lookalike-prefix-notimaweirdo-my"
+    expected_sids: []
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 203.0.113.53
+      port: 53
+      raw_hex: "00211234010000010000000000000c6e6f74696d6177656972646f026d790000100001"
+  - name: "negative-discovery-name-inside-longer-name"
+    expected_sids: []
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 203.0.113.53
+      port: 53
+      raw_hex: "002e1234010000010000000000000d706172616e6f69646a7569636504696e666f046576696c04746573740000100001"
+  - name: "negative-truncated-howtodisappear-zip"
+    expected_sids: []
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 203.0.113.53
+      port: 53
+      raw_hex: "00241234010000010000000000000e686f77746f646973617070656172037a69700000100001"

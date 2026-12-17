@@ -1,0 +1,35 @@
+title: CYFAR MALWARE protokol-client install, lock and miner files
+id: 40da445a-6af0-440a-a42b-18812a72a97f
+status: experimental
+description: >-
+  Detects file creation of the names the protokol-client Windows build uses for its install copy, update and
+  backup files, its protokol.lock file, and the XMRig manager files it writes to the temp folder (pk-r.exe is
+  XMRig, pk-c.json its configuration).
+author: Cyfar
+date: 2026-12-16
+references:
+  - https://github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-2-of-4-from-mips-to-iis-protokol-client-adds-a-monero-miner.md
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection_install:
+    TargetFilename|endswith:
+      - '\protokol-client.exe'
+      - '\protokol-client.old'
+      - '\protokol-client.update.tmp'
+      - '\protokol.lock'
+  selection_miner:
+    TargetFilename|endswith:
+      - '\pk-r.exe'
+      - '\pk-c.exe'
+      - '\pk-c.json'
+      - '\pk-c.log'
+  condition: 1 of selection_*
+falsepositives:
+  - Unrelated software that happens to name a file pk-r.exe or pk-c.json; check the folder and the writing process
+level: high
+tags:
+  - attack.persistence
+  - attack.impact
+  - attack.t1496.001

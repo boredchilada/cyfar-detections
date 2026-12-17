@@ -1,0 +1,43 @@
+title: CYFAR MALWARE protokol-client NemesIIS download commands from the IIS worker
+id: de00993f-c048-45f0-88c2-1cf3ed75dd6c
+status: experimental
+description: >-
+  Detects the protokol-client delivery commands seen after NemesIIS exploitation in December 2026: w3wp.exe
+  starting hidden non-interactive PowerShell, any w3wp.exe child whose command line fetches a
+  /<20-character token>/ path from an IP-literal host (PowerShell, curl.exe and cmd /c certutil forms), and
+  Get-MpThreatDetection run from the IIS worker to read back Windows Defender detections.
+author: Cyfar
+date: 2026-12-16
+references:
+  - https://github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-2-of-4-from-mips-to-iis-protokol-client-adds-a-monero-miner.md
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  parent_iis:
+    ParentImage|endswith: '\w3wp.exe'
+  selection_hidden_powershell:
+    Image|endswith:
+      - '\powershell.exe'
+      - '\pwsh.exe'
+    CommandLine|contains|all:
+      - '-NonInteractive'
+      - '-W Hidden'
+  selection_token_url:
+    CommandLine|re: 'https?://\d{1,3}(?:\.\d{1,3}){3}(?::\d{1,5})?/[A-Za-z0-9]{20}/'
+  selection_defender_readback:
+    CommandLine|contains: 'Get-MpThreatDetection'
+  condition: parent_iis and 1 of selection_*
+falsepositives:
+  - Web applications that deliberately run hidden PowerShell from the IIS worker process; confirm the application and the request that started it
+level: high
+tags:
+  - attack.initial-access
+  - attack.t1190
+  - attack.execution
+  - attack.t1059.001
+  - attack.t1059.003
+  - attack.command-and-control
+  - attack.t1105
+  - attack.discovery
+  - attack.t1518.001

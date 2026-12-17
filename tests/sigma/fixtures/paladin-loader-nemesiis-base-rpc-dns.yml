@@ -1,0 +1,38 @@
+rule: paladin-loader-nemesiis-base-rpc-dns.yml
+cases:
+  - name: installed EXE build resolves the public Base RPC
+    expect: true
+    event:
+      Image: C:\Program Files\VaultConnectVPNClient\VaultConnectSvc.exe
+      QueryName: base-rpc.publicnode.com
+  - name: DLL build hosted in rundll32 resolves the public Base RPC
+    expect: true
+    event:
+      Image: C:\Windows\System32\rundll32.exe
+      QueryName: base-rpc.publicnode.com
+  - name: upper-case query name
+    expect: true
+    event:
+      Image: C:\Windows\System32\rundll32.exe
+      QueryName: BASE-RPC.PUBLICNODE.COM
+  - name: browser visiting the RPC provider
+    expect: false
+    event:
+      Image: C:\Program Files\Google\Chrome\Application\chrome.exe
+      QueryName: base-rpc.publicnode.com
+  - name: Edge visiting the RPC provider
+    expect: false
+    event:
+      Image: C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe
+      QueryName: base-rpc.publicnode.com
+  - name: other publicnode endpoint
+    expect: false
+    event:
+      Image: C:\Windows\System32\rundll32.exe
+      QueryName: ethereum-rpc.publicnode.com
+    note: the rule names only the RPC that both builds carry
+  - name: ordinary lookup by the same process
+    expect: false
+    event:
+      Image: C:\Program Files\VaultConnectVPNClient\VaultConnectSvc.exe
+      QueryName: api.ipify.org

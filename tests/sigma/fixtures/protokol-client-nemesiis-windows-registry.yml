@@ -1,0 +1,52 @@
+rule: protokol-client-nemesiis-windows-registry.yml
+cases:
+  - name: HKLM Run value protokol
+    expect: true
+    event:
+      TargetObject: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\protokol
+      Details: C:\ProgramData\protokol-client.exe --daemon
+  - name: HKCU Run value protokol (user hive path)
+    expect: true
+    event:
+      TargetObject: HKU\S-1-5-82-1234\Software\Microsoft\Windows\CurrentVersion\Run\protokol
+      Details: C:\ProgramData\protokol-client.exe
+  - name: HKLM Run value protokol in the WOW6432Node view (32-bit writer on 64-bit Windows)
+    expect: true
+    event:
+      TargetObject: HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run\protokol
+      Details: C:\ProgramData\protokol-client.exe --daemon
+  - name: RunOnce value protokol stays quiet (the build names Run only)
+    expect: false
+    event:
+      TargetObject: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce\protokol
+      Details: C:\Windows\Temp\setup.exe
+  - name: service key named protokol
+    expect: true
+    event:
+      TargetObject: HKLM\System\CurrentControlSet\Services\protokol\ImagePath
+      Details: '"C:\ProgramData\protokol-client.exe" --run-service'
+  - name: service key named protokol service
+    expect: true
+    event:
+      TargetObject: HKLM\System\CurrentControlSet\Services\protokol service\Start
+      Details: DWORD (0x00000002)
+  - name: another autostart value pointing at the binary
+    expect: true
+    event:
+      TargetObject: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce\updater
+      Details: C:\Windows\Temp\protokol-client.exe --install
+  - name: unrelated Run value
+    expect: false
+    event:
+      TargetObject: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\SecurityHealth
+      Details: '%windir%\system32\SecurityHealthSystray.exe'
+  - name: Run value whose name only starts with protokol
+    expect: false
+    event:
+      TargetObject: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\protokolViewer
+      Details: C:\Program Files\Viewer\viewer.exe
+  - name: unrelated service key
+    expect: false
+    event:
+      TargetObject: HKLM\System\CurrentControlSet\Services\W3SVC\Start
+      Details: DWORD (0x00000002)

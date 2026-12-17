@@ -1,0 +1,33 @@
+title: CYFAR MALWARE Paladin Loader rundll32 Start command in a Run or Environment value
+id: 16d21624-9a0b-42f7-8199-871b99041a06
+status: experimental
+description: >-
+  Detects the registry write that Paladin Loader makes when it installs: the same rundll32 command that calls the
+  Start export of its watchdog DLL or of the DLL build, stored both as a Run value and as a value under
+  HKCU\Environment with the same name. It fires at install time, before the next logon starts the command, and
+  it covers the DLL build, whose agent runs inside explorer.exe and starts no watchdog rundll32 process.
+author: Cyfar
+date: 2026-12-16
+references:
+  - https://github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-1-of-4-paladin-loader-a-go-rat-that-takes-its-c2-from-a-base-contract.md
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection_key:
+    TargetObject|contains:
+      - '\Software\Microsoft\Windows\CurrentVersion\Run\'
+      - '\Environment\'
+  selection_command:
+    Details|contains|all:
+      - 'rundll32'
+      - ',Start'
+  condition: selection_key and selection_command
+falsepositives:
+  - Software whose Run value starts a DLL export named Start through rundll32; check the DLL path and signer. A command under HKCU\Environment is unusual for legitimate software
+level: high
+tags:
+  - attack.persistence
+  - attack.t1547.001
+  - attack.stealth
+  - attack.t1218.011

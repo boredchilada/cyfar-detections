@@ -1,0 +1,46 @@
+name: 'Paladin Loader look-alikes: Go WebSocket clients, cookieless ASP.NET sessions and search strings'
+requests:
+- name: go-websocket-client-api-path
+  method: GET
+  uri: /api/stream
+  host: ws.example.com
+  port: 80
+  client_ip: 10.0.5.50
+  server_ip: 203.0.113.80
+  headers:
+    Upgrade: websocket
+    Connection: Upgrade
+    User-Agent: Go-http-client/1.1
+    Referer: https://ws.example.com/api/stream
+- name: browser-tunnel-path
+  method: GET
+  uri: /ws/tunnel
+  host: vpn.example.com
+  port: 80
+  client_ip: 10.0.5.50
+  server_ip: 203.0.113.80
+  headers:
+    Upgrade: websocket
+    Connection: Upgrade
+    User-Agent: Mozilla/5.0 Firefox/133.0
+- name: cookieless-session-default-page
+  method: GET
+  uri: /(S(lit3py55t21z5v55vlm25s55))/default.aspx
+  host: shop.example.com
+  port: 80
+  client_ip: 203.0.113.81
+  server_ip: 10.0.5.60
+- name: cookieless-x-token-report-page
+  method: GET
+  uri: /(X(1)S(abc123))/reports/view.aspx?r=7
+  host: shop.example.com
+  port: 80
+  client_ip: 203.0.113.81
+  server_ip: 10.0.5.60
+- name: docs-search-for-vb-string-concat
+  method: GET
+  uri: /docs/search?q=String.Concat%20Chr(47)%20VB.NET
+  host: learn.example.com
+  port: 80
+  client_ip: 203.0.113.81
+  server_ip: 10.0.5.60

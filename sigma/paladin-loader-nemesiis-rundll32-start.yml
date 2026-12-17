@@ -1,0 +1,36 @@
+title: CYFAR MALWARE Paladin Loader watchdog or DLL build started by rundll32
+id: 2c593675-6617-42a7-a8a3-294706043e4b
+status: experimental
+description: >-
+  Detects rundll32.exe calling the Start export of the Paladin Loader watchdog DLL from a \wd\wdcore- path, or of
+  the Paladin Loader DLL build saved as %ProgramData%\wdcore.dll by the servd.ps1 stager, which starts it through
+  WMI Win32_Process.Create.
+author: Cyfar
+date: 2026-12-16
+references:
+  - https://github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-1-of-4-paladin-loader-a-go-rat-that-takes-its-c2-from-a-base-contract.md
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_image:
+    Image|endswith: '\rundll32.exe'
+  selection_watchdog:
+    CommandLine|contains|all:
+      - '\wd\wdcore-'
+      - ',Start'
+  selection_dll_build:
+    CommandLine|contains|all:
+      - '\ProgramData\wdcore.dll'
+      - ',Start'
+  condition: selection_image and (selection_watchdog or selection_dll_build)
+falsepositives:
+  - Software that ships a DLL named wdcore.dll in ProgramData or a wdcore- DLL in a folder named wd and starts its Start export with rundll32
+level: high
+tags:
+  - attack.execution
+  - attack.t1047
+  - attack.stealth
+  - attack.t1218.011
+  - attack.persistence
+  - attack.t1547.001

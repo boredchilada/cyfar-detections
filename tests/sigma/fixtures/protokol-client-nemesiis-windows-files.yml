@@ -1,0 +1,51 @@
+rule: protokol-client-nemesiis-windows-files.yml
+cases:
+  - name: installed copy in ProgramData
+    expect: true
+    event:
+      Image: C:\Windows\Temp\431248f5.exe
+      TargetFilename: C:\ProgramData\protokol-client.exe
+  - name: update staging file
+    expect: true
+    event:
+      TargetFilename: C:\ProgramData\protokol-client.update.tmp
+  - name: previous copy kept as .old
+    expect: true
+    event:
+      TargetFilename: C:\ProgramData\protokol-client.old
+  - name: lock file in the ProgramData\protokol state folder
+    expect: true
+    event:
+      TargetFilename: C:\ProgramData\protokol\protokol.lock
+  - name: protokol.single is the bot's mutex name, not a file name the rule keys on
+    expect: false
+    event:
+      TargetFilename: C:\Windows\Temp\protokol.single
+  - name: lock file in mixed case
+    expect: true
+    event:
+      TargetFilename: C:\ProgramData\PROTOKOL.LOCK
+  - name: XMRig written as pk-r.exe in the temp folder
+    expect: true
+    event:
+      TargetFilename: C:\Windows\Temp\pk-r.exe
+  - name: miner configuration pk-c.json
+    expect: true
+    event:
+      TargetFilename: C:\Users\Public\AppData\Local\Temp\pk-c.json
+  - name: miner log pk-c.log
+    expect: true
+    event:
+      TargetFilename: C:\Windows\Temp\pk-c.log
+  - name: unrelated file containing protokol in a longer name
+    expect: false
+    event:
+      TargetFilename: C:\Program Files\App\locale\protokol-de.json
+  - name: unrelated pk-c prefix with another extension
+    expect: false
+    event:
+      TargetFilename: C:\Data\pk-c.json.bak
+  - name: ordinary installer in ProgramData
+    expect: false
+    event:
+      TargetFilename: C:\ProgramData\Package Cache\setup.exe

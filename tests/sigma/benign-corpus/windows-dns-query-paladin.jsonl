@@ -1,0 +1,6 @@
+{"Image": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe", "QueryName": "base-rpc.publicnode.com"}
+{"Image": "C:\\Program Files\\Mozilla Firefox\\firefox.exe", "QueryName": "base-rpc.publicnode.com"}
+{"Image": "C:\\Windows\\System32\\svchost.exe", "QueryName": "settings-win.data.microsoft.com"}
+{"Image": "C:\\Windows\\System32\\rundll32.exe", "QueryName": "www.msftconnecttest.com"}
+{"Image": "C:\\Program Files\\Vendor\\agent.exe", "QueryName": "ethereum-rpc.publicnode.com"}
+{"Image": "C:\\Windows\\System32\\inetsrv\\w3wp.exe", "QueryName": "api.example.com"}

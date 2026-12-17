@@ -1,0 +1,34 @@
+rule: protokol-client-nemesiis-windows-miner-launch.yml
+cases:
+  - name: pk-r.exe started by the bot with its pk-c.json (command line shape from the sandbox run)
+    expect: true
+    event:
+      Image: C:\Windows\Temp\pk-r.exe
+      ParentImage: C:\Windows\Temp\431248f5.exe
+      CommandLine: '"C:\Windows\Temp\/pk-r.exe" --config "C:\Windows\Temp\/pk-c.json" --threads=4'
+  - name: same launch after the binary was renamed (configuration still pk-c.json)
+    expect: true
+    event:
+      Image: C:\Windows\Temp\svc.exe
+      CommandLine: '"C:\Windows\Temp\/svc.exe" --config "C:\Windows\Temp\/pk-c.json" --threads=2'
+  - name: pk-r.exe started without arguments
+    expect: true
+    event:
+      Image: C:\Users\Public\AppData\Local\Temp\PK-R.EXE
+      CommandLine: PK-R.EXE
+  - name: ordinary XMRig launch with config.json
+    expect: false
+    event:
+      Image: C:\Tools\xmrig\xmrig.exe
+      CommandLine: xmrig.exe --config config.json --threads=4
+  - name: unrelated tool reading pk-c.json without miner arguments
+    expect: false
+    event:
+      Image: C:\Windows\System32\notepad.exe
+      CommandLine: notepad.exe C:\Data\pk-c.json
+  - name: renamed miner with a different configuration name [documented blind spot]
+    expect: false
+    note: documented blind spot
+    event:
+      Image: C:\Windows\Temp\svc.exe
+      CommandLine: svc.exe --config C:\Windows\Temp\c.json --threads=4

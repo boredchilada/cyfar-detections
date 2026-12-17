@@ -1,0 +1,51 @@
+rule: paladin-loader-nemesiis-run-key.yml
+cases:
+  - name: EXE build Run value for the watchdog (recorded install, user name replaced)
+    expect: true
+    event:
+      Image: C:\Program Files\VaultConnectVPNClient\VaultConnectSvc.exe
+      TargetObject: HKU\S-1-5-21-1000000000-1000000000-1000000000-1001\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\VaultConnectVPNClientM
+      Details: rundll32.exe "C:\Users\svc_web\AppData\Local\VaultConnectVPNClient\wd\wdcore-fa432b5a.dll",Start
+  - name: EXE build copy of the command under HKCU Environment
+    expect: true
+    event:
+      Image: C:\Program Files\VaultConnectVPNClient\VaultConnectSvc.exe
+      TargetObject: HKU\S-1-5-21-1000000000-1000000000-1000000000-1001\Environment\VaultConnectVPNClientM
+      Details: rundll32.exe "C:\Users\svc_web\AppData\Local\VaultConnectVPNClient\wd\wdcore-fa432b5a.dll",Start
+  - name: DLL build hosted in explorer.exe writes the stager path
+    expect: true
+    event:
+      Image: C:\Windows\Explorer.EXE
+      TargetObject: HKU\S-1-5-21-1000000000-1000000000-1000000000-1001\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\SecureLinkM
+      Details: rundll32.exe "C:\ProgramData\wdcore.dll",Start
+  - name: DLL build relocated under Program Files (no wdcore in the path)
+    expect: true
+    event:
+      Image: C:\Windows\Explorer.EXE
+      TargetObject: HKU\S-1-5-21-1000000000-1000000000-1000000000-1001\Environment\SecureLinkM
+      Details: rundll32.exe "C:\Program Files\SecureLink\SecureLink.dll",Start
+  - name: HKLM Run value for a vendor tray helper
+    expect: false
+    event:
+      Image: C:\Program Files\Vendor\setup.exe
+      TargetObject: HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\VendorTray
+      Details: '"C:\Program Files\Vendor\tray.exe" /background'
+  - name: rundll32 Run value with a different export
+    expect: false
+    event:
+      Image: C:\Windows\explorer.exe
+      TargetObject: HKU\S-1-5-21-1000000000-1000000000-1000000000-1001\SOFTWARE\Microsoft\Windows\CurrentVersion\Run\Printer
+      Details: rundll32.exe "C:\Windows\System32\printui.dll",PrintUIEntry /ga
+  - name: Environment variable with an ordinary path
+    expect: false
+    event:
+      Image: C:\Windows\System32\SystemPropertiesAdvanced.exe
+      TargetObject: HKU\S-1-5-21-1000000000-1000000000-1000000000-1001\Environment\JAVA_HOME
+      Details: C:\Program Files\Java\jdk-21
+  - name: RunOnce value is outside the rule
+    expect: false
+    event:
+      Image: C:\Windows\explorer.exe
+      TargetObject: HKU\S-1-5-21-1000000000-1000000000-1000000000-1001\SOFTWARE\Microsoft\Windows\CurrentVersion\RunOnce\Helper
+      Details: rundll32.exe "C:\Users\svc_web\AppData\Local\Helper\helper.dll",Start
+    note: blind spot; the recorded builds wrote Run and Environment, not RunOnce

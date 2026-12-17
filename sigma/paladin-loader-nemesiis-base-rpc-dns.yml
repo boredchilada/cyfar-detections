@@ -1,0 +1,32 @@
+title: CYFAR HUNTING Public Base RPC lookup by non-browser process
+id: 213582a9-163e-41ff-b0cb-b0efacc83972
+status: experimental
+description: >-
+  Detects a Windows process other than a web browser resolving base-rpc.publicnode.com, the public Base RPC that
+  Paladin Loader queries to read its C2 address from a smart contract. The implant makes this lookup when it starts
+  and whenever it cannot reconnect, so the rule still fires after the operator points the contract at a new host.
+author: Cyfar
+date: 2026-12-16
+references:
+  - https://github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-1-of-4-paladin-loader-a-go-rat-that-takes-its-c2-from-a-base-contract.md
+logsource:
+  product: windows
+  category: dns_query
+detection:
+  selection:
+    QueryName: 'base-rpc.publicnode.com'
+  filter_browsers:
+    Image|endswith:
+      - '\chrome.exe'
+      - '\msedge.exe'
+      - '\firefox.exe'
+      - '\brave.exe'
+      - '\opera.exe'
+      - '\vivaldi.exe'
+  condition: selection and not filter_browsers
+falsepositives:
+  - Wallet software, blockchain developer tools and node clients that use the public Base RPC; list them for the hosts where they are expected
+level: medium
+tags:
+  - attack.command-and-control
+  - attack.t1102.001

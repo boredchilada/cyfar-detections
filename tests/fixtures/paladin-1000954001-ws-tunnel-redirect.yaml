@@ -1,0 +1,89 @@
+name: Paladin Loader 1000954001 - WebSocket tunnel after CDN redirect
+rule: alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"CYFAR C2 Paladin Loader WebSocket tunnel after CDN redirect"; flow:to_server,established; http.method; content:"GET"; http.uri; content:"/ws/tunnel"; startswith; fast_pattern; http.user_agent; content:"Go-http-client/1.1"; http.referer; content:"/ws/tunnel"; http.header; content:"Upgrade|3a 20|websocket"; nocase; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-1-of-4-paladin-loader-a-go-rat-that-takes-its-c2-from-a-base-contract.md; classtype:trojan-activity; priority:1; sid:1000954001; rev:1; metadata:created_at 2026_12_16, updated_at 2026_12_16;)
+tests:
+- name: positive-recorded-handshake
+  expected_sids:
+  - 1000954001
+  request:
+    client_ip: 10.0.0.10
+    server_ip: 198.51.100.20
+    port: 80
+    method: GET
+    uri: /ws/tunnel
+    host: 192.162.199.220:3011
+    headers: &id001
+      Upgrade: websocket
+      Connection: Upgrade
+      Sec-WebSocket-Version: '13'
+      User-Agent: Go-http-client/1.1
+      Referer: https://paladin-panel.global.ssl.fastly.net/ws/tunnel
+- name: positive-reauth-query-string
+  expected_sids:
+  - 1000954001
+  request:
+    client_ip: 10.0.0.10
+    server_ip: 198.51.100.20
+    port: 80
+    method: GET
+    uri: /ws/tunnel?id=00000000-0000-4000-8000-000000000000&key=0000&tag=bc
+    host: 192.162.199.220:3011
+    headers: *id001
+- name: negative-no-referer-direct-dial
+  expected_sids: []
+  request:
+    client_ip: 10.0.0.10
+    server_ip: 198.51.100.20
+    port: 80
+    method: GET
+    uri: /ws/tunnel
+    host: 192.162.199.220:3011
+    headers:
+      Upgrade: websocket
+      Connection: Upgrade
+      Sec-WebSocket-Version: '13'
+      User-Agent: Go-http-client/1.1
+- name: negative-browser-websocket-same-path
+  expected_sids: []
+  request:
+    client_ip: 10.0.0.10
+    server_ip: 198.51.100.20
+    port: 80
+    method: GET
+    uri: /ws/tunnel
+    host: app.example.com
+    headers:
+      Upgrade: websocket
+      Connection: Upgrade
+      Sec-WebSocket-Version: '13'
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/140.0.0.0 Safari/537.36
+      Referer: https://paladin-panel.global.ssl.fastly.net/ws/tunnel
+- name: negative-go-client-other-path
+  expected_sids: []
+  request:
+    client_ip: 10.0.0.10
+    server_ip: 198.51.100.20
+    port: 80
+    method: GET
+    uri: /api/v1/ws
+    host: app.example.com
+    headers:
+      Upgrade: websocket
+      Connection: Upgrade
+      Sec-WebSocket-Version: '13'
+      User-Agent: Go-http-client/1.1
+      Referer: https://app.example.com/api/v1/ws
+- name: negative-tdgate-tunnel-path
+  expected_sids: []
+  request:
+    client_ip: 10.0.0.10
+    server_ip: 198.51.100.20
+    port: 80
+    method: GET
+    uri: /Q1fc8a9OCb7AsC6f/wsTunnel?token=x&id=y
+    host: cdn.example.com
+    headers:
+      Upgrade: websocket
+      Connection: Upgrade
+      Sec-WebSocket-Version: '13'
+      User-Agent: Go-http-client/1.1
+      Referer: https://cdn.example.com/Q1fc8a9OCb7AsC6f/wsTunnel

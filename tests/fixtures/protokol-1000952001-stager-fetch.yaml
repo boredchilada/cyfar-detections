@@ -1,0 +1,144 @@
+name: "protokol-client 1000952001 - stager fetch of w32 or w64 under a 20-character path token"
+
+# Outbound rule: the client is an internal server (HOME_NET) and the stager host is external.
+rule: >-
+  alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"CYFAR MALWARE protokol-client stager fetch of w32 or w64 under a 20-character path token"; flow:to_server,established; urilen:25; http.method; content:"GET"; http.uri; content:"/w"; pcre:"/^\/[A-Za-z0-9]{20}\/w(?:32|64)$/"; http.host; pcre:"/^\d{1,3}(?:\.\d{1,3}){3}$/"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-2-of-4-from-mips-to-iis-protokol-client-adds-a-monero-miner.md; classtype:trojan-activity; priority:1; sid:1000952001; rev:1; metadata:created_at 2026_12_16, updated_at 2026_12_16;)
+
+tests:
+  - name: "positive-round1-w32-port-55375-curl"
+    expected_sids: [1000952001]
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 151.243.11.249
+      port: 55375
+      method: GET
+      uri: /dRWRhAWAKmN9QL0vDjky/w32
+      host: "151.243.11.249:55375"
+      headers:
+        User-Agent: curl/8.9.1
+  - name: "positive-round2-w64-port-53483-powershell"
+    expected_sids: [1000952001]
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 151.243.11.249
+      port: 53483
+      method: GET
+      uri: /LnXBCVesmhZPwKUQgyDB/w64
+      host: "151.243.11.249:53483"
+      headers:
+        User-Agent: "Mozilla/5.0 (Windows NT; Windows NT 10.0; en-US) WindowsPowerShell/5.1.17763.1"
+  - name: "positive-port-80-fallback-certutil"
+    expected_sids: [1000952001]
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 151.243.11.249
+      port: 80
+      method: GET
+      uri: /LnXBCVesmhZPwKUQgyDB/w32
+      host: "151.243.11.249"
+      headers:
+        User-Agent: "Microsoft-CryptoAPI/10.0"
+  - name: "positive-other-stager-host-and-token"
+    expected_sids: [1000952001]
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 198.51.100.77
+      port: 41022
+      method: GET
+      uri: /Zz09aBcDeFgHiJkLmNoP/w64
+      host: "198.51.100.77:41022"
+  - name: "negative-hostname-not-ip-literal"
+    expected_sids: []
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 198.51.100.77
+      port: 80
+      method: GET
+      uri: /dRWRhAWAKmN9QL0vDjky/w32
+      host: downloads.example.com
+  - name: "negative-19-character-token"
+    expected_sids: []
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 198.51.100.77
+      port: 55375
+      method: GET
+      uri: /dRWRhAWAKmN9QL0vDjk/w32
+      host: "198.51.100.77:55375"
+  - name: "negative-21-character-token"
+    expected_sids: []
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 198.51.100.77
+      port: 55375
+      method: GET
+      uri: /dRWRhAWAKmN9QL0vDjkyX/w32
+      host: "198.51.100.77:55375"
+  - name: "negative-w32-with-extension"
+    expected_sids: []
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 198.51.100.77
+      port: 80
+      method: GET
+      uri: /dRWRhAWAKmN9QL0vD/w32.exe
+      host: "198.51.100.77"
+  - name: "negative-token-with-symbol"
+    expected_sids: []
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 198.51.100.77
+      port: 80
+      method: GET
+      uri: /dRWRhAWAKmN9QL0vD-ky/w32
+      host: "198.51.100.77"
+  - name: "negative-post-not-get"
+    expected_sids: []
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 198.51.100.77
+      port: 55375
+      method: POST
+      uri: /dRWRhAWAKmN9QL0vDjky/w32
+      host: "198.51.100.77:55375"
+      body: "a=1"
+  - name: "negative-inbound-from-external-client"
+    expected_sids: []
+    request:
+      client_ip: 198.51.100.77
+      server_ip: 10.0.0.2
+      port: 80
+      method: GET
+      uri: /dRWRhAWAKmN9QL0vDjky/w32
+      host: "10.0.0.2"
+  # Independent validation cases (2026-12-16). The uploaded stager uses .NET WebRequest with the proxy disabled:
+  # no User-Agent, Host carries the port, Connection: Keep-Alive.
+  - name: "positive-independent-dotnet-webrequest-stager-w64"
+    expected_sids: [1000952001]
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 151.243.11.249
+      port: 55375
+      method: GET
+      uri: /dRWRhAWAKmN9QL0vDjky/w64
+      host: "151.243.11.249:55375"
+      headers:
+        Connection: Keep-Alive
+  - name: "negative-independent-upper-case-W32-documented-blind-spot"
+    expected_sids: []
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 198.51.100.77
+      port: 55375
+      method: GET
+      uri: /dRWRhAWAKmN9QL0vDjky/W32
+      host: "198.51.100.77:55375"
+  - name: "negative-independent-query-string-appended-documented-blind-spot"
+    expected_sids: []
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 198.51.100.77
+      port: 55375
+      method: GET
+      uri: /dRWRhAWAKmN9QL0vDjky/w32?r=1
+      host: "198.51.100.77:55375"

@@ -1,0 +1,51 @@
+rule: paladin-loader-nemesiis-rundll32-start.yml
+cases:
+  - name: watchdog started from the VaultConnect build's wd folder
+    expect: true
+    event:
+      Image: C:\Windows\System32\rundll32.exe
+      ParentImage: C:\Program Files\VaultConnectVPNClient\VaultConnectSvc.exe
+      CommandLine: C:\Windows\System32\rundll32.exe C:\Users\svc_web\AppData\Local\VaultConnectVPNClient\wd\wdcore-fa432b5a.dll,Start
+  - name: watchdog started by the SecureLinkM Run value (quoted path)
+    expect: true
+    event:
+      Image: C:\Windows\System32\rundll32.exe
+      ParentImage: C:\Windows\explorer.exe
+      CommandLine: rundll32.exe "C:\Users\svc_web\AppData\Local\SecureLink\wd\wdcore-fa432b5a.dll",Start
+  - name: DLL build started by servd.ps1 through WMI
+    expect: true
+    event:
+      Image: C:\Windows\System32\rundll32.exe
+      ParentImage: C:\Windows\System32\wbem\WmiPrvSE.exe
+      CommandLine: rundll32 C:\ProgramData\wdcore.dll,Start
+  - name: upper-case export and path still match
+    expect: true
+    event:
+      Image: C:\Windows\System32\RUNDLL32.EXE
+      ParentImage: C:\Windows\System32\wbem\WmiPrvSE.exe
+      CommandLine: RUNDLL32 C:\PROGRAMDATA\WDCORE.DLL,START
+  - name: ordinary control panel applet through rundll32
+    expect: false
+    event:
+      Image: C:\Windows\System32\rundll32.exe
+      ParentImage: C:\Windows\explorer.exe
+      CommandLine: rundll32.exe shell32.dll,Control_RunDLL desk.cpl
+  - name: vendor DLL with a Start export outside the watchdog folder
+    expect: false
+    event:
+      Image: C:\Windows\System32\rundll32.exe
+      ParentImage: C:\Program Files\Vendor\agent.exe
+      CommandLine: rundll32.exe "C:\Program Files\Vendor\bin\helper.dll",Start
+  - name: wdcore path read by a different program
+    expect: false
+    event:
+      Image: C:\Windows\System32\notepad.exe
+      ParentImage: C:\Windows\explorer.exe
+      CommandLine: notepad.exe C:\Users\svc_web\AppData\Local\SecureLink\wd\wdcore-fa432b5a.dll,Start
+  - name: ProgramData wdcore.dll without the Start export
+    expect: false
+    event:
+      Image: C:\Windows\System32\rundll32.exe
+      ParentImage: C:\Windows\explorer.exe
+      CommandLine: rundll32 C:\ProgramData\wdcore.dll,DllRegisterServer
+    note: other exports of the DLL build are not covered; the stager always calls Start

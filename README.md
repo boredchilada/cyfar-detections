@@ -21,6 +21,8 @@ Each rule traces back to a specific engagement on the blog. The report has the c
 - [Before the Clipboard: A cogni WordPress Kit Feeding DPRK's Contagious Interview](./actors/cogni-cleaner-wordpress-clickfix-etherhiding.md)
 - ["give me the mcp token": An ARTEX-Linked Operator Hunts Cloud and AI Keys](./actors/ai-agent-credential-hunter.md)
 - [Four Ways to Stage One Implant: s1n-1.5 Against an Exposed Docker API](./actors/four-ways-to-stage-one-implant-s1n-1-5-against-an-exposed-docker-api.md) (report not yet published)
+- [NemesIIS Part 1 of 4: Paladin Loader, a Go RAT That Takes Its C2 From a Base Contract](./actors/nemesiis-part-1-of-4-paladin-loader-a-go-rat-that-takes-its-c2-from-a-base-contract.md) (report not yet published)
+- [NemesIIS Part 2 of 4: From MIPS to IIS, protokol-client Adds a Monero Miner](./actors/nemesiis-part-2-of-4-from-mips-to-iis-protokol-client-adds-a-monero-miner.md) (report not yet published)
 
 ## What's in here
 
@@ -246,6 +248,37 @@ Actor page: [actors/four-ways-to-stage-one-implant-s1n-1-5-against-an-exposed-do
 | `sigma/s1n-docker-api-implant-linux-process.yml` | Sigma | 1 (Linux `process_creation` for unit commands, installer `C2_*` overrides and agent launches) |
 | `host/s1n-docker-api-implant.sh` | Host | 1 read-only POSIX shell Linux triage script (units, install folders, agent config and state, persistence entries, shell interceptor blocks, `systemd-resolvd` processes, Docker and Podman containers) |
 
+### NemesIIS Part 1: Paladin Loader with a Base-contract C2
+
+NemesIIS Part 1 of 4: Paladin Loader, a Go RAT That Takes Its C2 From a Base Contract (report not yet published)
+
+Actor page: [actors/nemesiis-part-1-of-4-paladin-loader-a-go-rat-that-takes-its-c2-from-a-base-contract.md](./actors/nemesiis-part-1-of-4-paladin-loader-a-go-rat-that-takes-its-c2-from-a-base-contract.md)
+
+| File | Type | Rules |
+|------|------|-------|
+| `suricata/paladin-loader-nemesiis.rules` | Suricata | 3 (cookieless `String.Concat` download command, Go WebSocket tunnel after a CDN redirect, ip-api country lookup with the two-part `curl/8.0` User-Agent) |
+| `yara/paladin-loader-nemesiis.yar` | YARA | 7 (VaultConnect EXE build, SecureLink DLL build, watchdog build `fa432b5a`, Go agent family, Base contract lookup, `wdcore` watchdog DLL under any one-byte XOR key, PowerShell stager) |
+| `sigma/paladin-loader-nemesiis-rundll32-start.yml` | Sigma | 1 (rundll32 `Start` on a `wdcore` DLL) |
+| `sigma/paladin-loader-nemesiis-run-key.yml` | Sigma | 1 (rundll32 `,Start` command in a Run or Environment value) |
+| `sigma/paladin-loader-nemesiis-base-rpc-dns.yml` | Sigma | 1 (hunting: non-browser process resolving the public Base RPC name) |
+| `host/paladin-loader-nemesiis.ps1` | Host | 1 read-only Windows triage script (watchdog and build processes and modules, files, install folders, services, tasks, Run and Environment values, uninstall entry, credential config files, C2 names and connections) |
+
+### NemesIIS Part 2: protokol-client and its Monero miner
+
+NemesIIS Part 2 of 4: From MIPS to IIS, protokol-client Adds a Monero Miner (report not yet published)
+
+Actor page: [actors/nemesiis-part-2-of-4-from-mips-to-iis-protokol-client-adds-a-monero-miner.md](./actors/nemesiis-part-2-of-4-from-mips-to-iis-protokol-client-adds-a-monero-miner.md)
+
+| File | Type | Rules |
+|------|------|-------|
+| `suricata/protokol-client-nemesiis.rules` | Suricata | 5 (stager fetch of `w32` or `w64` under a 20-character path token, DNS lookups under four discovery domains) |
+| `yara/protokol-client-nemesiis.yar` | YARA | 5 (December `w32` build as delivered and after its runtime rewrite, masked ChaCha20 constant, decrypted `protokol` strings, hunting for XOR-masked crypto constants, PowerShell stager) |
+| `sigma/protokol-client-nemesiis-windows-iis-delivery.yml` | Sigma | 1 (`w3wp.exe` children that download or read Defender detections) |
+| `sigma/protokol-client-nemesiis-windows-files.yml` | Sigma | 1 (install, lock and miner files) |
+| `sigma/protokol-client-nemesiis-windows-registry.yml` | Sigma | 1 (Run value `protokol`, service keys, values pointing at `protokol-client.exe`) |
+| `sigma/protokol-client-nemesiis-windows-miner-launch.yml` | Sigma | 1 (`pk-r.exe` launch or `pk-c.json` configuration) |
+| `host/protokol-client-nemesiis.ps1` | Host | 1 read-only Windows triage script (files, state files, Run values in every user hive, services, WinRing0 driver service, miner process, `dd1.txt`) |
+
 ### WordPress honeypot captures (no engagement report)
 
 Rules for files that Cyfar WordPress honeypots caught but no report covers. Context for each rule is in [yara/misc/README.md](./yara/misc/README.md) and [semgrep/misc/README.md](./semgrep/misc/README.md).
@@ -255,7 +288,7 @@ Rules for files that Cyfar WordPress honeypots caught but no report covers. Cont
 | `yara/misc/wordpress-php-backdoors.yar` | YARA | 6 (`wt_*` WordPress backdoor with its base64 dropper plugin and database dumper, fake Sucuri hidden-administrator plugin, Easypost SEO implant, User-Agent and cookie gated PHP backdoor, `pearcmd.php` `config-create` request body, CSS `@font-face` traversal that drops a PHP file) |
 | `semgrep/misc/wordpress-php.yml` | Semgrep | 8 (request input reaching code or command execution, backdated file times, decoded payload written into `mu-plugins` or a drop-in, hiding a fixed account from administrators, administrator created in code, off-screen SEO link block, function names split into string pieces, and `disable_functions` probing as context) |
 
-**Totals:** 89 Suricata rules, 47 YARA rules, 8 Semgrep rules, 16 Sigma rules, 23 host hunt commands. More rules land as new engagement reports publish.
+**Totals:** 97 Suricata rules, 59 YARA rules, 8 Semgrep rules, 23 Sigma rules, 25 host hunt commands. More rules land as new engagement reports publish.
 
 ## Rule naming
 

@@ -1,0 +1,29 @@
+title: CYFAR MALWARE protokol-client Run value and service registration
+id: 97095c14-bd68-4389-9cc0-e07df67a1dec
+status: experimental
+description: >-
+  Detects registry writes for the protokol-client Windows build's autostarts: a Run value named protokol under
+  HKCU or HKLM, including the WOW6432Node view, a service key whose name starts with protokol (the build
+  contains both protokol and protokol service), or any value whose data points at protokol-client.exe.
+author: Cyfar
+date: 2026-12-16
+references:
+  - https://github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-2-of-4-from-mips-to-iis-protokol-client-adds-a-monero-miner.md
+logsource:
+  product: windows
+  category: registry_set
+detection:
+  selection_run_value:
+    TargetObject|endswith: '\CurrentVersion\Run\protokol'
+  selection_service_key:
+    TargetObject|contains: '\CurrentControlSet\Services\protokol'
+  selection_points_at_binary:
+    Details|contains: '\protokol-client.exe'
+  condition: 1 of selection_*
+falsepositives:
+  - None expected; a legitimate service or Run value with a name starting protokol would match and should be checked
+level: high
+tags:
+  - attack.persistence
+  - attack.t1547.001
+  - attack.t1543.003
