@@ -2,7 +2,7 @@ title: CYFAR MALWARE protokol-client XMRig launch as pk-r.exe with pk-c.json
 id: bb0aa094-0758-41c7-bbde-9d84083079a5
 status: experimental
 description: >-
-  Detects the protokol-client Windows build starting its bundled XMRig: an image named pk-r.exe, or a command line
+  Detects the protokol-client Windows build starting its downloaded XMRig: an image named pk-r.exe, or a command line
   that loads pk-c.json as the miner configuration together with a --threads= count. The bot builds the paths as
   <temp folder>\/pk-r.exe and <temp folder>\/pk-c.json, so the command line carries a backslash followed by a slash.
 author: Cyfar
