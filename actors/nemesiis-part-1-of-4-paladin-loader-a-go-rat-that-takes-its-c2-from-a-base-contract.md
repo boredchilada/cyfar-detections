@@ -1,6 +1,6 @@
 # NemesIIS Part 1 of 4: Paladin Loader, a Go RAT That Takes Its C2 From a Base Contract
 
-Report: not yet published
+Report: [NemesIIS Part 1 of 4: Paladin Loader, a Go RAT That Takes Its C2 From a Base Contract](https://cyfar.ca/engagements/nemesiis-part-1-of-4-paladin-loader-a-go-rat-that-takes-its-c2-from-a-base)
 
 On December 14th, 2026, NemesIIS (CVE-2026-142748) requests from one source carried commands that download two builds of Paladin Loader, a Go RAT for Windows: an EXE that installs as VaultConnect VPN Client and a DLL that installs as SecureLink, started by a PowerShell stager. Both builds read their C2 address from `panelAddress()` on a Base contract through the public Base RPC and carry the same `wdcore` watchdog DLL.
 
