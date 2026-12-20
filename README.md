@@ -34,10 +34,12 @@ sigma/             Sigma rules for process-creation, registry-set, and file-crea
 semgrep/           Semgrep/Opengrep rules for source code
   misc/            Rules from honeypot captures with no engagement report
 host/              Shell and PowerShell hunt scripts for post-compromise triage
+tools/             Investigation tools, such as the EtherHiding contract extractor and inspector (see tools/README.md)
 tests/
   fixtures/        YAML test cases (positive + negative) per Suricata rule
   benign-corpus/   Normal-traffic specs for false positive testing
   host/            Tests for the PowerShell host script (mocked cmdlets)
+  tools/           Offline tests for the investigation tools
   sigma/           Sigma fixtures, benign events and the ECS field mapping
   yara/            YARA fixtures and yara_validate.py, the runner that scans them
   validate.py      Test runner: builds pcaps, replays through Suricata, checks SIDs
