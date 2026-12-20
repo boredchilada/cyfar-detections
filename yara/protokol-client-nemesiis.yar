@@ -5,7 +5,7 @@ rule CYFAR_MALWARE_ProtokolClient_Masked_ChaCha20
         category = "malware"
         description = "protokol-client builds that store the ChaCha20 constant 'expand 32-byte k' XORed with 0xA5 and unmask it at first use. Seen byte-identical in the October 2026 MIPS ELF build, the November 2026 x86-64, i686 and AArch64 ELF builds, and the December 2026 Windows PE32 build."
         date = "2026-12-16"
-        reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-2-of-4-from-mips-to-iis-protokol-client-adds-a-monero-miner.md"
+        reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-2-of-4-protokol-client-a-p2p-bot-that-runs-xmrig.md"
 
     strings:
         // "expand 32-byte k" XOR 0xA5
@@ -22,7 +22,7 @@ rule CYFAR_MALWARE_ProtokolClient_W32_December_2026_Build
         category = "malware"
         description = "The December 2026 Windows PE32 protokol-client build, as delivered and after it rewrites its own copy at runtime. The delivered file carries its encrypted domain list, XOR mask and string-table key; the rewritten copy re-encrypts those but keeps the two unmasking routines and their fixed addresses. For file scans and process dumps: filesize is undefined in a live process scan, so the rule cannot match there."
         date = "2026-12-16"
-        reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-2-of-4-from-mips-to-iis-protokol-client-adds-a-monero-miner.md"
+        reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-2-of-4-protokol-client-a-p2p-bot-that-runs-xmrig.md"
         sha256 = "197d8ac30ee42dc19a2bb0966dae0206266f1041151140c291e0bb86ac498d2b"
 
     strings:
@@ -48,7 +48,7 @@ rule CYFAR_MALWARE_ProtokolClient_Decrypted_Strings
         category = "malware"
         description = "Decrypted protokol-client string table in a process memory dump or an unpacked copy: six or more NUL-terminated protokol names (state files, install names, protocol labels). The binaries on disk keep these strings ChaCha20-encrypted, so this rule is for memory and decrypted dumps."
         date = "2026-12-16"
-        reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-2-of-4-from-mips-to-iis-protokol-client-adds-a-monero-miner.md"
+        reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-2-of-4-protokol-client-a-p2p-bot-that-runs-xmrig.md"
 
     strings:
         $s01 = ".protokol-instances\x00"
@@ -88,7 +88,7 @@ rule CYFAR_HUNTING_ProtokolClient_XOR_Masked_Crypto_Constants
         category = "info"
         description = "Hunting: a PE or ELF that stores the ChaCha20 constant or the Ed25519 signature domain string XORed with a single byte, the masking protokol-client uses (0xA5 in the known builds). Catches a build that changes the mask byte; also catches unrelated software that masks the same constants, so review each hit."
         date = "2026-12-16"
-        reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-2-of-4-from-mips-to-iis-protokol-client-adds-a-monero-miner.md"
+        reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-2-of-4-protokol-client-a-p2p-bot-that-runs-xmrig.md"
 
     strings:
         $sigma = "expand 32-byte k" xor(0x01-0xff)
@@ -105,7 +105,7 @@ rule CYFAR_MALWARE_ProtokolClient_PowerShell_Stager
         category = "malware"
         description = "PowerShell stager sent as -EncodedCommand through NemesIIS in December 2026: picks w64 or w32 from the processor architecture, downloads it from an IP-literal host under a 20-character path token with the proxy disabled, writes an 8-hex-digit .exe into the first writable temp folder, and starts it hidden or through WMI."
         date = "2026-12-16"
-        reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-2-of-4-from-mips-to-iis-protokol-client-adds-a-monero-miner.md"
+        reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-2-of-4-protokol-client-a-p2p-bot-that-runs-xmrig.md"
         sha256 = "262c4c7d2b7b2b02df46203caa83289c421b2182f59e74f1d8f009bc2757249b"
 
     strings:

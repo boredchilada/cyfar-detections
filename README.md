@@ -22,7 +22,7 @@ Each rule traces back to a specific engagement on the blog. The report has the c
 - ["give me the mcp token": An ARTEX-Linked Operator Hunts Cloud and AI Keys](./actors/ai-agent-credential-hunter.md)
 - [Four Ways to Stage One Implant: s1n-1.5 Against an Exposed Docker API](./actors/four-ways-to-stage-one-implant-s1n-1-5-against-an-exposed-docker-api.md) (report not yet published)
 - [NemesIIS Part 1 of 4: Paladin Loader, a Go RAT That Takes Its C2 From a Base Contract](./actors/nemesiis-part-1-of-4-paladin-loader-a-go-rat-that-takes-its-c2-from-a-base-contract.md)
-- [NemesIIS Part 2 of 4: From MIPS to IIS, protokol-client Adds a Monero Miner](./actors/nemesiis-part-2-of-4-from-mips-to-iis-protokol-client-adds-a-monero-miner.md) (report not yet published)
+- [NemesIIS Part 2 of 4: protokol-client, a P2P Bot That Runs XMRig](./actors/nemesiis-part-2-of-4-protokol-client-a-p2p-bot-that-runs-xmrig.md) (report not yet published)
 
 ## What's in here
 
@@ -265,9 +265,9 @@ Actor page: [actors/nemesiis-part-1-of-4-paladin-loader-a-go-rat-that-takes-its-
 
 ### NemesIIS Part 2: protokol-client and its Monero miner
 
-NemesIIS Part 2 of 4: From MIPS to IIS, protokol-client Adds a Monero Miner (report not yet published)
+NemesIIS Part 2 of 4: protokol-client, a P2P Bot That Runs XMRig (report not yet published)
 
-Actor page: [actors/nemesiis-part-2-of-4-from-mips-to-iis-protokol-client-adds-a-monero-miner.md](./actors/nemesiis-part-2-of-4-from-mips-to-iis-protokol-client-adds-a-monero-miner.md)
+Actor page: [actors/nemesiis-part-2-of-4-protokol-client-a-p2p-bot-that-runs-xmrig.md](./actors/nemesiis-part-2-of-4-protokol-client-a-p2p-bot-that-runs-xmrig.md)
 
 | File | Type | Rules |
 |------|------|-------|

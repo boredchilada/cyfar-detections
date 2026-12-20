@@ -1,5 +1,5 @@
 # CYFAR HUNTING protokol-client Windows host triage
-# https://github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-2-of-4-from-mips-to-iis-protokol-client-adds-a-monero-miner.md
+# https://github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-2-of-4-protokol-client-a-p2p-bot-that-runs-xmrig.md
 # Read-only triage for the protokol-client Windows build delivered through NemesIIS: install, lock, state and
 # miner files, stager-style downloads, the Defender read-back file dd1.txt, Run values in HKLM and in every user
 # hive (including IIS application pool identities), services, the WinRing0 driver service XMRig registers, and

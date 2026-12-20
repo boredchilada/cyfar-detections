@@ -1,10 +1,10 @@
-# NemesIIS Part 2 of 4: From MIPS to IIS, protokol-client Adds a Monero Miner
+# NemesIIS Part 2 of 4: protokol-client, a P2P Bot That Runs XMRig
 
 Report: not yet published
 
 Part 2 of 4 in the NemesIIS series.
 
-On December 16th, 2026, one source exploited NemesIIS (CVE-2026-142748) on an internet-facing IIS server and sent PowerShell, `curl.exe` and `certutil` commands that downloaded `w32` from `/<20-character token>/w32` on its own address. `w32` is a 32-bit Windows build of `protokol-client`. It stores the ChaCha20 constant XORed with `0xA5`, finds peers through DNS TXT lookups under four discovery domains and BitTorrent DHT, and downloads and runs XMRig as `pk-r.exe` with `pk-c.json`. The bot rewrites its own file at runtime, so the running copy has a different hash from the download. These rules cover the delivered build and its rewritten copy, the stagers, the stager fetch, the discovery lookups, the IIS worker commands, the bot's file, registry and miner-launch names, the decrypted string table in memory, and the masked constant shared with the October MIPS build and the November x86-64, i686 and AArch64 Linux builds.
+On December 16th, 2026, one source sent NemesIIS (CVE-2026-142748) requests to an internet-facing IIS server carrying PowerShell, `curl.exe` and `certutil` commands that download `w32` from `/<20-character token>/w32` on its own address. `w32` is a 32-bit Windows build of `protokol-client`. It stores the ChaCha20 constant XORed with `0xA5`, finds peers through DNS TXT lookups under four discovery domains and BitTorrent DHT, and downloads and runs XMRig as `pk-r.exe` with `pk-c.json`. The bot rewrites its own file at runtime, so the running copy has a different hash from the download. These rules cover the delivered build and its rewritten copy, the stagers, the stager fetch, the discovery lookups, the IIS worker commands, the bot's file, registry and miner-launch names, the decrypted string table in memory, and the masked constant shared with the October MIPS build and the November x86-64, i686 and AArch64 Linux builds.
 
 ## Rules
 

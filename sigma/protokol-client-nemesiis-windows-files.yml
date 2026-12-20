@@ -8,7 +8,7 @@ description: >-
 author: Cyfar
 date: 2026-12-16
 references:
-  - https://github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-2-of-4-from-mips-to-iis-protokol-client-adds-a-monero-miner.md
+  - https://github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-2-of-4-protokol-client-a-p2p-bot-that-runs-xmrig.md
 logsource:
   product: windows
   category: file_event
