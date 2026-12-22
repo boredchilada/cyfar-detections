@@ -1,0 +1,173 @@
+# Packets are built from the domain name in each case.
+name: StageRunner 1000956005 - upload domain tls sni
+rule: alert tls $HOME_NET any -> $EXTERNAL_NET any (msg:"CYFAR C2 StageRunner upload domain 666111syturs.shop TLS SNI"; flow:to_server,established; tls.sni; dotprefix; content:".666111syturs.shop"; nocase; endswith; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-4-of-4-stagerunner-a-loader-for-an-iis-backdoor.md; classtype:trojan-activity; priority:1; sid:1000956005; rev:1; metadata:created_at 2026_12_21, updated_at 2026_12_21;)
+tests:
+- name: name from the loader or StageRunner code
+  expected_sids:
+  - 1000956005
+  class: malicious
+  provenance: derived
+  targets:
+  - suricata:1000956005
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 203.0.113.80
+    port: 443
+    raw_hex: 16030100490100004503030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20000002c02f0100001a0000001600140000113636363131317379747572732e73686f70
+- name: subdomain
+  expected_sids:
+  - 1000956005
+  class: edge
+  provenance: synthetic
+  targets:
+  - suricata:1000956005
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 203.0.113.80
+    port: 443
+    raw_hex: 160301004d0100004903030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20000002c02f0100001e0000001a001800001563646e2e3636363131317379747572732e73686f70
+- name: deep subdomain
+  expected_sids:
+  - 1000956005
+  class: edge
+  provenance: synthetic
+  targets:
+  - suricata:1000956005
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 203.0.113.80
+    port: 443
+    raw_hex: 160301004f0100004b03030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20000002c02f010000200000001c001a000017612e622e632e3636363131317379747572732e73686f70
+- name: mixed case
+  expected_sids:
+  - 1000956005
+  class: edge
+  provenance: synthetic
+  targets:
+  - suricata:1000956005
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 203.0.113.80
+    port: 443
+    raw_hex: 16030100490100004503030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20000002c02f0100001a0000001600140000113636363131317359745572532e53484f50
+- name: longer label that ends the same
+  expected_sids: []
+  class: benign
+  provenance: synthetic
+  targets:
+  - suricata:1000956005
+  near_miss: different registered domain
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 203.0.113.80
+    port: 443
+    raw_hex: 160301004c0100004803030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20000002c02f0100001d0000001900170000146e6f743636363131317379747572732e73686f70
+- name: name inside another zone
+  expected_sids: []
+  class: benign
+  provenance: synthetic
+  targets:
+  - suricata:1000956005
+  near_miss: subdomain of example.com
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 203.0.113.80
+    port: 443
+    raw_hex: 16030100550100005103030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20000002c02f0100002600000022002000001d3636363131317379747572732e73686f702e6578616d706c652e636f6d
+- name: hyphenated label that ends the same
+  expected_sids: []
+  class: benign
+  provenance: synthetic
+  targets:
+  - suricata:1000956005
+  near_miss: different registered domain
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 203.0.113.80
+    port: 443
+    raw_hex: 160301004c0100004803030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20000002c02f0100001d0000001900170000146d792d3636363131317379747572732e73686f70
+- name: same label under another TLD
+  expected_sids: []
+  class: benign
+  provenance: synthetic
+  targets:
+  - suricata:1000956005
+  near_miss: other top-level domain
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 203.0.113.80
+    port: 443
+    raw_hex: 16030100480100004403030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20000002c02f010000190000001500130000103636363131317379747572732e636f6d
+- name: ordinary name
+  expected_sids: []
+  class: benign
+  provenance: synthetic
+  targets:
+  - suricata:1000956005
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 203.0.113.80
+    port: 443
+    raw_hex: 16030100470100004303030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20000002c02f0100001800000014001200000f7777772e6578616d706c652e636f6d
+- name: ClientHello split inside the server name
+  expected_sids:
+  - 1000956005
+  class: edge
+  provenance: synthetic
+  targets:
+  - suricata:1000956005
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 203.0.113.80
+    port: 443
+    raw_hex_segments:
+    - 16030100490100004503030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20000002c02f0100001a000000160014000011363636313131737974
+    - 7572732e73686f70
+- name: ClientHello without a server name
+  expected_sids: []
+  class: edge
+  provenance: synthetic
+  targets:
+  - suricata:1000956005
+  out_of_scope: no name to read
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 203.0.113.80
+    port: 443
+    raw_hex: 16030100330100002f03030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20000002c02f0100000400170000
+- name: Encrypted Client Hello with a public outer name
+  expected_sids: []
+  class: edge
+  provenance: synthetic
+  targets:
+  - suricata:1000956005
+  out_of_scope: the real name is encrypted
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 203.0.113.80
+    port: 443
+    raw_hex: 16030100580100005403030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20000002c02f01000029000000170015000012636c6f7564666c6172652d6563682e636f6dfe0d000a00000000000000000000
+- name: ClientHello cut off inside the server name
+  expected_sids: []
+  class: edge
+  provenance: synthetic
+  targets:
+  - suricata:1000956005
+  out_of_scope: malformed record, never completed
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 203.0.113.80
+    port: 443
+    raw_hex: 16030100490100004503030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20000002c02f0100001a0000001600140000113636363131317379747572
+- name: HTTP on port 443 that names the domain
+  expected_sids: []
+  class: edge
+  provenance: synthetic
+  targets:
+  - suricata:1000956005
+  out_of_scope: not TLS
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 203.0.113.80
+    port: 443
+    raw_hex: 474554202f20485454502f312e310d0a486f73743a203636363131317379747572732e73686f700d0a0d0a

@@ -1,0 +1,128 @@
+rule: stagerunner-nemesiis-temp-aspnet-process.yml
+cases:
+- name: PSf.exe started by the loader in a sandbox run
+  expect: true
+  class: malicious
+  provenance: derived
+  targets:
+  - sigma:stagerunner-nemesiis-temp-aspnet-process
+  event:
+    Image: C:\Windows\Microsoft.NET\Framework64\v4.0.30319\Temporary ASP.NET Files\stage\PSf.exe
+    ParentImage: C:\Users\svc_web\AppData\Local\Temp\s.exe
+    CommandLine: '"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\Temporary ASP.NET Files\stage\PSf.exe" -i -c x'
+- name: PSf.exe started by the IIS worker process
+  expect: true
+  class: malicious
+  provenance: derived
+  targets:
+  - sigma:stagerunner-nemesiis-temp-aspnet-process
+  event:
+    Image: C:\Windows\Microsoft.NET\Framework64\v4.0.30319\Temporary ASP.NET Files\stage\PSf.exe
+    ParentImage: C:\Windows\System32\inetsrv\w3wp.exe
+    CommandLine: '"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\Temporary ASP.NET Files\stage\PSf.exe" -i -c x'
+- name: renamed tool in another subfolder
+  expect: true
+  class: edge
+  provenance: synthetic
+  targets:
+  - sigma:stagerunner-nemesiis-temp-aspnet-process
+  event:
+    Image: C:\Windows\Microsoft.NET\Framework64\v4.0.30319\Temporary ASP.NET Files\root\a1b2c3\upd.exe
+    ParentImage: C:\Windows\System32\inetsrv\w3wp.exe
+    CommandLine: upd.exe
+- name: 32-bit framework folder
+  expect: true
+  class: edge
+  provenance: synthetic
+  targets:
+  - sigma:stagerunner-nemesiis-temp-aspnet-process
+  event:
+    Image: C:\Windows\Microsoft.NET\Framework\v4.0.30319\Temporary ASP.NET Files\stage\PSf.exe
+    ParentImage: C:\Windows\System32\inetsrv\w3wp.exe
+    CommandLine: PSf.exe -i -c x
+- name: older framework version and upper case path
+  expect: true
+  class: edge
+  provenance: synthetic
+  targets:
+  - sigma:stagerunner-nemesiis-temp-aspnet-process
+  event:
+    Image: C:\WINDOWS\MICROSOFT.NET\FRAMEWORK64\V2.0.50727\TEMPORARY ASP.NET FILES\STAGE\A.EXE
+    ParentImage: C:\Windows\System32\inetsrv\w3wp.exe
+    CommandLine: a.exe
+- name: 8.3 short folder name in the image path
+  expect: false
+  class: edge
+  provenance: synthetic
+  targets:
+  - sigma:stagerunner-nemesiis-temp-aspnet-process
+  out_of_scope: Sysmon normally records the long path; an image path that keeps the short name is not matched
+  event:
+    Image: C:\Windows\Microsoft.NET\Framework64\v4.0.30319\TEMPOR~1\stage\PSf.exe
+    ParentImage: C:\Windows\System32\inetsrv\w3wp.exe
+    CommandLine: PSf.exe -i -c x
+- name: tool copied to the Windows temp folder
+  expect: false
+  class: edge
+  provenance: synthetic
+  targets:
+  - sigma:stagerunner-nemesiis-temp-aspnet-process
+  out_of_scope: another drop folder; the YARA rule covers the file
+  event:
+    Image: C:\Windows\Temp\PSf.exe
+    ParentImage: C:\Windows\System32\inetsrv\w3wp.exe
+    CommandLine: PSf.exe -i -c x
+- name: shadow copy of a helper program shipped in a site's bin folder
+  expect: true
+  class: suspicious
+  provenance: synthetic
+  targets:
+  - sigma:stagerunner-nemesiis-temp-aspnet-process
+  event:
+    Image: C:\Windows\Microsoft.NET\Framework64\v4.0.30319\Temporary ASP.NET Files\root\5f3a9c21\8e1d77b0\assembly\dl3\44c0e1aa\report.exe
+    ParentImage: C:\Windows\System32\inetsrv\w3wp.exe
+    CommandLine: report.exe /render 42
+- name: C# compiler writing a page DLL into the folder
+  expect: false
+  class: benign
+  provenance: synthetic
+  targets:
+  - sigma:stagerunner-nemesiis-temp-aspnet-process
+  near_miss: the folder is in the command line, not the image path
+  event:
+    Image: C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe
+    ParentImage: C:\Windows\System32\inetsrv\w3wp.exe
+    CommandLine: '"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /t:library /out:"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\Temporary ASP.NET Files\root\5f3a9c21\8e1d77b0\App_Web_x1.dll" @"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\Temporary ASP.NET Files\root\5f3a9c21\8e1d77b0\x1.cmdline"'
+- name: VB compiler during a normal page compile
+  expect: false
+  class: benign
+  provenance: synthetic
+  targets:
+  - sigma:stagerunner-nemesiis-temp-aspnet-process
+  near_miss: the folder is in the command line
+  event:
+    Image: C:\Windows\Microsoft.NET\Framework64\v4.0.30319\vbc.exe
+    ParentImage: C:\Windows\System32\inetsrv\w3wp.exe
+    CommandLine: '"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\vbc.exe" @"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\Temporary ASP.NET Files\root\5f3a9c21\x2.cmdline"'
+- name: resource converter started by the compiler
+  expect: false
+  class: benign
+  provenance: synthetic
+  targets:
+  - sigma:stagerunner-nemesiis-temp-aspnet-process
+  near_miss: the folder is in the command line
+  event:
+    Image: C:\Windows\Microsoft.NET\Framework64\v4.0.30319\cvtres.exe
+    ParentImage: C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe
+    CommandLine: cvtres.exe /OUT:"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\Temporary ASP.NET Files\root\RES1.tmp"
+- name: administrator lists the folder
+  expect: false
+  class: benign
+  provenance: synthetic
+  targets:
+  - sigma:stagerunner-nemesiis-temp-aspnet-process
+  near_miss: same folder as an argument
+  event:
+    Image: C:\Windows\System32\cmd.exe
+    ParentImage: C:\Windows\explorer.exe
+    CommandLine: cmd.exe /c dir "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\Temporary ASP.NET Files\stage"

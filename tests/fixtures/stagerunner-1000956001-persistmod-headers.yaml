@@ -1,0 +1,225 @@
+name: PersistMod 1000956001 - IIS module command headers
+rule: alert http any any -> $HOME_NET any (msg:"CYFAR C2 PersistMod IIS module command header"; flow:to_server,established; http.header_names; content:"|0d 0a|X-Persist-Key|0d 0a|"; nocase; content:"|0d 0a|X-Persist-Cmd|0d 0a|"; nocase; fast_pattern; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-4-of-4-stagerunner-a-loader-for-an-iis-backdoor.md; classtype:trojan-activity; priority:1; sid:1000956001; rev:1; metadata:created_at 2026_12_21, updated_at 2026_12_21;)
+tests:
+- name: command request as the recovered module expects it
+  expected_sids:
+  - 1000956001
+  class: malicious
+  provenance: derived
+  targets:
+  - suricata:1000956001
+  request:
+    client_ip: 198.51.100.10
+    server_ip: 10.0.0.2
+    port: 80
+    method: GET
+    uri: /
+    host: 203.0.113.10
+    headers:
+      X-Persist-Key: Ab3#xY7
+      X-Persist-Cmd: whoami
+- name: command request with a page path and browser User-Agent
+  expected_sids:
+  - 1000956001
+  class: malicious
+  provenance: derived
+  targets:
+  - suricata:1000956001
+  request:
+    client_ip: 198.51.100.10
+    server_ip: 10.0.0.2
+    port: 80
+    method: GET
+    uri: /orders/default.aspx?id=42
+    host: 203.0.113.10
+    headers:
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+      X-Persist-Key: Ab3#xY7
+      Accept: '*/*'
+      X-Persist-Cmd: dir C:\inetpub
+- name: changed key value
+  expected_sids:
+  - 1000956001
+  class: edge
+  provenance: synthetic
+  targets:
+  - suricata:1000956001
+  request:
+    client_ip: 198.51.100.10
+    server_ip: 10.0.0.2
+    port: 80
+    method: GET
+    uri: /
+    host: 203.0.113.10
+    headers:
+      X-Persist-Key: another-key
+      X-Persist-Cmd: hostname
+- name: lower-case header names
+  expected_sids:
+  - 1000956001
+  class: edge
+  provenance: synthetic
+  targets:
+  - suricata:1000956001
+  request:
+    client_ip: 198.51.100.10
+    server_ip: 10.0.0.2
+    port: 80
+    method: GET
+    uri: /
+    host: 203.0.113.10
+    headers:
+      x-persist-key: Ab3#xY7
+      x-persist-cmd: whoami
+- name: upper-case names and reversed order
+  expected_sids:
+  - 1000956001
+  class: edge
+  provenance: synthetic
+  targets:
+  - suricata:1000956001
+  request:
+    client_ip: 198.51.100.10
+    server_ip: 10.0.0.2
+    port: 80
+    method: GET
+    uri: /
+    host: 203.0.113.10
+    headers:
+      X-PERSIST-CMD: whoami
+      X-PERSIST-KEY: Ab3#xY7
+- name: POST with other headers between the two
+  expected_sids:
+  - 1000956001
+  class: edge
+  provenance: synthetic
+  targets:
+  - suricata:1000956001
+  request:
+    client_ip: 198.51.100.10
+    server_ip: 10.0.0.2
+    port: 80
+    method: POST
+    uri: /
+    host: 203.0.113.10
+    headers:
+      X-Persist-Key: Ab3#xY7
+      Accept: '*/*'
+      Cookie: a=b
+      X-Persist-Cmd: whoami
+- name: key header with an empty command value
+  expected_sids:
+  - 1000956001
+  class: edge
+  provenance: synthetic
+  targets:
+  - suricata:1000956001
+  request:
+    client_ip: 198.51.100.10
+    server_ip: 10.0.0.2
+    port: 80
+    method: GET
+    uri: /
+    host: 203.0.113.10
+    headers:
+      X-Persist-Key: Ab3#xY7
+      X-Persist-Cmd: ''
+- name: request with the key header alone
+  expected_sids: []
+  class: suspicious
+  provenance: synthetic
+  targets:
+  - suricata:1000956001
+  request:
+    client_ip: 198.51.100.10
+    server_ip: 10.0.0.2
+    port: 80
+    method: GET
+    uri: /
+    host: 203.0.113.10
+    headers:
+      X-Persist-Key: Ab3#xY7
+- name: renamed headers in a rebuilt module
+  expected_sids: []
+  class: edge
+  provenance: synthetic
+  targets:
+  - suricata:1000956001
+  out_of_scope: a rebuild with other header names needs the YARA rule and the host script
+  request:
+    client_ip: 198.51.100.10
+    server_ip: 10.0.0.2
+    port: 80
+    method: GET
+    uri: /
+    host: 203.0.113.10
+    headers:
+      X-Sess-Key: Ab3#xY7
+      X-Sess-Cmd: whoami
+- name: ordinary page request
+  expected_sids: []
+  class: benign
+  provenance: synthetic
+  targets:
+  - suricata:1000956001
+  near_miss: same method and server, no X-Persist headers
+  request:
+    client_ip: 198.51.100.10
+    server_ip: 10.0.0.2
+    port: 80
+    method: GET
+    uri: /default.aspx
+    host: 203.0.113.10
+    headers:
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+      Accept: text/html
+- name: persistence headers from an unrelated application
+  expected_sids: []
+  class: benign
+  provenance: synthetic
+  targets:
+  - suricata:1000956001
+  near_miss: names start with X-Persist but are longer
+  request:
+    client_ip: 198.51.100.10
+    server_ip: 10.0.0.2
+    port: 80
+    method: GET
+    uri: /
+    host: 203.0.113.10
+    headers:
+      X-Persist-Session: '1'
+      X-Persist-Keys: a,b
+      X-Persist-Command: save
+- name: header names quoted in a URL
+  expected_sids: []
+  class: benign
+  provenance: synthetic
+  targets:
+  - suricata:1000956001
+  near_miss: both names appear in the query string
+  request:
+    client_ip: 198.51.100.10
+    server_ip: 10.0.0.2
+    port: 80
+    method: GET
+    uri: /search?q=X-Persist-Key+X-Persist-Cmd
+    host: 203.0.113.10
+    headers:
+      Accept: '*/*'
+- name: header names inside another header's value
+  expected_sids: []
+  class: benign
+  provenance: synthetic
+  targets:
+  - suricata:1000956001
+  near_miss: both names appear as a header value
+  request:
+    client_ip: 198.51.100.10
+    server_ip: 10.0.0.2
+    port: 80
+    method: OPTIONS
+    uri: /
+    host: 203.0.113.10
+    headers:
+      Access-Control-Request-Headers: X-Persist-Key, X-Persist-Cmd

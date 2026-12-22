@@ -1,0 +1,37 @@
+title: CYFAR EXPLOIT NemesIIS request path that loads a .NET assembly
+id: 3d1c2a57-8e0b-4f0e-9a4f-7c2b61d95601
+status: experimental
+description: >-
+  Detects a request path in the IIS log that holds a call to Reflection.Assembly.Load, the code the StageRunner loader
+  request injects through NemesIIS (CVE-2026-142748). The loader request sends that call without URL-encoding. IIS
+  logs the path decoded, and a site that runs ASP.NET logs it without the cookieless (X(A)) part. A match shows an
+  attempt, whatever the status code. A log reader that treats the character U+2028 as a line break cuts the path
+  before the call. HTTP.sys rejects malformed requests, and by default path segments over 260 characters, before IIS
+  sees them. Those are only in C:\Windows\System32\LogFiles\HTTPERR, which this rule does not read. IIS replaces a log
+  field over 4096 bytes with "...".
+author: Cyfar
+date: 2026-12-21
+references:
+  - https://github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-4-of-4-stagerunner-a-loader-for-an-iis-backdoor.md
+  - https://connect.securonix.com/threat-research-intelligence-62/nemesiis-the-breakout-is-the-signature-694
+  - https://learn.microsoft.com/en-us/troubleshoot/developer/webapps/iis/health-diagnostic-performance/httpsys-registry-windows
+  - https://learn.microsoft.com/en-us/troubleshoot/developer/webapps/iis/health-diagnostic-performance/iis-logs-contain-dots
+logsource:
+  product: windows
+  category: webserver
+detection:
+  selection:
+    cs-uri-stem|contains|all:
+      - 'Reflection.Assembly.Load'
+      - '('
+  condition: selection
+falsepositives:
+  - Vulnerability scanners and penetration tests that send NemesIIS requests
+  - A documentation site that puts .NET method signatures with parentheses in its page paths
+level: medium
+tags:
+  - attack.initial-access
+  - attack.t1190
+  - attack.stealth
+  - attack.t1620
+  - cve.2026-142748

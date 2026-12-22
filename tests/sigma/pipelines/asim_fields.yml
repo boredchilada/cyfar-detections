@@ -1,0 +1,31 @@
+name: Field fixes for the Sentinel ASIM tables
+priority: 1
+transformations:
+  # The IIS log path is in the web session table's Url field.
+  - id: asim_iis_path
+    type: field_name_mapping
+    mapping:
+      cs-uri-stem: c-uri
+    rule_conditions:
+      - type: logsource
+        product: windows
+        category: webserver
+  # The pySigma mapping also names TargetProcessFilename, which is not in the process table, so the conversion stops.
+  - id: asim_original_file_name
+    type: field_name_mapping
+    mapping:
+      OriginalFileName: TargetProcessFileOriginalName
+    rule_conditions:
+      - type: logsource
+        product: windows
+        category: process_creation
+  # The pySigma mapping puts the full path into TargetFileName, which holds a bare file name, and the writing program
+  # into TargetFilePath, which is the written file. Schema: learn.microsoft.com/azure/sentinel/normalization-schema-file-event
+  - id: asim_file_event_paths
+    type: field_name_mapping
+    mapping:
+      TargetFilename: TargetFilePath
+      Image: ActingProcessName
+    rule_conditions:
+      - type: logsource
+        category: file_event

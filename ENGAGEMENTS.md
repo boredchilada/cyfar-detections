@@ -21,6 +21,7 @@ Which rules came from which published engagement.
 | Four Ways to Stage One Implant: s1n-1.5 Against an Exposed Docker API (not yet published) | [actors/four-ways-to-stage-one-implant-s1n-1-5-against-an-exposed-docker-api.md](./actors/four-ways-to-stage-one-implant-s1n-1-5-against-an-exposed-docker-api.md) | 8 | 2 | 2 | 1 | 13 |
 | [NemesIIS Part 1 of 4: Paladin Loader, a Go RAT That Takes Its C2 From a Base Contract](https://cyfar.ca/engagements/nemesiis-part-1-of-4-paladin-loader-a-go-rat-that-takes-its-c2-from-a-base) | [actors/nemesiis-part-1-of-4-paladin-loader-a-go-rat-that-takes-its-c2-from-a-base-contract.md](./actors/nemesiis-part-1-of-4-paladin-loader-a-go-rat-that-takes-its-c2-from-a-base-contract.md) | 3 | 7 | 3 | 1 | 14 |
 | NemesIIS Part 2 of 4: protokol-client, a P2P Bot That Runs XMRig (not yet published) | [actors/nemesiis-part-2-of-4-protokol-client-a-p2p-bot-that-runs-xmrig.md](./actors/nemesiis-part-2-of-4-protokol-client-a-p2p-bot-that-runs-xmrig.md) | 5 | 5 | 4 | 1 | 15 |
+| NemesIIS Part 4 of 4: StageRunner, a Loader for an IIS Backdoor (not yet published) | [actors/nemesiis-part-4-of-4-stagerunner-a-loader-for-an-iis-backdoor.md](./actors/nemesiis-part-4-of-4-stagerunner-a-loader-for-an-iis-backdoor.md) | 5 | 3 | 4 | 1 | 13 |
 
 The TDGate report also cites Suricata SID `1000844001`, which is counted once under the earlier Ivanti Sentry report.
 

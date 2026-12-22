@@ -1,0 +1,26 @@
+title: CYFAR MALWARE Executable started from Temporary ASP.NET Files
+id: 6a0f3f3c-9d6e-4c1b-8b7e-52f1d0c4a956
+status: experimental
+description: >-
+  Detects a program started from the Temporary ASP.NET Files folder. ASP.NET keeps compiled page DLLs there, and the
+  compilers that write them run from the .NET Framework folder. StageRunner, a loader delivered through NemesIIS,
+  saves a modified PrintSpoofer as stage\PSf.exe in that folder and starts it.
+author: Cyfar
+date: 2026-12-21
+references:
+  - https://github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-4-of-4-stagerunner-a-loader-for-an-iis-backdoor.md
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection:
+    Image|contains: '\Temporary ASP.NET Files\'
+  condition: selection
+falsepositives:
+  - A web application that ships a helper program in its bin folder and runs the shadow copy ASP.NET makes of it; check the program and the site it belongs to
+level: high
+tags:
+  - attack.initial-access
+  - attack.t1190
+  - attack.privilege-escalation
+  - attack.t1134.001

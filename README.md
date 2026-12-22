@@ -23,6 +23,7 @@ Each rule traces back to a specific engagement on the blog. The report has the c
 - [Four Ways to Stage One Implant: s1n-1.5 Against an Exposed Docker API](./actors/four-ways-to-stage-one-implant-s1n-1-5-against-an-exposed-docker-api.md) (report not yet published)
 - [NemesIIS Part 1 of 4: Paladin Loader, a Go RAT That Takes Its C2 From a Base Contract](./actors/nemesiis-part-1-of-4-paladin-loader-a-go-rat-that-takes-its-c2-from-a-base-contract.md)
 - [NemesIIS Part 2 of 4: protokol-client, a P2P Bot That Runs XMRig](./actors/nemesiis-part-2-of-4-protokol-client-a-p2p-bot-that-runs-xmrig.md) (report not yet published)
+- [NemesIIS Part 4 of 4: StageRunner, a Loader for an IIS Backdoor](./actors/nemesiis-part-4-of-4-stagerunner-a-loader-for-an-iis-backdoor.md) (report not yet published)
 
 ## What's in here
 
@@ -30,7 +31,7 @@ Each rule traces back to a specific engagement on the blog. The report has the c
 suricata/          .rules files, one per engagement
 yara/              YARA rules for file-level detection
   misc/            YARA rules from honeypot captures with no engagement report
-sigma/             Sigma rules for process-creation, registry-set, and file-creation logs
+sigma/             Sigma rules for process-creation, registry-set, file-creation, DNS and IIS logs
 semgrep/           Semgrep/Opengrep rules for source code
   misc/            Rules from honeypot captures with no engagement report
 host/              Shell and PowerShell hunt scripts for post-compromise triage
@@ -281,6 +282,22 @@ Actor page: [actors/nemesiis-part-2-of-4-protokol-client-a-p2p-bot-that-runs-xmr
 | `sigma/protokol-client-nemesiis-windows-miner-launch.yml` | Sigma | 1 (`pk-r.exe` launch or `pk-c.json` configuration) |
 | `host/protokol-client-nemesiis.ps1` | Host | 1 read-only Windows triage script (files, state files, Run values in every user hive, services, WinRing0 driver service, miner process, `dd1.txt`) |
 
+### NemesIIS Part 4: StageRunner and the PersistMod IIS module
+
+NemesIIS Part 4 of 4: StageRunner, a Loader for an IIS Backdoor (report not yet published)
+
+Actor page: [actors/nemesiis-part-4-of-4-stagerunner-a-loader-for-an-iis-backdoor.md](./actors/nemesiis-part-4-of-4-stagerunner-a-loader-for-an-iis-backdoor.md)
+
+| File | Type | Rules |
+|------|------|-------|
+| `suricata/stagerunner-nemesiis.rules` | Suricata | 5 (request with both PersistMod command headers, which needs TLS inspection or plain HTTP; DNS query and TLS server name for the download and upload domains, which need no decryption) |
+| `yara/stagerunner-nemesiis.yar` | YARA | 3 (StageRunner loader, PersistMod IIS module, modified PrintSpoofer that installs it) |
+| `sigma/stagerunner-nemesiis-temp-aspnet-process.yml` | Sigma | 1 (program started from `Temporary ASP.NET Files`) |
+| `sigma/stagerunner-nemesiis-windows-files.yml` | Sigma | 1 (Windows `file_event` for `PSf.exe`, `loot`, `PersistMod.dll`, or a `web.config` written from the compile folder) |
+| `sigma/stagerunner-nemesiis-domain-lookup.yml` | Sigma | 1 (Windows `dns_query` for the download and upload domains) |
+| `sigma/stagerunner-nemesiis-iis-log.yml` | Sigma | 1 (IIS log path that calls `Reflection.Assembly.Load`) |
+| `host/stagerunner-nemesiis.ps1` | Host | 1 read-only IIS triage script (module entries, `bin` DLLs, tool folder, running installer, ASP.NET's copy of a loaded module, cleared logs) |
+
 ### WordPress honeypot captures (no engagement report)
 
 Rules for files that Cyfar WordPress honeypots caught but no report covers. Context for each rule is in [yara/misc/README.md](./yara/misc/README.md) and [semgrep/misc/README.md](./semgrep/misc/README.md).
@@ -386,7 +403,17 @@ docker compose run --rm sigma-convert     # converts every rule to Splunk, Elast
 docker compose run --rm naming-check      # rule names, metadata and actor page links across the repo
 ```
 
-`sigma-convert` writes each rule's queries to `tests/output/sigma/converted/<rule>/`: Splunk CIM, Elastic Lucene, EQL and ES|QL (with the ECS mapping in `tests/sigma/pipelines/ecs_linux.yml`), Microsoft Defender XDR and Sentinel ASIM. A converted query is only as good as its field mapping; check field names against your own data before deploying it.
+`sigma-convert` writes each rule's queries to `tests/output/sigma/converted/<rule>/`: Splunk CIM, Elastic Lucene, EQL and ES|QL (with the ECS mapping in `tests/sigma/pipelines/ecs_linux.yml`), Microsoft Defender XDR and Sentinel ASIM. A converted query is only as good as its field mapping; check field names against your own data before deploying it. A target that has no table for a rule's log source, no signature fields for an image-load rule, or (in Splunk) no field for the program that wrote a file, is reported as `SKIP`; a misspelled field still fails. `tests/sigma/test_convert_exemption.py` checks that:
+
+```bash
+docker compose run --rm --entrypoint python3 -v "$PWD/sigma:/work:ro" -w /work sigma-convert -B test_convert_exemption.py
+```
+
+pySigma's own output needs three corrections, which `sigma-convert` makes: file paths go into the right Sentinel ASIM fields (`tests/sigma/pipelines/asim_fields.yml`), and ES|QL ignores case and escapes backslashes in `LIKE` patterns (`repair_esql` in `tests/sigma/sigma_validate.py`). If you convert a rule yourself, make the same corrections. In Elastic, use ES|QL for the PowerShell rules (`ps_script`), because Elastic stores the script text in a field that EQL cannot search and Lucene searches word by word. Use EQL or ES|QL for the other rules; Lucene compares case and misses text in another case. Do not rely on the Elastic queries of rules with a regular expression (`|re`): they miss events or stop with an error. `sigma-convert` fails on a query that has one of these faults, and `tests/sigma/test_convert_checks.py` tests that check:
+
+```bash
+docker compose run --rm --entrypoint python3 -v "$PWD/sigma:/work:ro" -w /work sigma-convert -B test_convert_checks.py
+```
 
 ### Sigma fixture format
 

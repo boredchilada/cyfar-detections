@@ -1,0 +1,19 @@
+# StageRunner and the PersistMod IIS module, delivered through NemesIIS (CVE-2026-142748)
+# https://github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-4-of-4-stagerunner-a-loader-for-an-iis-backdoor.md
+
+# 1000956001 needs TLS inspection on inbound web traffic, or plain HTTP. A sensor behind the TLS-terminating proxy also works.
+alert http any any -> $HOME_NET any (msg:"CYFAR C2 PersistMod IIS module command header"; flow:to_server,established; http.header_names; content:"|0d 0a|X-Persist-Key|0d 0a|"; nocase; content:"|0d 0a|X-Persist-Cmd|0d 0a|"; nocase; fast_pattern; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-4-of-4-stagerunner-a-loader-for-an-iis-backdoor.md; classtype:trojan-activity; priority:1; sid:1000956001; rev:1; metadata:created_at 2026_12_21, updated_at 2026_12_21;)
+
+# 1000956002 to 1000956005 work on outbound traffic without decryption: a DNS query, or the server name in a TLS ClientHello.
+# Encrypted DNS hides the query, and Encrypted Client Hello (ECH) hides the server name. With an explicit web proxy, search
+# the proxy log for the two names. If the sensor sees only the DNS server's own queries, the source address is the DNS server.
+# From any other machine, find out who asked for the domain.
+
+# onetimes.cyou from an IIS server: the injected code ran. It fetches StageRunner there, and StageRunner fetches its tools there.
+alert dns $HOME_NET any -> any any (msg:"CYFAR C2 StageRunner download domain onetimes.cyou DNS lookup"; dns.query; dotprefix; content:".onetimes.cyou"; nocase; endswith; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-4-of-4-stagerunner-a-loader-for-an-iis-backdoor.md; classtype:trojan-activity; priority:1; sid:1000956002; rev:1; metadata:created_at 2026_12_21, updated_at 2026_12_21;)
+alert tls $HOME_NET any -> $EXTERNAL_NET any (msg:"CYFAR C2 StageRunner download domain onetimes.cyou TLS SNI"; flow:to_server,established; tls.sni; dotprefix; content:".onetimes.cyou"; nocase; endswith; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-4-of-4-stagerunner-a-loader-for-an-iis-backdoor.md; classtype:trojan-activity; priority:1; sid:1000956003; rev:1; metadata:created_at 2026_12_21, updated_at 2026_12_21;)
+
+# 666111syturs.shop from an IIS server: StageRunner reached its upload step, after it collected files. It does not show that
+# the upload succeeded. The name comes from StageRunner's code; the sandbox run ended before this step.
+alert dns $HOME_NET any -> any any (msg:"CYFAR C2 StageRunner upload domain 666111syturs.shop DNS lookup"; dns.query; dotprefix; content:".666111syturs.shop"; nocase; endswith; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-4-of-4-stagerunner-a-loader-for-an-iis-backdoor.md; classtype:trojan-activity; priority:1; sid:1000956004; rev:1; metadata:created_at 2026_12_21, updated_at 2026_12_21;)
+alert tls $HOME_NET any -> $EXTERNAL_NET any (msg:"CYFAR C2 StageRunner upload domain 666111syturs.shop TLS SNI"; flow:to_server,established; tls.sni; dotprefix; content:".666111syturs.shop"; nocase; endswith; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-4-of-4-stagerunner-a-loader-for-an-iis-backdoor.md; classtype:trojan-activity; priority:1; sid:1000956005; rev:1; metadata:created_at 2026_12_21, updated_at 2026_12_21;)

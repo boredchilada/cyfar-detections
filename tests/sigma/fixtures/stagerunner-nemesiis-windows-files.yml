@@ -1,0 +1,174 @@
+rule: stagerunner-nemesiis-windows-files.yml
+cases:
+- name: loot folder made before the downloads
+  expect: true
+  class: malicious
+  provenance: derived
+  targets:
+  - sigma:stagerunner-nemesiis-windows-files
+  note: based on a Sysmon event from a sandbox run; the program path is an example
+  event:
+    Image: C:\Users\user\AppData\Local\Temp\s.exe
+    TargetFilename: C:\Windows\Microsoft.NET\Framework64\v4.0.30319\Temporary ASP.NET Files\stage\loot
+- name: installer saved in the tool folder
+  expect: true
+  class: malicious
+  provenance: derived
+  targets:
+  - sigma:stagerunner-nemesiis-windows-files
+  note: based on a Sysmon event from a sandbox run; the program path is an example
+  event:
+    Image: C:\Users\user\AppData\Local\Temp\s.exe
+    TargetFilename: C:\Windows\Microsoft.NET\Framework64\v4.0.30319\Temporary ASP.NET Files\stage\PSf.exe
+- name: module saved in the tool folder
+  expect: true
+  class: malicious
+  provenance: derived
+  targets:
+  - sigma:stagerunner-nemesiis-windows-files
+  note: based on a Sysmon event from a sandbox run; the program path is an example
+  event:
+    Image: C:\Users\user\AppData\Local\Temp\s.exe
+    TargetFilename: C:\Windows\Microsoft.NET\Framework64\v4.0.30319\Temporary ASP.NET Files\stage\PersistMod.dll
+- name: collected data in the loot folder
+  expect: true
+  class: malicious
+  provenance: derived
+  targets:
+  - sigma:stagerunner-nemesiis-windows-files
+  note: based on a Sysmon event from a sandbox run; the program path is an example
+  event:
+    Image: C:\Users\user\AppData\Local\Temp\s.exe
+    TargetFilename: C:\Windows\Microsoft.NET\Framework64\v4.0.30319\Temporary ASP.NET Files\stage\loot\recon\network.txt
+- name: installer saved by the IIS worker process
+  expect: true
+  class: malicious
+  provenance: derived
+  targets:
+  - sigma:stagerunner-nemesiis-windows-files
+  event:
+    Image: C:\Windows\System32\inetsrv\w3wp.exe
+    TargetFilename: C:\Windows\Microsoft.NET\Framework64\v4.0.30319\Temporary ASP.NET Files\stage\PSf.exe
+- name: module copied to bin by the installer
+  expect: true
+  class: malicious
+  provenance: derived
+  targets:
+  - sigma:stagerunner-nemesiis-windows-files
+  event:
+    Image: C:\Windows\Microsoft.NET\Framework64\v4.0.30319\Temporary ASP.NET Files\stage\PSf.exe
+    TargetFilename: C:\inetpub\wwwroot\bin\PersistMod.dll
+- name: web.config replaced by the installer
+  expect: true
+  class: malicious
+  provenance: derived
+  targets:
+  - sigma:stagerunner-nemesiis-windows-files
+  event:
+    Image: C:\Windows\Microsoft.NET\Framework64\v4.0.30319\Temporary ASP.NET Files\stage\PSf.exe
+    TargetFilename: C:\inetpub\wwwroot\web.config
+- name: copy ASP.NET makes when the site loads the module
+  expect: true
+  class: malicious
+  provenance: derived
+  targets:
+  - sigma:stagerunner-nemesiis-windows-files
+  event:
+    Image: C:\Windows\System32\inetsrv\w3wp.exe
+    TargetFilename: C:\Windows\Microsoft.NET\Framework64\v4.0.30319\Temporary ASP.NET Files\root\0718e0f6\3c35dac6\assembly\dl3\6e4d37c9\82c89a13_a591dd01\PersistMod.DLL
+- name: renamed installer writes web.config of another site
+  expect: true
+  class: edge
+  provenance: synthetic
+  targets:
+  - sigma:stagerunner-nemesiis-windows-files
+  event:
+    Image: C:\Windows\Microsoft.NET\Framework64\v4.0.30319\Temporary ASP.NET Files\stage\upd.exe
+    TargetFilename: D:\sites\shop\web.config
+- name: 32-bit framework folder
+  expect: true
+  class: edge
+  provenance: synthetic
+  targets:
+  - sigma:stagerunner-nemesiis-windows-files
+  event:
+    Image: C:\Windows\System32\inetsrv\w3wp.exe
+    TargetFilename: C:\Windows\Microsoft.NET\Framework\v4.0.30319\Temporary ASP.NET Files\stage\psf.EXE
+- name: renamed module and installer
+  expect: false
+  class: edge
+  provenance: synthetic
+  targets:
+  - sigma:stagerunner-nemesiis-windows-files
+  out_of_scope: file names changed; the YARA rules and the process rule cover it
+  event:
+    Image: C:\Windows\System32\inetsrv\w3wp.exe
+    TargetFilename: C:\Windows\Microsoft.NET\Framework64\v4.0.30319\Temporary ASP.NET Files\stage\Cache.dll
+- name: web.config saved by a deployment service
+  expect: false
+  class: benign
+  provenance: synthetic
+  targets:
+  - sigma:stagerunner-nemesiis-windows-files
+  near_miss: same file, writer outside the compile folder
+  event:
+    Image: C:\Program Files\IIS\Microsoft Web Deploy V3\msdeploy.exe
+    TargetFilename: C:\inetpub\wwwroot\web.config
+- name: web.config saved in a text editor
+  expect: false
+  class: benign
+  provenance: synthetic
+  targets:
+  - sigma:stagerunner-nemesiis-windows-files
+  near_miss: normal administration
+  event:
+    Image: C:\Windows\System32\notepad.exe
+    TargetFilename: C:\inetpub\wwwroot\web.config
+- name: copy ASP.NET makes of another module
+  expect: false
+  class: benign
+  provenance: synthetic
+  targets:
+  - sigma:stagerunner-nemesiis-windows-files
+  near_miss: longer module name
+  event:
+    Image: C:\Windows\System32\inetsrv\w3wp.exe
+    TargetFilename: C:\Windows\Microsoft.NET\Framework64\v4.0.30319\Temporary ASP.NET Files\root\0718e0f6\3c35dac6\assembly\dl3\1\2\SessionPersistModule.DLL
+- name: module whose name ends the same
+  expect: false
+  class: benign
+  provenance: synthetic
+  targets:
+  - sigma:stagerunner-nemesiis-windows-files
+  near_miss: longer file name
+  event:
+    Image: C:\Windows\System32\inetsrv\w3wp.exe
+    TargetFilename: C:\inetpub\wwwroot\bin\MyPersistMod.dll
+- name: compiled page of an application named stage
+  expect: false
+  class: benign
+  provenance: synthetic
+  targets:
+  - sigma:stagerunner-nemesiis-windows-files
+  near_miss: same folder name
+  event:
+    Image: C:\Windows\System32\inetsrv\w3wp.exe
+    TargetFilename: C:\Windows\Microsoft.NET\Framework64\v4.0.30319\Temporary ASP.NET Files\stage\1a2b3c4d\5e6f7a8b\App_Web_x.dll
+- name: PSf.exe outside the compile folder
+  expect: false
+  class: benign
+  provenance: synthetic
+  targets:
+  - sigma:stagerunner-nemesiis-windows-files
+  near_miss: same name, unrelated folder
+  event:
+    Image: C:\Windows\explorer.exe
+    TargetFilename: C:\Tools\PSf.exe
+- name: event without a file name
+  expect: false
+  class: edge
+  provenance: synthetic
+  targets:
+  - sigma:stagerunner-nemesiis-windows-files
+  event:
+    Image: C:\Windows\System32\inetsrv\w3wp.exe
