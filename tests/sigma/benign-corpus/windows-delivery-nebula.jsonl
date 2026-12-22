@@ -1,0 +1,9 @@
+{"Image": "C:\\Windows\\System32\\inetsrv\\w3wp.exe", "TargetFilename": "C:\\inetpub\\wwwroot\\uploads\\photo.jpg"}
+{"Image": "C:\\Windows\\System32\\inetsrv\\w3wp.exe", "TargetFilename": "C:\\inetpub\\temp\\deploy.ps1.txt"}
+{"Image": "C:\\Windows\\System32\\inetsrv\\w3wp.exe", "TargetFilename": "C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\Temporary ASP.NET Files\\root\\a1b2c3d4\\App_Web_x1.dll"}
+{"Image": "C:\\Program Files\\IIS\\Microsoft Web Deploy V3\\msdeploy.exe", "TargetFilename": "C:\\inetpub\\wwwroot\\setup.ps1"}
+{"Image": "C:\\$WINDOWS.~BT\\Sources\\rollback.exe", "ParentImage": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "CommandLine": "\"C:\\$WINDOWS.~BT\\Sources\\rollback.exe\"", "OriginalFileName": "ROLLBACK.EXE", "Description": "Windows Installation Rollback", "Company": "Microsoft Corporation"}
+{"Image": "D:\\Sources\\rollback.exe", "ParentImage": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "CommandLine": "\"D:\\Sources\\rollback.exe\"", "OriginalFileName": "ROLLBACK.EXE", "Description": "Windows Installation Rollback", "Company": "Microsoft Corporation"}
+{"Image": "C:\\Program Files\\Backup Tool\\rollback.exe", "ParentImage": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "CommandLine": "\"C:\\Program Files\\Backup Tool\\rollback.exe\"", "OriginalFileName": "rollback.exe", "Company": "Example Software Ltd"}
+{"Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "ParentImage": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "CommandLine": "\"C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe\"", "OriginalFileName": "PowerShell.EXE", "Company": "Microsoft Corporation"}
+{"Image": "C:\\Windows\\System32\\inetsrv\\w3wp.exe", "TargetFilename": "C:\\Windows\\Temp\\__PSScriptPolicyTest_trmayz2d.zzo.ps1"}

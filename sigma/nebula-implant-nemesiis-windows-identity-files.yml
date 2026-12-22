@@ -1,0 +1,27 @@
+title: CYFAR MALWARE Nebula.Implant identity files
+id: 0c2b8b0c-3f39-4c61-8f5e-2f8c7f0e9573
+status: experimental
+description: >-
+  Detects creation of the two files in which Nebula.Implant stores its host identifier: ServerId in the Public
+  Documents folder, and settings.dat (or its temporary copy) in the ProgramData Intel folder.
+author: Cyfar
+date: 2026-12-21
+references:
+  - https://github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-3-of-4-nebulaimplant-a-side-loaded-net-rat.md
+logsource:
+  product: windows
+  category: file_event
+detection:
+  server_id:
+    TargetFilename|endswith: '\Users\Public\Documents\ServerId'
+  settings:
+    TargetFilename|endswith: '\ProgramData\Intel\settings.dat'
+  settings_temporary:
+    TargetFilename|contains: '\ProgramData\Intel\settings.dat.'
+    TargetFilename|endswith: '.tmp'
+  condition: server_id or settings or settings_temporary
+falsepositives:
+  - Software that stores its own ServerId or settings.dat under the same path; compare the UUID in both files and the writing process
+level: high
+tags:
+  - attack.t1082

@@ -83,6 +83,10 @@ outputs:
       filename: eve.json
       types:
         - alert
+        - http:
+            extended: yes
+        - tls:
+            extended: yes
 
 logging:
   default-log-level: error
@@ -126,11 +130,15 @@ def syntax_check(rule_path, yaml_path):
     return result.returncode == 0, result.stderr
 
 
-def fire_test(rule_path, yaml_path, pcap_path, log_dir, expected_sids):
+def fire_test(rule_path, yaml_path, pcap_path, log_dir, expected_sids, parsed=None):
     """Level 2: replay a pcap and check eve.json for expected SIDs.
 
     `expected_sids` is a list of ints. If empty, the test expects NO
     alerts (negative test case).
+
+    `parsed` maps an EVE event type ("http" or "tls") to the field values that
+    one event of that type must show. It proves that a silent case reached the
+    parser.
 
     Returns (ok: bool, detail: str).
     """
@@ -158,6 +166,7 @@ def fire_test(rule_path, yaml_path, pcap_path, log_dir, expected_sids):
 
     # Parse eve.json for alert events.
     fired_sids = set()
+    events = []
     if os.path.exists(eve_path):
         with open(eve_path) as f:
             for line in f:
@@ -168,10 +177,16 @@ def fire_test(rule_path, yaml_path, pcap_path, log_dir, expected_sids):
                     event = json.loads(line)
                 except json.JSONDecodeError:
                     continue
+                events.append(event)
                 if event.get("event_type") == "alert":
                     sid = event.get("alert", {}).get("signature_id")
                     if sid is not None:
                         fired_sids.add(int(sid))
+
+    for kind, fields in (parsed or {}).items():
+        seen = [event.get(kind, {}) for event in events if event.get("event_type") == kind]
+        if not any(all(entry.get(key) == value for key, value in (fields or {}).items()) for entry in seen):
+            return False, f"no parsed {kind} event with {fields}; got {seen}"
 
     if expected_sids:
         missing = set(expected_sids) - fired_sids
@@ -255,7 +270,7 @@ def run_fixture(fixture_path):
             pcap_path = os.path.join(tc_dir, "traffic.pcap")
             craft_pcap(request_spec, pcap_path, client_port=49152 + i)
 
-            ok, detail = fire_test(rule_path, yaml_path, pcap_path, tc_dir, expected_sids)
+            ok, detail = fire_test(rule_path, yaml_path, pcap_path, tc_dir, expected_sids, tc.get("parsed"))
             status = "PASS" if ok else "FAIL"
             print(f"  [{status}] Level 2: {tc_name} -- {detail}")
             receipt["tests"].append(

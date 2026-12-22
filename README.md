@@ -23,6 +23,7 @@ Each rule traces back to a specific engagement on the blog. The report has the c
 - [Four Ways to Stage One Implant: s1n-1.5 Against an Exposed Docker API](./actors/four-ways-to-stage-one-implant-s1n-1-5-against-an-exposed-docker-api.md) (report not yet published)
 - [NemesIIS Part 1 of 4: Paladin Loader, a Go RAT That Takes Its C2 From a Base Contract](./actors/nemesiis-part-1-of-4-paladin-loader-a-go-rat-that-takes-its-c2-from-a-base-contract.md)
 - [NemesIIS Part 2 of 4: protokol-client, a P2P Bot That Runs XMRig](./actors/nemesiis-part-2-of-4-protokol-client-a-p2p-bot-that-runs-xmrig.md) (report not yet published)
+- [NemesIIS Part 3 of 4: Nebula.Implant, a Side-Loaded .NET RAT](./actors/nemesiis-part-3-of-4-nebulaimplant-a-side-loaded-net-rat.md) (report not yet published)
 
 ## What's in here
 
@@ -40,7 +41,7 @@ tests/
   benign-corpus/   Normal-traffic specs for false positive testing
   host/            Tests for the PowerShell host script (mocked cmdlets)
   tools/           Offline tests for the investigation tools
-  sigma/           Sigma fixtures, benign events and the ECS field mapping
+  sigma/           Sigma fixtures, benign events and field mappings
   yara/            YARA fixtures and yara_validate.py, the runner that scans them
   validate.py      Test runner: builds pcaps, replays through Suricata, checks SIDs
   benign_check.py  FP checker: runs all rules against the benign corpus
@@ -281,6 +282,24 @@ Actor page: [actors/nemesiis-part-2-of-4-protokol-client-a-p2p-bot-that-runs-xmr
 | `sigma/protokol-client-nemesiis-windows-miner-launch.yml` | Sigma | 1 (`pk-r.exe` launch or `pk-c.json` configuration) |
 | `host/protokol-client-nemesiis.ps1` | Host | 1 read-only Windows triage script (files, state files, Run values in every user hive, services, WinRing0 driver service, miner process, `dd1.txt`) |
 
+### NemesIIS Part 3: Nebula.Implant side-loaded through rollback.exe
+
+NemesIIS Part 3 of 4: Nebula.Implant, a Side-Loaded .NET RAT (report not yet published)
+
+Actor page: [actors/nemesiis-part-3-of-4-nebulaimplant-a-side-loaded-net-rat.md](./actors/nemesiis-part-3-of-4-nebulaimplant-a-side-loaded-net-rat.md)
+
+| File | Type | Rules |
+|------|------|-------|
+| `suricata/nebula-implant-nemesiis.rules` | Suricata | 3 (NemesIIS request that writes a file from the `X-F` and `X-D` headers, fallback archive download over HTTP, C2 certificate name) |
+| `yara/nebula-implant-nemesiis.yar` | YARA | 2 (patched `unbcl.dll` loader, implant and plugin contract in memory) |
+| `sigma/nebula-implant-nemesiis-windows-iis-log.yml` | Sigma | 1 (NemesIIS file write or size check in the IIS log) |
+| `sigma/nebula-implant-nemesiis-windows-iis-worker-script.yml` | Sigma | 1 (`.ps1` file created by `w3wp.exe`) |
+| `sigma/nebula-implant-nemesiis-windows-dropper-script.yml` | Sigma | 1 (PowerShell script block of the dropper) |
+| `sigma/nebula-implant-nemesiis-windows-rollback-start.yml` | Sigma | 1 (`rollback.exe` started outside Windows Setup) |
+| `sigma/nebula-implant-nemesiis-windows-unbcl-sideload.yml` | Sigma | 1 (`unbcl.dll` loaded without a valid signature) |
+| `sigma/nebula-implant-nemesiis-windows-identity-files.yml` | Sigma | 1 (`ServerId` and `settings.dat` creation) |
+| `host/nebula-implant-nemesiis.ps1` | Host | 1 read-only Windows triage script (dropper scripts, staging folder, identity files, processes and modules, Startup shortcuts, connections) |
+
 ### WordPress honeypot captures (no engagement report)
 
 Rules for files that Cyfar WordPress honeypots caught but no report covers. Context for each rule is in [yara/misc/README.md](./yara/misc/README.md) and [semgrep/misc/README.md](./semgrep/misc/README.md).
@@ -290,7 +309,7 @@ Rules for files that Cyfar WordPress honeypots caught but no report covers. Cont
 | `yara/misc/wordpress-php-backdoors.yar` | YARA | 6 (`wt_*` WordPress backdoor with its base64 dropper plugin and database dumper, fake Sucuri hidden-administrator plugin, Easypost SEO implant, User-Agent and cookie gated PHP backdoor, `pearcmd.php` `config-create` request body, CSS `@font-face` traversal that drops a PHP file) |
 | `semgrep/misc/wordpress-php.yml` | Semgrep | 8 (request input reaching code or command execution, backdated file times, decoded payload written into `mu-plugins` or a drop-in, hiding a fixed account from administrators, administrator created in code, off-screen SEO link block, function names split into string pieces, and `disable_functions` probing as context) |
 
-**Totals:** 97 Suricata rules, 59 YARA rules, 8 Semgrep rules, 23 Sigma rules, 25 host hunt commands. More rules land as new engagement reports publish.
+**Totals:** 100 Suricata rules, 61 YARA rules, 8 Semgrep rules, 29 Sigma rules, 26 host hunt commands. More rules land as new engagement reports publish.
 
 ## Rule naming
 
@@ -321,7 +340,7 @@ Running `docker compose run --rm naming-check` from `tests/` enforces this stand
 
 **YARA:** Point your scanner at `yara/` and include subfolders: `yara/misc/` holds rules from honeypot captures with no report. The rules are self-contained, no imports or module dependencies.
 
-**Sigma:** Each `.yml` rule names its log source: Linux or Windows `process_creation` (`Image`, `CommandLine`, `ParentImage`), Windows `registry_set` (`TargetObject`, `Details`), Windows `ps_script` (`ScriptBlockText`, PowerShell event 4104), or Linux `file_event` (`TargetFilename`). Convert them with your SIEM's Sigma backend and map those fields, or use the queries `sigma-convert` writes for Splunk, Elastic and Microsoft.
+**Sigma:** Each `.yml` rule names its log source: Linux or Windows `process_creation` (`Image`, `CommandLine`, `ParentImage`), Windows `registry_set` (`TargetObject`, `Details`), Windows `ps_script` (`ScriptBlockText`, PowerShell event 4104), `file_event` (`TargetFilename`), or Windows `webserver` for IIS logs (`cs-uri-stem`). Convert them with your SIEM's Sigma backend and map those fields, or use the queries `sigma-convert` writes for Splunk, Elastic and Microsoft.
 
 **Semgrep:** `opengrep scan --config semgrep/ <path>` or `semgrep scan --config semgrep/ <path>`. The rules target PHP. AssemblyLine's Semgrep service (kam193) can load the folder as an update source.
 
@@ -369,7 +388,7 @@ tests:
       port: 8443
 ```
 
-Fixtures for protocols other than HTTP replace the request fields with raw client bytes: `raw` for text and `raw_hex` for binary payloads. The NetScaler DNS and TLS fixtures use `raw_hex` to send a DNS query over TCP and a TLS ClientHello.
+Fixtures for protocols other than HTTP replace the request fields with raw client bytes: `raw` for text and `raw_hex` for binary payloads. The NetScaler DNS and TLS fixtures use `raw_hex` to send a DNS query over TCP and a TLS ClientHello. `dialog_hex` is a list of `client` and `server` payloads in hex, for rules that read the server's bytes. An optional `parsed` entry in a test case names an `http` or `tls` event and the field values it must have, which proves that Suricata parsed the traffic of a silent case.
 
 If you write your own Suricata rules, you can add a fixture and run the same validator to test them.
 
@@ -386,7 +405,17 @@ docker compose run --rm sigma-convert     # converts every rule to Splunk, Elast
 docker compose run --rm naming-check      # rule names, metadata and actor page links across the repo
 ```
 
-`sigma-convert` writes each rule's queries to `tests/output/sigma/converted/<rule>/`: Splunk CIM, Elastic Lucene, EQL and ES|QL (with the ECS mapping in `tests/sigma/pipelines/ecs_linux.yml`), Microsoft Defender XDR and Sentinel ASIM. A converted query is only as good as its field mapping; check field names against your own data before deploying it.
+`sigma-convert` writes each rule's queries to `tests/output/sigma/converted/<rule>/`: Splunk CIM, Elastic Lucene, EQL and ES|QL (with the ECS mapping in `tests/sigma/pipelines/ecs_linux.yml`), Microsoft Defender XDR and Sentinel ASIM. A converted query is only as good as its field mapping; check field names against your own data before deploying it. A target that has no table for a rule's log source, no signature fields for an image-load rule, or (in Splunk) no field for the program that wrote a file, is reported as `SKIP`; a misspelled field still fails. `tests/sigma/test_convert_exemption.py` checks that:
+
+```bash
+docker compose run --rm --entrypoint python3 -v "$PWD/sigma:/work:ro" -w /work sigma-convert -B test_convert_exemption.py
+```
+
+pySigma's own output needs three corrections, which `sigma-convert` makes: file paths go into the right Sentinel ASIM fields (`tests/sigma/pipelines/asim_fields.yml`), and ES|QL ignores case and escapes backslashes in `LIKE` patterns (`repair_esql` in `tests/sigma/sigma_validate.py`). If you convert a rule yourself, make the same corrections. In Elastic, use ES|QL for the PowerShell rules (`ps_script`), because Elastic stores the script text in a field that EQL cannot search and Lucene searches word by word. Use EQL or ES|QL for the other rules; Lucene compares case and misses text in another case. Do not rely on the Elastic queries of rules with a regular expression (`|re`): they miss events or stop with an error. `sigma-convert` fails on a query that has one of these faults, and `tests/sigma/test_convert_checks.py` tests that check:
+
+```bash
+docker compose run --rm --entrypoint python3 -v "$PWD/sigma:/work:ro" -w /work sigma-convert -B test_convert_checks.py
+```
 
 ### Sigma fixture format
 

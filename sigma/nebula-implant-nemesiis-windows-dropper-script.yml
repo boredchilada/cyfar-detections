@@ -1,0 +1,36 @@
+title: CYFAR MALWARE Nebula.Implant dropper script block
+id: 3e7f9a16-5b2d-4c83-b0f4-9a1d6c3e9576
+status: experimental
+description: >-
+  Detects PowerShell script block logging (event 4104) text of the script that downloads the Nebula.Implant archive,
+  checks for unbcl.dll and starts rollback.exe. It shows that the script ran, also when the download failed. It does
+  not depend on the script name, the servers or the archive hash.
+author: Cyfar
+date: 2026-12-21
+references:
+  - https://github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-3-of-4-nebulaimplant-a-side-loaded-net-rat.md
+logsource:
+  product: windows
+  category: ps_script
+detection:
+  selection_files:
+    ScriptBlockText|contains|all:
+      - '\rollback.exe'
+      - '\unbcl.dll'
+      - 'Start-Process'
+  selection_download:
+    ScriptBlockText|contains:
+      - 'DownloadFile'
+      - 'DownloadData'
+      - 'Invoke-WebRequest'
+      - 'iwr '
+      - 'Start-BitsTransfer'
+  condition: selection_files and selection_download
+falsepositives:
+  - Test scripts for this malware
+level: high
+tags:
+  - attack.execution
+  - attack.t1059.001
+  - attack.command-and-control
+  - attack.t1105

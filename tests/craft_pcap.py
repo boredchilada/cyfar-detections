@@ -65,9 +65,11 @@ def craft_pcap(request_spec, output_path, client_port=49152):
     ``raw_hex`` or ``raw_hex_segments`` uses those bytes as to-server payloads
     and may add ``append_hex_repeat`` plus a server banner/response. Hex fields
     carry binary protocols (DNS over TCP, TLS records) that text fields cannot
-    express.
+    express. ``dialog_hex`` is a list of ``client`` or ``server`` entries with hex
+    bytes, sent in that order, for protocols in which the server's bytes matter.
     """
-    raw_mode = any(
+    dialog = request_spec.get("dialog_hex", [])
+    raw_mode = bool(dialog) or any(
         key in request_spec for key in ("raw", "raw_segments", "raw_hex", "raw_hex_segments")
     )
     client_ip = request_spec.get("client_ip", "198.51.100.10" if raw_mode else "10.0.0.1")
@@ -77,7 +79,9 @@ def craft_pcap(request_spec, output_path, client_port=49152):
     server_seq = 2000
 
     if raw_mode:
-        if "raw_hex_segments" in request_spec:
+        if dialog:
+            client_payloads = []
+        elif "raw_hex_segments" in request_spec:
             client_payloads = [_hex_bytes(value) for value in request_spec["raw_hex_segments"]]
         elif "raw_hex" in request_spec:
             client_payloads = [_hex_bytes(request_spec["raw_hex"])]
@@ -86,7 +90,7 @@ def craft_pcap(request_spec, output_path, client_port=49152):
         else:
             client_payloads = [_wire_bytes(request_spec["raw"])]
         repeat = request_spec.get("append_hex_repeat")
-        if repeat:
+        if repeat and client_payloads:
             byte = _hex_bytes(repeat["byte"])
             if len(byte) != 1 or int(repeat["count"]) < 0:
                 raise ValueError("append_hex_repeat requires one byte and a non-negative count")
@@ -167,6 +171,23 @@ def craft_pcap(request_spec, output_path, client_port=49152):
                 seq=server_seq,
                 ack=client_seq,
             )
+        )
+
+    for step in dialog:
+        (sender, value), = step.items()
+        payload = _hex_bytes(value)
+        if sender == "client":
+            ends, seq, ack = (client_ip, server_ip, client_port, server_port), client_seq, server_seq
+            client_seq += len(payload)
+        elif sender == "server":
+            ends, seq, ack = (server_ip, client_ip, server_port, client_port), server_seq, client_seq
+            server_seq += len(payload)
+        else:
+            raise ValueError(f"dialog_hex sender must be client or server, not {sender}")
+        src, dst, sport, dport = ends
+        packets.append(IP(src=src, dst=dst) / TCP(sport=sport, dport=dport, flags="PA", seq=seq, ack=ack) / Raw(load=payload))
+        packets.append(
+            IP(src=dst, dst=src) / TCP(sport=dport, dport=sport, flags="A", seq=ack, ack=seq + len(payload))
         )
 
     if server_response:
