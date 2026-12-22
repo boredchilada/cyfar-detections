@@ -4,7 +4,7 @@ cases:
     expect: true
     event:
       Image: C:\Windows\Temp\pk-r.exe
-      ParentImage: C:\Windows\Temp\431248f5.exe
+      ParentImage: C:\Windows\Temp\5e6f7a8b.exe
       CommandLine: '"C:\Windows\Temp\/pk-r.exe" --config "C:\Windows\Temp\/pk-c.json" --threads=4'
   - name: same launch after the binary was renamed (configuration still pk-c.json)
     expect: true

@@ -3,7 +3,7 @@ cases:
   - name: installed copy in ProgramData
     expect: true
     event:
-      Image: C:\Windows\Temp\431248f5.exe
+      Image: C:\Windows\Temp\5e6f7a8b.exe
       TargetFilename: C:\ProgramData\protokol-client.exe
   - name: update staging file
     expect: true

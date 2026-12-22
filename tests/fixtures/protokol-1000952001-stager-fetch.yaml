@@ -12,7 +12,7 @@ tests:
       server_ip: 151.243.11.249
       port: 55375
       method: GET
-      uri: /dRWRhAWAKmN9QL0vDjky/w32
+      uri: /Ab12Cd34Ef56Gh78Ij90/w32
       host: "151.243.11.249:55375"
       headers:
         User-Agent: curl/8.9.1
@@ -23,7 +23,7 @@ tests:
       server_ip: 151.243.11.249
       port: 53483
       method: GET
-      uri: /LnXBCVesmhZPwKUQgyDB/w64
+      uri: /Zy98Xw76Vu54Ts32Rq10/w64
       host: "151.243.11.249:53483"
       headers:
         User-Agent: "Mozilla/5.0 (Windows NT; Windows NT 10.0; en-US) WindowsPowerShell/5.1.17763.1"
@@ -34,7 +34,7 @@ tests:
       server_ip: 151.243.11.249
       port: 80
       method: GET
-      uri: /LnXBCVesmhZPwKUQgyDB/w32
+      uri: /Zy98Xw76Vu54Ts32Rq10/w32
       host: "151.243.11.249"
       headers:
         User-Agent: "Microsoft-CryptoAPI/10.0"
@@ -54,7 +54,7 @@ tests:
       server_ip: 198.51.100.77
       port: 80
       method: GET
-      uri: /dRWRhAWAKmN9QL0vDjky/w32
+      uri: /Ab12Cd34Ef56Gh78Ij90/w32
       host: downloads.example.com
   - name: "negative-19-character-token"
     expected_sids: []
@@ -63,7 +63,7 @@ tests:
       server_ip: 198.51.100.77
       port: 55375
       method: GET
-      uri: /dRWRhAWAKmN9QL0vDjk/w32
+      uri: /Ab12Cd34Ef56Gh78Ij9/w32
       host: "198.51.100.77:55375"
   - name: "negative-21-character-token"
     expected_sids: []
@@ -72,7 +72,7 @@ tests:
       server_ip: 198.51.100.77
       port: 55375
       method: GET
-      uri: /dRWRhAWAKmN9QL0vDjkyX/w32
+      uri: /Ab12Cd34Ef56Gh78Ij90X/w32
       host: "198.51.100.77:55375"
   - name: "negative-w32-with-extension"
     expected_sids: []
@@ -81,7 +81,7 @@ tests:
       server_ip: 198.51.100.77
       port: 80
       method: GET
-      uri: /dRWRhAWAKmN9QL0vD/w32.exe
+      uri: /Ab12Cd34Ef56Gh78I/w32.exe
       host: "198.51.100.77"
   - name: "negative-token-with-symbol"
     expected_sids: []
@@ -90,7 +90,7 @@ tests:
       server_ip: 198.51.100.77
       port: 80
       method: GET
-      uri: /dRWRhAWAKmN9QL0vD-ky/w32
+      uri: /Ab12Cd34Ef56Gh78I-j9/w32
       host: "198.51.100.77"
   - name: "negative-post-not-get"
     expected_sids: []
@@ -99,7 +99,7 @@ tests:
       server_ip: 198.51.100.77
       port: 55375
       method: POST
-      uri: /dRWRhAWAKmN9QL0vDjky/w32
+      uri: /Ab12Cd34Ef56Gh78Ij90/w32
       host: "198.51.100.77:55375"
       body: "a=1"
   - name: "negative-inbound-from-external-client"
@@ -109,7 +109,7 @@ tests:
       server_ip: 10.0.0.2
       port: 80
       method: GET
-      uri: /dRWRhAWAKmN9QL0vDjky/w32
+      uri: /Ab12Cd34Ef56Gh78Ij90/w32
       host: "10.0.0.2"
   # Independent validation cases (2026-12-16). The uploaded stager uses .NET WebRequest with the proxy disabled:
   # no User-Agent, Host carries the port, Connection: Keep-Alive.
@@ -120,7 +120,7 @@ tests:
       server_ip: 151.243.11.249
       port: 55375
       method: GET
-      uri: /dRWRhAWAKmN9QL0vDjky/w64
+      uri: /Ab12Cd34Ef56Gh78Ij90/w64
       host: "151.243.11.249:55375"
       headers:
         Connection: Keep-Alive
@@ -131,7 +131,7 @@ tests:
       server_ip: 198.51.100.77
       port: 55375
       method: GET
-      uri: /dRWRhAWAKmN9QL0vDjky/W32
+      uri: /Ab12Cd34Ef56Gh78Ij90/W32
       host: "198.51.100.77:55375"
   - name: "negative-independent-query-string-appended-documented-blind-spot"
     expected_sids: []
@@ -140,5 +140,5 @@ tests:
       server_ip: 198.51.100.77
       port: 55375
       method: GET
-      uri: /dRWRhAWAKmN9QL0vDjky/w32?r=1
+      uri: /Ab12Cd34Ef56Gh78Ij90/w32?r=1
       host: "198.51.100.77:55375"

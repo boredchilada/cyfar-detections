@@ -70,8 +70,8 @@ Invoke-Case 'WinRing0 driver service registered by the miner' 1 'FOUND driver se
 Invoke-Case 'WinRing0 driver from a hardware monitor is context only' 0 'CONTEXT driver service WinRing0_1_2_0' { param($w) $global:MockDrivers += [pscustomobject]@{ Name = 'WinRing0_1_2_0'; PathName = '\??\C:\Program Files\HWMonitor\WinRing0x64.sys' } }
 Invoke-Case 'state folder ProgramData\protokol with peer_cache' 1 'state file' { param($w) New-Item -ItemType Directory (Join-Path $w 'ProgramData\protokol') | Out-Null; Set-Content (Join-Path $w 'ProgramData\protokol\peer_cache') 'x' }
 Invoke-Case 'device_sig.key in the state folder' 1 'device_sig.key' { param($w) New-Item -ItemType Directory (Join-Path $w 'ProgramData\protokol') | Out-Null; Set-Content (Join-Path $w 'ProgramData\protokol\device_sig.key') 'x' }
-Invoke-Case 'stager drop name (8 hex digits) in Windows Temp' 1 'stager-style file' { param($w) Set-Content (Join-Path $w 'WinTemp\431248f5.exe') 'x' }
-Invoke-Case 'stager drop name in the app pool temp folder' 1 '3ff9ea49.exe' { param($w) Set-Content (Join-Path $w 'Users\DefaultAppPool\AppData\Local\Temp\3ff9ea49.exe') 'x' }
+Invoke-Case 'stager drop name (8 hex digits) in Windows Temp' 1 'stager-style file' { param($w) Set-Content (Join-Path $w 'WinTemp\5e6f7a8b.exe') 'x' }
+Invoke-Case 'stager drop name in the app pool temp folder' 1 '1a2b3c4d.exe' { param($w) Set-Content (Join-Path $w 'Users\DefaultAppPool\AppData\Local\Temp\1a2b3c4d.exe') 'x' }
 Invoke-Case 'self-copy backup <name>.exe.old' 1 'self-copy backup' { param($w) Set-Content (Join-Path $w 'Users\svc\AppData\Local\Temp\6af3f4e1.exe.old') 'x' }
 Invoke-Case 'Run value named protokol in the app pool identity hive' 1 'Run value Registry::HKEY_USERS' { param($w) $global:MockRun[$PoolRun] = [pscustomobject]@{ protokol = 'C:\ProgramData\protokol-client.exe' } }
 Invoke-Case 'HKLM Run value with another name pointing at the binary' 1 'Run value HKLM:\Run\upd' { param($w) $global:MockRun['HKLM:\Run'] = [pscustomobject]@{ upd = '"C:\Windows\Temp\protokol-client.exe" --daemon' } }
@@ -86,7 +86,7 @@ Invoke-Case 'look-alike names stay quiet' 0 'RESULT clean' {
     Set-Content (Join-Path $w 'ProgramData\protokol-de.json') 'x'
     Set-Content (Join-Path $w 'WinTemp\pk-c.json.bak') 'x'
     Set-Content (Join-Path $w 'WinTemp\abcdefgh.exe') 'x'
-    Set-Content (Join-Path $w 'WinTemp\431248f5a.exe') 'x'
+    Set-Content (Join-Path $w 'WinTemp\5e6f7a8ba.exe') 'x'
     Set-Content (Join-Path $w 'WinTemp\device_id') 'x'
     Set-Content (Join-Path $w 'WinTemp\protokol.single') 'x'
     Write-Hive (Join-Path $w 'Users\svc\NTUSER.DAT') 'C:\Program Files\App\app.exe'
