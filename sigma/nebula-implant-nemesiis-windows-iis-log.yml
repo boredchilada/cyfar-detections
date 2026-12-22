@@ -1,0 +1,37 @@
+title: CYFAR EXPLOIT NemesIIS file write or size check in the IIS log
+id: 5b1b7a0e-8c1f-4d0a-9d55-2f6b7a9c9574
+status: experimental
+description: >-
+  Detects the two NemesIIS request types that deliver Nebula.Implant in the logged request path (cs-uri-stem): the call
+  to WriteAllText that writes the script, and the System.IO.FileInfo call that reads back its size. A match shows an
+  attempt; the log does not show whether the file was written. The server can log these requests even when the traffic
+  is HTTPS. The logged path has no cookieless token where ASP.NET handles the request, and keeps it on other sites, so
+  the rule does not use the token. IIS replaces a field above 4,096 bytes with three dots, and requests that HTTP.sys
+  rejects are only in the HTTPERR log.
+author: Cyfar
+date: 2026-12-21
+references:
+  - https://github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-3-of-4-nebulaimplant-a-side-loaded-net-rat.md
+  - https://connect.securonix.com/threat-research-intelligence-62/nemesiis-the-breakout-is-the-signature-694
+  - https://learn.microsoft.com/en-us/troubleshoot/developer/webapps/iis/health-diagnostic-performance/iis-logs-contain-dots
+logsource:
+  product: windows
+  category: webserver
+detection:
+  file_call:
+    cs-uri-stem|contains:
+      - 'WriteAllText'
+      - 'System.IO.FileInfo'
+  injected_code:
+    cs-uri-stem|contains:
+      - 'End+Sub'
+      - 'End Sub'
+      - 'End%20Sub'
+      - '__ctrl'
+  condition: file_call and injected_code
+falsepositives:
+  - Authorized NemesIIS tests that write or measure a file
+level: medium
+tags:
+  - attack.initial-access
+  - attack.t1190

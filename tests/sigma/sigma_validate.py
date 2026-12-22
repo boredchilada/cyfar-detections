@@ -14,7 +14,8 @@ Modes:
   validate   run tests/sigma/fixtures/*.yml (default); fails on any mismatch
   benign     run every rule over benign-corpus/*.jsonl; fails on any hit
   replay     run every rule over /replay/*.jsonl; prints counts, never fails
-  convert    convert every rule to each target in TARGETS; fails on errors
+  convert    convert every rule to each target in TARGETS; fails on errors and on
+             queries that cannot match what the rule describes (query_faults)
 """
 
 import glob
@@ -43,7 +44,7 @@ TARGETS = [
     ("elastic-eql", "eql", ["ecs_linux.yml"]),
     ("elastic-esql", "esql", ["ecs_linux.yml"]),
     ("microsoft-xdr-kql", "kusto", ["microsoft_xdr"]),
-    ("sentinel-asim-kql", "kusto", ["sentinel_asim"]),
+    ("sentinel-asim-kql", "kusto", ["asim_fields.yml", "sentinel_asim"]),
 ]
 
 _REGEX_CACHE = {}
@@ -90,7 +91,7 @@ def load_events(events):
 def matching_rows(conn, sql):
     """Row ids matched by a converted rule; a column the events lack matches nothing."""
     existing = {r[1] for r in conn.execute("PRAGMA table_info(logs)")}
-    for field in set(re.findall(r'(?:`([^`]+)`|\b([A-Za-z_][A-Za-z0-9_.]*))\s+(?:LIKE|REGEXP|=|IN)\b', sql)):
+    for field in set(re.findall(r'(?:`([^`]+)`|\b([A-Za-z_][A-Za-z0-9_.]*))(?:\s+(?:LIKE|REGEXP|IN)\b|\s*=)', sql)):
         field = field[0] or field[1]
         if field not in existing and field.upper() not in {"AND", "OR", "NOT"}:
             conn.execute(f'ALTER TABLE logs ADD COLUMN "{field}" TEXT COLLATE NOCASE')
@@ -108,6 +109,73 @@ def read_jsonl(paths):
                 if line:
                     events.append(json.loads(line))
     return events
+
+
+STRING = r'"(?:[^"\\]|\\.)*"'
+
+
+# A field, an operator that compares strings, and what it is compared with. rlike is left out: Sigma compares case there too.
+ESQL_MATCH = re.compile(
+    rf"\b(?P<func>starts_with|ends_with)\((?P<ffield>`[^`]+`|[\w.@]+), (?P<fvalue>{STRING})\)"
+    rf"|(?P<field>`[^`]+`|[\w.@]+)(?P<op> like |==| in \()(?P<value>{STRING}(?:, {STRING})*)"
+    rf"|rlike {STRING}"
+)
+
+
+def repair_esql(query):
+    """Correct two faults in the converter's ES|QL.
+
+    Sigma ignores case and ES|QL does not, so both sides become lower case. In a LIKE pattern a backslash is the escape
+    character, so a backslash in a path needs four in the query text; with two, Elasticsearch rejects the pattern.
+    """
+
+    def literal(text, like):
+        def escape(match):
+            char = match.group(1)
+            if char in "*?":
+                return "\\\\" + char if like else char
+            return "\\" * 4 if like and char == "\\" else match.group(0)
+
+        return re.sub(r"\\(.)", escape, text).lower()
+
+    def repair(match):
+        if match["func"]:
+            return f"{match['func']}(TO_LOWER({match['ffield']}), {literal(match['fvalue'], False)})"
+        if match["field"]:
+            return f"TO_LOWER({match['field']}){match['op']}{literal(match['value'], match['op'] == ' like ')}"
+        return match.group(0)
+
+    return ESQL_MATCH.sub(repair, query)
+
+
+def query_faults(label, query):
+    """Known ways in which a converted query runs and still cannot match. Returns one text per fault."""
+    faults = []
+    if label == "sentinel-asim-kql":
+        for value in re.findall(rf"\bTargetFileName\b[^\"|]*({STRING})", query):
+            if "\\" in value or "/" in value:
+                faults.append(f"TargetFileName holds a bare file name, but is compared with the path {value}")
+        if query.startswith("imFileEvent") and "TargetFilePath" not in query:
+            faults.append("a file event query without TargetFilePath")
+    if label == "elastic-esql":
+        body = re.sub(rf"rlike {STRING}", "rlike", query)
+        for field in re.findall(r"\b(?:starts_with|ends_with)\((?!TO_LOWER\()([^,]+),", body):
+            faults.append(f"the match on {field} compares case")
+        for field in re.findall(r'([\w.@`)-]+)(?: like | in |==)(?="|\(")', body):
+            if not field.endswith(")"):
+                faults.append(f"the match on {field} compares case")
+        if re.search(r' like "(?:[^"\\]|\\"|\\{4}|\\\\[*?])*(?<!\\)\\\\(?![\\*?])', body) or re.search(r' like "[^"]*(?<!\\)\\\\[*?]"', body):
+            faults.append("a LIKE pattern uses a single backslash, which is the escape character")
+        if any(value != value.lower() for value in re.findall(STRING, body)):
+            faults.append("an upper-case value is compared with a lower-case field")
+    if label == "splunk-cim" and "Filesystem.process_path" in query:
+        faults.append("Splunk's Filesystem dataset has no process_path field")
+    if label.startswith("elastic") and re.search(r"\burl\.path\b", query):
+        faults.append("Elastic's IIS pipeline leaves url.path empty for a path that is not a valid URI; use url.original")
+    if label == "elastic-eql":
+        for field in re.findall(r"[\w.]+-[\w.-]+", re.sub(rf"{STRING}|`[^`]*`", "", query)):
+            faults.append(f"the field name {field} has a hyphen and no backticks")
+    return faults
 
 
 def mode_validate():
@@ -197,6 +265,48 @@ UNSUPPORTED_LOGSOURCE = re.compile(
     r"|Unable to determine table name"
     r"|category_to_table_mappings"
 )
+# Defender XDR has an image-load table, but without signature fields. A rule that needs them cannot run there.
+MISSING_SIGNATURE_FIELD = re.compile(
+    r"field name encountered: (?:Signed|SignatureStatus)\. Please use valid fields for the DeviceImageLoadEvents table"
+)
+SIGNATURE_FIELDS = {"Signed", "SignatureStatus"}
+
+
+def rule_fields(node):
+    """Field names in a rule's detection section, without modifiers."""
+    if isinstance(node, dict):
+        for key, value in node.items():
+            if not isinstance(value, dict):
+                yield key.split("|")[0]
+            yield from rule_fields(value)
+    elif isinstance(node, list):
+        for item in node:
+            yield from rule_fields(item)
+
+
+def needs_missing_program_field(label, path):
+    """True for a file rule that names the writing program, in Splunk. Its Filesystem dataset has no field for that path."""
+    with open(path, encoding="utf-8") as handle:
+        rule = yaml.safe_load(handle)
+    return (
+        label == "splunk-cim"
+        and rule["logsource"].get("category") == "file_event"
+        and any("Image" in rule_fields(value) for value in rule["detection"].values())
+    )
+
+
+def is_unsupported(output, path):
+    """True when the target cannot run the rule at all. A misspelled field is never excused."""
+    if UNSUPPORTED_LOGSOURCE.search(output):
+        return True
+    if not MISSING_SIGNATURE_FIELD.search(output):
+        return False
+    # The converter stops at the first unknown field, so check the rule's other fields against the list it prints.
+    with open(path, encoding="utf-8") as handle:
+        detection = yaml.safe_load(handle)["detection"]
+    selections = {name: value for name, value in detection.items() if name not in ("condition", "timeframe")}
+    known = set(re.findall(r"\w+", output.split("keymappings in this pipeline:", 1)[-1]))
+    return {field for value in selections.values() for field in rule_fields(value)} <= known | SIGNATURE_FIELDS
 
 
 def mode_convert():
@@ -211,18 +321,22 @@ def mode_convert():
                 cmd += ["-p", os.path.join(PIPELINES_DIR, pipeline) if pipeline.endswith(".yml") else pipeline]
             cmd.append(path)
             result = subprocess.run(cmd, capture_output=True, text=True)
-            ok = result.returncode == 0 and result.stdout.strip()
+            if label == "elastic-esql":
+                result.stdout = repair_esql(result.stdout)
+            faults = query_faults(label, result.stdout)
+            result.stderr += "".join(f"\nwrong query: {fault}" for fault in faults)
+            ok = result.returncode == 0 and result.stdout.strip() and not faults
             output = result.stdout if ok else result.stdout + result.stderr
-            unsupported = not ok and UNSUPPORTED_LOGSOURCE.search(output)
+            unsupported = not ok and (needs_missing_program_field(label, path) or is_unsupported(output, path))
             with open(os.path.join(out_dir, f"{label}.txt"), "w", encoding="utf-8") as handle:
                 handle.write(output)
             status = "PASS" if ok else ("SKIP" if unsupported else "FAIL")
-            print(f"  {status} {name} -> {label}{' (target has no mapping for this log source)' if unsupported else ''}")
+            print(f"  {status} {name} -> {label}{' (target has no table or field that this rule needs)' if unsupported else ''}")
             if status == "FAIL":
                 print("    " + (result.stderr.strip().splitlines() or ["no output"])[-1])
                 failures += 1
             skipped += status == "SKIP"
-    print(f"\nRESULT: {failures} conversion failures, {skipped} unsupported log sources")
+    print(f"\nRESULT: {failures} conversion failures, {skipped} unsupported targets")
     return 1 if failures else 0
 
 

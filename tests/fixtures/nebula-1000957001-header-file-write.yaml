@@ -1,0 +1,415 @@
+# Requests follow the format shown in the report. Addresses, file names and path tokens are examples, and the script body is shortened.
+name: Nebula.Implant 1000957001 - NemesIIS file write through X-F and X-D headers
+rule: alert http $EXTERNAL_NET any -> $HOME_NET any (msg:"CYFAR EXPLOIT NemesIIS file write through X-F and X-D headers"; flow:to_server,established; http.uri; content:"WriteAllText"; nocase; fast_pattern; pcre:"/\/\([A-Z]\(/i"; http.header_names; content:"|0d 0a|X-F|0d 0a|"; nocase; content:"|0d 0a|X-D|0d 0a|"; nocase; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-3-of-4-nebulaimplant-a-side-loaded-net-rat.md; classtype:web-application-attack; priority:1; sid:1000957001; rev:1; metadata:created_at 2026_12_21, updated_at 2026_12_21;)
+tests:
+- name: write request, script shortened
+  class: malicious
+  provenance: derived
+  expected_sids:
+  - 1000957001
+  request:
+    client_ip: 198.51.100.10
+    server_ip: 10.0.0.2
+    port: 80
+    method: GET
+    uri: /(X(A))/:%E2%80%9D,1)%E2%80%A8%23If%20P=0%E2%80%A8End%20Sub%E2%80%A8Shared%20Sub%20New%E2%80%A8Dim%20h=HttpContext.Current.Request.Headers%E2%80%A8System.IO.File.WriteAllText(h(%E2%80%9CX-F%E2%80%9D),h(%E2%80%9CX-D%E2%80%9D).Replace(Chr(92)&%E2%80%9Cn%E2%80%9D,vbCrLf))%E2%80%A8HttpContext.Current.Response.End()%E2%80%A8End%20Sub%E2%80%A8Sub%20R(__ctrl)%E2%80%A8%23Const%20P=1%E2%80%A8%23EndIf%E2%80%A8'a1b2c3d4/.../.../.../.../.../.../.../.../Windows/WinSxS/x86_netfx4-aspnet_webadmin_b03f5f7f11d50a3a_4.0.15806.0_none_ef6ed2fb18694515/default.aspx/ssssssssssssssssssssssssssssssssssssssssss/..?\..\..\..\..\..\..\..\..\..\..\..\..\..\..?x
+    host: 203.0.113.10
+    headers:
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+      Accept: '*/*'
+      Accept-Encoding: identity
+      Connection: close
+      X-F: C:\Users\Public\Documents\u1a2b3c.ps1
+      X-D: $ErrorActionPreference='SilentlyContinue'\n[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12\nWrite-Output test
+- name: write request to the Windows temp folder
+  class: malicious
+  provenance: derived
+  expected_sids:
+  - 1000957001
+  request:
+    client_ip: 198.51.100.10
+    server_ip: 10.0.0.2
+    port: 80
+    method: GET
+    uri: /(X(A))/:%E2%80%9D,1)%E2%80%A8%23If%20P=0%E2%80%A8End%20Sub%E2%80%A8Shared%20Sub%20New%E2%80%A8Dim%20h=HttpContext.Current.Request.Headers%E2%80%A8System.IO.File.WriteAllText(h(%E2%80%9CX-F%E2%80%9D),h(%E2%80%9CX-D%E2%80%9D).Replace(Chr(92)&%E2%80%9Cn%E2%80%9D,vbCrLf))%E2%80%A8HttpContext.Current.Response.End()%E2%80%A8End%20Sub%E2%80%A8Sub%20R(__ctrl)%E2%80%A8%23Const%20P=1%E2%80%A8%23EndIf%E2%80%A8'a1b2c3d4/.../.../.../.../.../.../.../.../Windows/WinSxS/x86_netfx4-aspnet_webadmin_b03f5f7f11d50a3a_4.0.15806.0_none_ef6ed2fb18694515/default.aspx/ssssssssssssssssssssssssssssssssssssssssss/..?\..\..\..\..\..\..\..\..\..\..\..\..\..\..?x
+    host: 203.0.113.10
+    headers:
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+      Accept: '*/*'
+      Accept-Encoding: identity
+      Connection: close
+      X-F: C:\Windows\Temp\u2b3c4d.ps1
+      X-D: $ErrorActionPreference='SilentlyContinue'\n[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12\nWrite-Output test
+- name: write request to the ASP.NET temporary folder
+  class: malicious
+  provenance: derived
+  expected_sids:
+  - 1000957001
+  request:
+    client_ip: 198.51.100.10
+    server_ip: 10.0.0.2
+    port: 80
+    method: GET
+    uri: /(X(A))/:%E2%80%9D,1)%E2%80%A8%23If%20P=0%E2%80%A8End%20Sub%E2%80%A8Shared%20Sub%20New%E2%80%A8Dim%20h=HttpContext.Current.Request.Headers%E2%80%A8System.IO.File.WriteAllText(h(%E2%80%9CX-F%E2%80%9D),h(%E2%80%9CX-D%E2%80%9D).Replace(Chr(92)&%E2%80%9Cn%E2%80%9D,vbCrLf))%E2%80%A8HttpContext.Current.Response.End()%E2%80%A8End%20Sub%E2%80%A8Sub%20R(__ctrl)%E2%80%A8%23Const%20P=1%E2%80%A8%23EndIf%E2%80%A8'a1b2c3d4/.../.../.../.../.../.../.../.../Windows/WinSxS/x86_netfx4-aspnet_webadmin_b03f5f7f11d50a3a_4.0.15806.0_none_ef6ed2fb18694515/default.aspx/ssssssssssssssssssssssssssssssssssssssssss/..?\..\..\..\..\..\..\..\..\..\..\..\..\..\..?x
+    host: 203.0.113.10
+    headers:
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+      Accept: '*/*'
+      Accept-Encoding: identity
+      Connection: close
+      X-F: C:\Windows\Microsoft.NET\Framework64\v4.0.30319\Temporary ASP.NET Files\u3c4d5e.ps1
+      X-D: $ErrorActionPreference='SilentlyContinue'\n[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12\nWrite-Output test
+- name: method name in another case
+  class: edge
+  provenance: synthetic
+  expected_sids:
+  - 1000957001
+  request:
+    client_ip: 198.51.100.10
+    server_ip: 10.0.0.2
+    port: 80
+    method: GET
+    uri: /(X(A))/:%E2%80%9D,1)%E2%80%A8%23If%20P=0%E2%80%A8End%20Sub%E2%80%A8Shared%20Sub%20New%E2%80%A8Dim%20h=HttpContext.Current.Request.Headers%E2%80%A8system.io.file.writealltext(h(%E2%80%9CX-F%E2%80%9D),h(%E2%80%9CX-D%E2%80%9D).Replace(Chr(92)&%E2%80%9Cn%E2%80%9D,vbCrLf))%E2%80%A8HttpContext.Current.Response.End()%E2%80%A8End%20Sub%E2%80%A8Sub%20R(__ctrl)%E2%80%A8%23Const%20P=1%E2%80%A8%23EndIf%E2%80%A8'a1b2c3d4/.../.../.../.../.../.../.../.../Windows/WinSxS/x86_netfx4-aspnet_webadmin_b03f5f7f11d50a3a_4.0.15806.0_none_ef6ed2fb18694515/default.aspx/ssssssssssssssssssssssssssssssssssssssssss/..?\..\..\..\..\..\..\..\..\..\..\..\..\..\..?x
+    host: 203.0.113.10
+    headers:
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+      Accept: '*/*'
+      Accept-Encoding: identity
+      Connection: close
+      X-F: C:\Users\Public\Documents\u1a2b3c.ps1
+      X-D: $ErrorActionPreference='SilentlyContinue'\n[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12\nWrite-Output test
+- name: method name partly percent-encoded
+  class: edge
+  provenance: synthetic
+  expected_sids:
+  - 1000957001
+  request:
+    client_ip: 198.51.100.10
+    server_ip: 10.0.0.2
+    port: 80
+    method: GET
+    uri: /(X(A))/:%E2%80%9D,1)%E2%80%A8%23If%20P=0%E2%80%A8End%20Sub%E2%80%A8Shared%20Sub%20New%E2%80%A8Dim%20h=HttpContext.Current.Request.Headers%E2%80%A8System.IO.File.%57rite%41llText(h(%E2%80%9CX-F%E2%80%9D),h(%E2%80%9CX-D%E2%80%9D).Replace(Chr(92)&%E2%80%9Cn%E2%80%9D,vbCrLf))%E2%80%A8HttpContext.Current.Response.End()%E2%80%A8End%20Sub%E2%80%A8Sub%20R(__ctrl)%E2%80%A8%23Const%20P=1%E2%80%A8%23EndIf%E2%80%A8'a1b2c3d4/.../.../.../.../.../.../.../.../Windows/WinSxS/x86_netfx4-aspnet_webadmin_b03f5f7f11d50a3a_4.0.15806.0_none_ef6ed2fb18694515/default.aspx/ssssssssssssssssssssssssssssssssssssssssss/..?\..\..\..\..\..\..\..\..\..\..\..\..\..\..?x
+    host: 203.0.113.10
+    headers:
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+      Accept: '*/*'
+      Accept-Encoding: identity
+      Connection: close
+      X-F: C:\Users\Public\Documents\u1a2b3c.ps1
+      X-D: $ErrorActionPreference='SilentlyContinue'\n[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12\nWrite-Output test
+- name: session token (S(abc)) instead of (X(A))
+  class: edge
+  provenance: synthetic
+  expected_sids:
+  - 1000957001
+  request:
+    client_ip: 198.51.100.10
+    server_ip: 10.0.0.2
+    port: 80
+    method: GET
+    uri: /(S(abc))/:%E2%80%9D,1)%E2%80%A8%23If%20P=0%E2%80%A8End%20Sub%E2%80%A8Shared%20Sub%20New%E2%80%A8Dim%20h=HttpContext.Current.Request.Headers%E2%80%A8System.IO.File.WriteAllText(h(%E2%80%9CX-F%E2%80%9D),h(%E2%80%9CX-D%E2%80%9D).Replace(Chr(92)&%E2%80%9Cn%E2%80%9D,vbCrLf))%E2%80%A8HttpContext.Current.Response.End()%E2%80%A8End%20Sub%E2%80%A8Sub%20R(__ctrl)%E2%80%A8%23Const%20P=1%E2%80%A8%23EndIf%E2%80%A8'a1b2c3d4/.../.../.../.../.../.../.../.../Windows/WinSxS/x86_netfx4-aspnet_webadmin_b03f5f7f11d50a3a_4.0.15806.0_none_ef6ed2fb18694515/default.aspx/ssssssssssssssssssssssssssssssssssssssssss/..?\..\..\..\..\..\..\..\..\..\..\..\..\..\..?x
+    host: 203.0.113.10
+    headers:
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+      Accept: '*/*'
+      Accept-Encoding: identity
+      Connection: close
+      X-F: C:\Users\Public\Documents\u1a2b3c.ps1
+      X-D: $ErrorActionPreference='SilentlyContinue'\n[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12\nWrite-Output test
+- name: forms token in lower case
+  class: edge
+  provenance: synthetic
+  expected_sids:
+  - 1000957001
+  request:
+    client_ip: 198.51.100.10
+    server_ip: 10.0.0.2
+    port: 80
+    method: GET
+    uri: /(f(a))/:%E2%80%9D,1)%E2%80%A8%23If%20P=0%E2%80%A8End%20Sub%E2%80%A8Shared%20Sub%20New%E2%80%A8Dim%20h=HttpContext.Current.Request.Headers%E2%80%A8System.IO.File.WriteAllText(h(%E2%80%9CX-F%E2%80%9D),h(%E2%80%9CX-D%E2%80%9D).Replace(Chr(92)&%E2%80%9Cn%E2%80%9D,vbCrLf))%E2%80%A8HttpContext.Current.Response.End()%E2%80%A8End%20Sub%E2%80%A8Sub%20R(__ctrl)%E2%80%A8%23Const%20P=1%E2%80%A8%23EndIf%E2%80%A8'a1b2c3d4/.../.../.../.../.../.../.../.../Windows/WinSxS/x86_netfx4-aspnet_webadmin_b03f5f7f11d50a3a_4.0.15806.0_none_ef6ed2fb18694515/default.aspx/ssssssssssssssssssssssssssssssssssssssssss/..?\..\..\..\..\..\..\..\..\..\..\..\..\..\..?x
+    host: 203.0.113.10
+    headers:
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+      Accept: '*/*'
+      Accept-Encoding: identity
+      Connection: close
+      X-F: C:\Users\Public\Documents\u1a2b3c.ps1
+      X-D: $ErrorActionPreference='SilentlyContinue'\n[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12\nWrite-Output test
+- name: space before the argument list
+  class: edge
+  provenance: synthetic
+  expected_sids:
+  - 1000957001
+  request:
+    client_ip: 198.51.100.10
+    server_ip: 10.0.0.2
+    port: 80
+    method: GET
+    uri: /(X(A))/:%E2%80%9D,1)%E2%80%A8%23If%20P=0%E2%80%A8End%20Sub%E2%80%A8Shared%20Sub%20New%E2%80%A8Dim%20h=HttpContext.Current.Request.Headers%E2%80%A8System.IO.File.WriteAllText%20(h(%E2%80%9CX-F%E2%80%9D),h(%E2%80%9CX-D%E2%80%9D).Replace(Chr(92)&%E2%80%9Cn%E2%80%9D,vbCrLf))%E2%80%A8HttpContext.Current.Response.End()%E2%80%A8End%20Sub%E2%80%A8Sub%20R(__ctrl)%E2%80%A8%23Const%20P=1%E2%80%A8%23EndIf%E2%80%A8'a1b2c3d4/.../.../.../.../.../.../.../.../Windows/WinSxS/x86_netfx4-aspnet_webadmin_b03f5f7f11d50a3a_4.0.15806.0_none_ef6ed2fb18694515/default.aspx/ssssssssssssssssssssssssssssssssssssssssss/..?\..\..\..\..\..\..\..\..\..\..\..\..\..\..?x
+    host: 203.0.113.10
+    headers:
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+      Accept: '*/*'
+      Accept-Encoding: identity
+      Connection: close
+      X-F: C:\Users\Public\Documents\u1a2b3c.ps1
+      X-D: $ErrorActionPreference='SilentlyContinue'\n[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12\nWrite-Output test
+- name: header names in lower case
+  class: edge
+  provenance: synthetic
+  expected_sids:
+  - 1000957001
+  request:
+    client_ip: 198.51.100.10
+    server_ip: 10.0.0.2
+    port: 80
+    method: GET
+    uri: /(X(A))/:%E2%80%9D,1)%E2%80%A8%23If%20P=0%E2%80%A8End%20Sub%E2%80%A8Shared%20Sub%20New%E2%80%A8Dim%20h=HttpContext.Current.Request.Headers%E2%80%A8System.IO.File.WriteAllText(h(%E2%80%9CX-F%E2%80%9D),h(%E2%80%9CX-D%E2%80%9D).Replace(Chr(92)&%E2%80%9Cn%E2%80%9D,vbCrLf))%E2%80%A8HttpContext.Current.Response.End()%E2%80%A8End%20Sub%E2%80%A8Sub%20R(__ctrl)%E2%80%A8%23Const%20P=1%E2%80%A8%23EndIf%E2%80%A8'a1b2c3d4/.../.../.../.../.../.../.../.../Windows/WinSxS/x86_netfx4-aspnet_webadmin_b03f5f7f11d50a3a_4.0.15806.0_none_ef6ed2fb18694515/default.aspx/ssssssssssssssssssssssssssssssssssssssssss/..?\..\..\..\..\..\..\..\..\..\..\..\..\..\..?x
+    host: 203.0.113.10
+    headers:
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+      Accept: '*/*'
+      Accept-Encoding: identity
+      Connection: close
+      x-f: C:\Users\Public\Documents\u1a2b3c.ps1
+      x-d: $ErrorActionPreference='SilentlyContinue'\n[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12\nWrite-Output test
+- name: headers separated by other headers
+  class: edge
+  provenance: synthetic
+  expected_sids:
+  - 1000957001
+  request:
+    client_ip: 198.51.100.10
+    server_ip: 10.0.0.2
+    port: 80
+    method: GET
+    uri: /(X(A))/:%E2%80%9D,1)%E2%80%A8%23If%20P=0%E2%80%A8End%20Sub%E2%80%A8Shared%20Sub%20New%E2%80%A8Dim%20h=HttpContext.Current.Request.Headers%E2%80%A8System.IO.File.WriteAllText(h(%E2%80%9CX-F%E2%80%9D),h(%E2%80%9CX-D%E2%80%9D).Replace(Chr(92)&%E2%80%9Cn%E2%80%9D,vbCrLf))%E2%80%A8HttpContext.Current.Response.End()%E2%80%A8End%20Sub%E2%80%A8Sub%20R(__ctrl)%E2%80%A8%23Const%20P=1%E2%80%A8%23EndIf%E2%80%A8'a1b2c3d4/.../.../.../.../.../.../.../.../Windows/WinSxS/x86_netfx4-aspnet_webadmin_b03f5f7f11d50a3a_4.0.15806.0_none_ef6ed2fb18694515/default.aspx/ssssssssssssssssssssssssssssssssssssssssss/..?\..\..\..\..\..\..\..\..\..\..\..\..\..\..?x
+    host: 203.0.113.10
+    headers:
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+      X-D: $ErrorActionPreference='SilentlyContinue'\n[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12\nWrite-Output test
+      Accept: '*/*'
+      X-Z: '1'
+      X-F: C:\Users\Public\Documents\u1a2b3c.ps1
+      Connection: close
+- name: empty script header
+  class: edge
+  provenance: synthetic
+  expected_sids:
+  - 1000957001
+  request:
+    client_ip: 198.51.100.10
+    server_ip: 10.0.0.2
+    port: 80
+    method: GET
+    uri: /(X(A))/:%E2%80%9D,1)%E2%80%A8%23If%20P=0%E2%80%A8End%20Sub%E2%80%A8Shared%20Sub%20New%E2%80%A8Dim%20h=HttpContext.Current.Request.Headers%E2%80%A8System.IO.File.WriteAllText(h(%E2%80%9CX-F%E2%80%9D),h(%E2%80%9CX-D%E2%80%9D).Replace(Chr(92)&%E2%80%9Cn%E2%80%9D,vbCrLf))%E2%80%A8HttpContext.Current.Response.End()%E2%80%A8End%20Sub%E2%80%A8Sub%20R(__ctrl)%E2%80%A8%23Const%20P=1%E2%80%A8%23EndIf%E2%80%A8'a1b2c3d4/.../.../.../.../.../.../.../.../Windows/WinSxS/x86_netfx4-aspnet_webadmin_b03f5f7f11d50a3a_4.0.15806.0_none_ef6ed2fb18694515/default.aspx/ssssssssssssssssssssssssssssssssssssssssss/..?\..\..\..\..\..\..\..\..\..\..\..\..\..\..?x
+    host: 203.0.113.10
+    headers:
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+      Accept: '*/*'
+      Accept-Encoding: identity
+      Connection: close
+      X-F: C:\Users\Public\Documents\u1a2b3c.ps1
+      X-D: ''
+- name: other header names (renamed by the sender)
+  class: edge
+  provenance: synthetic
+  out_of_scope: The rule keys on the two header names this sender used.
+  targets:
+  - suricata:1000957001
+  expected_sids: []
+  request:
+    client_ip: 198.51.100.10
+    server_ip: 10.0.0.2
+    port: 80
+    method: GET
+    uri: /(X(A))/:%E2%80%9D,1)%E2%80%A8%23If%20P=0%E2%80%A8End%20Sub%E2%80%A8Shared%20Sub%20New%E2%80%A8Dim%20h=HttpContext.Current.Request.Headers%E2%80%A8System.IO.File.WriteAllText(h(%E2%80%9CX-F%E2%80%9D),h(%E2%80%9CX-D%E2%80%9D).Replace(Chr(92)&%E2%80%9Cn%E2%80%9D,vbCrLf))%E2%80%A8HttpContext.Current.Response.End()%E2%80%A8End%20Sub%E2%80%A8Sub%20R(__ctrl)%E2%80%A8%23Const%20P=1%E2%80%A8%23EndIf%E2%80%A8'a1b2c3d4/.../.../.../.../.../.../.../.../Windows/WinSxS/x86_netfx4-aspnet_webadmin_b03f5f7f11d50a3a_4.0.15806.0_none_ef6ed2fb18694515/default.aspx/ssssssssssssssssssssssssssssssssssssssssss/..?\..\..\..\..\..\..\..\..\..\..\..\..\..\..?x
+    host: 203.0.113.10
+    headers:
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+      Accept: '*/*'
+      Accept-Encoding: identity
+      Connection: close
+      X-P: C:\Windows\Temp\a.ps1
+      X-C: test
+- name: write through CreateObject instead of WriteAllText
+  class: edge
+  provenance: synthetic
+  out_of_scope: Another write method is another behaviour.
+  targets:
+  - suricata:1000957001
+  expected_sids: []
+  request:
+    client_ip: 198.51.100.10
+    server_ip: 10.0.0.2
+    port: 80
+    method: GET
+    uri: /(X(A))/:%E2%80%9D,1)%E2%80%A8%23If%20P=0%E2%80%A8End%20Sub%E2%80%A8Shared%20Sub%20New%E2%80%A8Dim%20h=HttpContext.Current.Request.Headers%E2%80%A8CreateObject(h(%E2%80%9CX-F%E2%80%9D),h(%E2%80%9CX-D%E2%80%9D).Replace(Chr(92)&%E2%80%9Cn%E2%80%9D,vbCrLf))%E2%80%A8HttpContext.Current.Response.End()%E2%80%A8End%20Sub%E2%80%A8Sub%20R(__ctrl)%E2%80%A8%23Const%20P=1%E2%80%A8%23EndIf%E2%80%A8'a1b2c3d4/.../.../.../.../.../.../.../.../Windows/WinSxS/x86_netfx4-aspnet_webadmin_b03f5f7f11d50a3a_4.0.15806.0_none_ef6ed2fb18694515/default.aspx/ssssssssssssssssssssssssssssssssssssssssss/..?\..\..\..\..\..\..\..\..\..\..\..\..\..\..?x
+    host: 203.0.113.10
+    headers:
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+      Accept: '*/*'
+      Accept-Encoding: identity
+      Connection: close
+      X-F: C:\Users\Public\Documents\u1a2b3c.ps1
+      X-D: $ErrorActionPreference='SilentlyContinue'\n[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12\nWrite-Output test
+- name: size check with X-F only
+  class: suspicious
+  provenance: derived
+  out_of_scope: The size check writes no file.
+  targets:
+  - suricata:1000957001
+  expected_sids: []
+  request:
+    client_ip: 198.51.100.10
+    server_ip: 10.0.0.2
+    port: 80
+    method: GET
+    uri: /(X(A))/:%E2%80%9D,1)%E2%80%A8%23If%20P=0%E2%80%A8End%20Sub%E2%80%A8Shared%20Sub%20New%E2%80%A8Dim%20h=HttpContext.Current.Request.Headers%E2%80%A8Dim%20q=HttpContext.Current.Response%E2%80%A8q.Write((New%20System.IO.FileInfo(h(%E2%80%9CX-F%E2%80%9D))).Length)%E2%80%A8q.End()%E2%80%A8End%20Sub%E2%80%A8Sub%20R(__ctrl)%E2%80%A8%23Const%20P=1%E2%80%A8%23EndIf%E2%80%A8'b2c3d4e5/.../.../.../.../.../.../.../.../Windows/WinSxS/x86_netfx4-aspnet_webadmin_b03f5f7f11d50a3a_4.0.15806.0_none_ef6ed2fb18694515/default.aspx/ssssssssssssssssssssssssssssssssssssssssss/..?\..\..\..\..\..\..\..\..\..\..\..\..\..\..?x
+    host: 203.0.113.10
+    headers:
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+      Accept: '*/*'
+      Accept-Encoding: identity
+      Connection: close
+      X-F: C:\Users\Public\Documents\u1a2b3c.ps1
+- name: NemesIIS probe that prints a marker
+  class: suspicious
+  provenance: derived
+  out_of_scope: The probe writes no file.
+  targets:
+  - suricata:1000957001
+  expected_sids: []
+  request:
+    client_ip: 198.51.100.10
+    server_ip: 10.0.0.2
+    port: 80
+    method: GET
+    uri: /(X(A))/:%E2%80%9D,1)%E2%80%A8%23If%20P=0%E2%80%A8End%20Sub%E2%80%A8Shared%20Sub%20New%E2%80%A8Dim%20r=HttpContext.Current.Response%E2%80%A8r.Write(%E2%80%9CNEMESIIS-RCE:%E2%80%9D%20&%20HttpContext.Current.Request.Headers(%E2%80%9CX-NT%E2%80%9D)%20&%20%E2%80%9C:%E2%80%9D%20&%20System.Environment.MachineName)%E2%80%A8r.End%E2%80%A8End%20Sub%E2%80%A8Sub%20R(__ctrl)%E2%80%A8%23Const%20P=1%E2%80%A8%23EndIf%E2%80%A8'c3d4e5f6/.../.../.../.../.../.../.../.../Windows/WinSxS/x86_netfx4-aspnet_webadmin_b03f5f7f11d50a3a_4.0.15806.0_none_ef6ed2fb18694515/default.aspx/ssssssssssssssssssssssssssssssssssssssssss/..?\..\..\..\..\..\..\..\..\..\..\..\..\..\..?x
+    host: 203.0.113.10
+    headers:
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+      Accept: '*/*'
+      Accept-Encoding: identity
+      Connection: close
+      X-NT: 0123456789abcdef0123456789abcdef
+- name: cookieless ASP.NET page
+  class: benign
+  provenance: synthetic
+  near_miss: cookieless session token
+  targets:
+  - suricata:1000957001
+  expected_sids: []
+  request:
+    client_ip: 198.51.100.10
+    server_ip: 10.0.0.2
+    port: 80
+    method: GET
+    uri: /(S(lit3py55t21z5v55vlm25s55))/orders/default.aspx?id=42
+    host: 203.0.113.10
+    headers:
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+      Accept: '*/*'
+      Accept-Encoding: identity
+      Connection: close
+- name: documentation search for the method name
+  class: benign
+  provenance: synthetic
+  near_miss: method name in the URI
+  targets:
+  - suricata:1000957001
+  expected_sids: []
+  request:
+    client_ip: 198.51.100.10
+    server_ip: 10.0.0.2
+    port: 80
+    method: GET
+    uri: /search?q=System.IO.File.WriteAllText
+    host: 203.0.113.10
+    headers:
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+      Accept: '*/*'
+      Accept-Encoding: identity
+      Connection: close
+- name: documentation page read through a cookieless session
+  class: benign
+  provenance: synthetic
+  near_miss: cookieless session token and method name
+  targets:
+  - suricata:1000957001
+  expected_sids: []
+  request:
+    client_ip: 198.51.100.10
+    server_ip: 10.0.0.2
+    port: 80
+    method: GET
+    uri: /(S(lit3py55t21z5v55vlm25s55))/docs/WriteAllText.aspx
+    host: 203.0.113.10
+    headers:
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+      Accept: '*/*'
+      Accept-Encoding: identity
+      Connection: close
+- name: application that uses X-F and X-D headers
+  class: benign
+  provenance: synthetic
+  near_miss: cookieless token and both header names
+  targets:
+  - suricata:1000957001
+  expected_sids: []
+  request:
+    client_ip: 198.51.100.10
+    server_ip: 10.0.0.2
+    port: 80
+    method: GET
+    uri: /(S(lit3py55t21z5v55vlm25s55))/api/files.aspx
+    host: 203.0.113.10
+    headers:
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+      Accept: '*/*'
+      Accept-Encoding: identity
+      Connection: close
+      X-F: report.txt
+      X-D: '2026-12-14'
+- name: both headers and method name without a cookieless token
+  class: benign
+  provenance: synthetic
+  near_miss: method name and both header names
+  targets:
+  - suricata:1000957001
+  expected_sids: []
+  request:
+    client_ip: 198.51.100.10
+    server_ip: 10.0.0.2
+    port: 80
+    method: GET
+    uri: /api/help/WriteAllText
+    host: 203.0.113.10
+    headers:
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+      Accept: '*/*'
+      Accept-Encoding: identity
+      Connection: close
+      X-F: C:\Users\Public\Documents\u1a2b3c.ps1
+      X-D: $ErrorActionPreference='SilentlyContinue'\n[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12\nWrite-Output test
+- name: header names that only contain X-F and X-D
+  class: benign
+  provenance: synthetic
+  near_miss: X-Forwarded-For and X-Data headers
+  targets:
+  - suricata:1000957001
+  expected_sids: []
+  request:
+    client_ip: 198.51.100.10
+    server_ip: 10.0.0.2
+    port: 80
+    method: GET
+    uri: /(S(abc))/docs/WriteAllText.aspx
+    host: 203.0.113.10
+    headers:
+      User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64)
+      Accept: '*/*'
+      Accept-Encoding: identity
+      Connection: close
+      X-Forwarded-For: 198.51.100.7
+      X-Data: '1'

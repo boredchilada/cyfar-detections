@@ -43,6 +43,7 @@ transformations:
       ParentImage: process.parent.executable
       ParentCommandLine: process.parent.command_line
       User: user.name
+      OriginalFileName: process.pe.original_file_name
     rule_conditions:
       - type: logsource
         product: windows
@@ -65,3 +66,34 @@ transformations:
       - type: logsource
         product: windows
         category: ps_script
+  # Elastic's IIS pipeline reads the logged path as a URI. That fails for many attack paths, and url.path then stays empty.
+  # url.original holds the path as it was logged.
+  - id: ecs_iis_fields
+    type: field_name_mapping
+    mapping:
+      cs-method: http.request.method
+      cs-uri-stem: url.original
+      cs-uri-query: url.query
+      sc-status: http.response.status_code
+    rule_conditions:
+      - type: logsource
+        product: windows
+        category: webserver
+  - id: ecs_windows_file_event_fields
+    type: field_name_mapping
+    mapping:
+      TargetFilename: file.path
+      Image: process.executable
+    rule_conditions:
+      - type: logsource
+        product: windows
+        category: file_event
+  - id: ecs_windows_dns_query_fields
+    type: field_name_mapping
+    mapping:
+      QueryName: dns.question.name
+      Image: process.executable
+    rule_conditions:
+      - type: logsource
+        product: windows
+        category: dns_query

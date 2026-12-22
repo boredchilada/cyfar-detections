@@ -1,0 +1,31 @@
+title: CYFAR MALWARE Nebula.Implant unsigned unbcl.dll side-load
+id: 6f0f5f0e-6a0c-4f57-9a39-7f1f0c0b9571
+status: experimental
+description: >-
+  Detects a process that loads a copy of unbcl.dll without a valid signature. Microsoft signs
+  the Windows copies of this DLL. The Nebula.Implant loader is a patched, unsigned copy that a Microsoft-signed
+  rollback.exe loads from its own folder. Needs Sysmon event 7 or another source with signature fields; Microsoft
+  Defender XDR image-load events have none.
+author: Cyfar
+date: 2026-12-21
+references:
+  - https://github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-3-of-4-nebulaimplant-a-side-loaded-net-rat.md
+logsource:
+  product: windows
+  category: image_load
+detection:
+  selection:
+    ImageLoaded|endswith: '\unbcl.dll'
+  unsigned:
+    Signed: 'false'
+  bad_status:
+    SignatureStatus:
+      - 'Unavailable'
+      - 'Invalid'
+      - 'Revoked'
+  condition: selection and (unsigned or bad_status)
+falsepositives:
+  - Windows Setup files copied from damaged media, where the signature no longer verifies; check the folder and the loading process
+level: high
+tags:
+  - attack.t1574.001

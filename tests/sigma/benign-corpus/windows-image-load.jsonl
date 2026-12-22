@@ -1,0 +1,6 @@
+{"Image": "C:\\$WINDOWS.~BT\\Sources\\SetupHost.exe", "ImageLoaded": "C:\\$WINDOWS.~BT\\Sources\\unbcl.dll", "Signed": "true", "Signature": "Microsoft Windows", "SignatureStatus": "Valid"}
+{"Image": "C:\\Windows\\System32\\oobe\\Setup.exe", "ImageLoaded": "C:\\Windows\\System32\\oobe\\unbcl.dll", "Signed": "true", "Signature": "Microsoft Windows", "SignatureStatus": "Valid"}
+{"Image": "C:\\Windows\\System32\\migwiz\\mighost.exe", "ImageLoaded": "C:\\Windows\\System32\\migwiz\\unbcl.dll", "Signed": "true", "Signature": "Microsoft Windows", "SignatureStatus": "Valid"}
+{"Image": "C:\\Users\\admin\\Downloads\\win-iso\\sources\\rollback.exe", "ImageLoaded": "C:\\Users\\admin\\Downloads\\win-iso\\sources\\unbcl.dll", "Signed": "true", "Signature": "Microsoft Windows", "SignatureStatus": "Valid"}
+{"Image": "C:\\Program Files\\Vendor\\tool.exe", "ImageLoaded": "C:\\Program Files\\Vendor\\plugin.dll", "Signed": "false", "Signature": "-", "SignatureStatus": "Unavailable"}
+{"Image": "C:\\Windows\\System32\\inetsrv\\w3wp.exe", "ImageLoaded": "C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\Temporary ASP.NET Files\\root\\1a2b3c4d\\App_Web_abcd1234.dll", "Signed": "false", "Signature": "-", "SignatureStatus": "Unavailable"}

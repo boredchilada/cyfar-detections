@@ -1,0 +1,124 @@
+rule: nebula-implant-nemesiis-windows-rollback-start.yml
+cases:
+- name: sandbox Sysmon event 1
+  expect: true
+  class: malicious
+  provenance: captured
+  event:
+    Image: C:\Users\Public\Documents\Temp\rb\rollback.exe
+    ParentImage: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    CommandLine: '"C:\Users\Public\Documents\Temp\rb\rollback.exe"'
+    OriginalFileName: ROLLBACK.EXE
+    Description: Windows Installation Rollback
+    Company: Microsoft Corporation
+- name: sandbox Security event 4688, no original file name
+  expect: true
+  class: malicious
+  provenance: captured
+  event:
+    Image: C:\Users\Public\Documents\Temp\rb\rollback.exe
+    ParentImage: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    CommandLine: '"C:\Users\Public\Documents\Temp\rb\rollback.exe"'
+- name: renamed copy in another folder
+  expect: true
+  class: edge
+  provenance: synthetic
+  event:
+    Image: C:\ProgramData\svc\update.exe
+    ParentImage: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    CommandLine: '"C:\ProgramData\svc\update.exe"'
+    OriginalFileName: ROLLBACK.EXE
+    Description: Windows Installation Rollback
+    Company: Microsoft Corporation
+- name: renamed copy, Security event 4688 only
+  expect: false
+  class: edge
+  provenance: synthetic
+  note: 'known blind spot: event 4688 does not carry the original file name'
+  event:
+    Image: C:\ProgramData\svc\update.exe
+    ParentImage: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    CommandLine: '"C:\ProgramData\svc\update.exe"'
+- name: Windows Setup during an upgrade
+  expect: false
+  class: benign
+  provenance: synthetic
+  event:
+    Image: C:\$WINDOWS.~BT\Sources\rollback.exe
+    ParentImage: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    CommandLine: '"C:\$WINDOWS.~BT\Sources\rollback.exe"'
+    OriginalFileName: ROLLBACK.EXE
+    Description: Windows Installation Rollback
+    Company: Microsoft Corporation
+- name: installation media
+  expect: false
+  class: benign
+  provenance: synthetic
+  event:
+    Image: D:\Sources\rollback.exe
+    ParentImage: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    CommandLine: '"D:\Sources\rollback.exe"'
+    OriginalFileName: ROLLBACK.EXE
+    Description: Windows Installation Rollback
+    Company: Microsoft Corporation
+- name: media copied to a user folder
+  expect: true
+  class: edge
+  provenance: synthetic
+  note: documented false positive
+  event:
+    Image: C:\Users\admin\Downloads\win-iso\sources\rollback.exe
+    ParentImage: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    CommandLine: '"C:\Users\admin\Downloads\win-iso\sources\rollback.exe"'
+    OriginalFileName: ROLLBACK.EXE
+    Description: Windows Installation Rollback
+    Company: Microsoft Corporation
+- name: other vendor program with the same name
+  expect: false
+  class: benign
+  provenance: synthetic
+  event:
+    Image: C:\Program Files\Backup Tool\rollback.exe
+    ParentImage: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    CommandLine: '"C:\Program Files\Backup Tool\rollback.exe"'
+    OriginalFileName: rollback.exe
+    Company: Example Software Ltd
+- name: other vendor program in a user folder
+  expect: true
+  class: edge
+  provenance: synthetic
+  note: documented false positive
+  event:
+    Image: C:\Users\admin\AppData\Local\Example\rollback.exe
+    ParentImage: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    CommandLine: '"C:\Users\admin\AppData\Local\Example\rollback.exe"'
+    OriginalFileName: rollback.exe
+    Company: Example Software Ltd
+- name: copy placed in Program Files
+  expect: false
+  class: edge
+  provenance: synthetic
+  note: 'known blind spot: Program Files is skipped; the side-load rule still covers the DLL'
+  event:
+    Image: C:\Program Files\Common Files\rollback.exe
+    ParentImage: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    CommandLine: '"C:\Program Files\Common Files\rollback.exe"'
+    OriginalFileName: ROLLBACK.EXE
+    Description: Windows Installation Rollback
+    Company: Microsoft Corporation
+- name: PowerShell itself
+  expect: false
+  class: benign
+  provenance: synthetic
+  event:
+    Image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    ParentImage: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    CommandLine: '"C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe"'
+    OriginalFileName: PowerShell.EXE
+    Company: Microsoft Corporation
+- name: event without an image path
+  expect: false
+  class: malformed
+  provenance: synthetic
+  event:
+    CommandLine: rollback.exe

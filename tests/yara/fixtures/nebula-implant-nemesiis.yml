@@ -1,0 +1,235 @@
+# Synthetic files hold only the bytes each rule reads. No sample bytes beyond the rule text are included.
+rules: nebula-implant-nemesiis.yar
+cases:
+- name: all four loader markers in a PE
+  class: edge
+  provenance: synthetic
+  expect:
+  - CYFAR_MALWARE_NebulaImplant_Unbcl_Loader
+  chunks:
+  - hex: 4d 5a
+  - fill: '00'
+    count: 500
+  - hex: e8 b3 4c ff ff c3 74 18 83 fa 01 75 2b 8b ca e8 04 7a f9 ff b9 01 00 00 00 e8
+  - fill: '00'
+    count: 64
+  - hex: 66 c7 47 fe 48 b8 48 89 f9 48 89 c2 41 b8 08 00 00 00 e8 1a dc ff ff 66 c7 47 08 ff e0
+  - fill: '00'
+    count: 64
+  - hex: c7 01 63 6c 72 00 66 c7 44 24 24 61 00 c7 44 24 20 2e 64 61 74
+  - fill: '00'
+    count: 64
+  - hex: 2e 00 10 11 a7 bd ab ec e2 6e 5d 76 a4 26 23 26
+- name: 'new key: code markers only'
+  class: edge
+  provenance: synthetic
+  expect:
+  - CYFAR_MALWARE_NebulaImplant_Unbcl_Loader
+  chunks:
+  - hex: 4d 5a
+  - fill: '00'
+    count: 500
+  - hex: 66 c7 47 fe 48 b8 48 89 f9 48 89 c2 41 b8 08 00 00 00 e8 1a dc ff ff 66 c7 47 08 ff e0
+  - fill: '00'
+    count: 64
+  - hex: c7 01 63 6c 72 00 66 c7 44 24 24 61 00 c7 44 24 20 2e 64 61 74
+- name: 'moved code: other call targets and stack offsets'
+  class: edge
+  provenance: synthetic
+  expect:
+  - CYFAR_MALWARE_NebulaImplant_Unbcl_Loader
+  chunks:
+  - hex: 4d 5a
+  - fill: '00'
+    count: 500
+  - hex: e8 11 22 33 44 c3 74 18 83 fa 01 75 2b 8b ca e8 04 7a f9 ff b9 01 00 00 00 e8
+  - fill: '00'
+    count: 64
+  - hex: c7 01 63 6c 72 00 66 c7 44 24 34 61 00 c7 44 24 30 2e 64 61 74
+- name: one marker only
+  class: edge
+  provenance: synthetic
+  expect: []
+  out_of_scope: One marker can occur in other loaders; the rule asks for two.
+  targets:
+  - yara:CYFAR_MALWARE_NebulaImplant_Unbcl_Loader
+  chunks:
+  - hex: 4d 5a
+  - fill: '00'
+    count: 500
+  - hex: c7 01 63 6c 72 00 66 c7 44 24 24 61 00 c7 44 24 20 2e 64 61 74
+- name: markers without a PE header
+  class: edge
+  provenance: synthetic
+  expect: []
+  out_of_scope: The rule covers the DLL file; a raw code dump has no header.
+  targets:
+  - yara:CYFAR_MALWARE_NebulaImplant_Unbcl_Loader
+  chunks:
+  - raw
+  - fill: '00'
+    count: 100
+  - hex: 66 c7 47 fe 48 b8 48 89 f9 48 89 c2 41 b8 08 00 00 00 e8 1a dc ff ff 66 c7 47 08 ff e0
+  - hex: c7 01 63 6c 72 00 66 c7 44 24 24 61 00 c7 44 24 20 2e 64 61 74
+- name: unpatched DllMain body
+  class: benign
+  provenance: synthetic
+  expect: []
+  near_miss: same DllMain body without the patch
+  targets:
+  - yara:CYFAR_MALWARE_NebulaImplant_Unbcl_Loader
+  chunks:
+  - hex: 4d 5a
+  - fill: '00'
+    count: 500
+  - hex: 85 d2 74 1e 83 fa 01 75 2b 8b ca e8 04 7a f9 ff b9 01 00 00 00 e8
+  - unbcl.dll
+- name: ordinary absolute jump hook in a PE
+  class: benign
+  provenance: synthetic
+  expect: []
+  near_miss: mov rax and jmp rax bytes
+  targets:
+  - yara:CYFAR_MALWARE_NebulaImplant_Unbcl_Loader
+  chunks:
+  - hex: 4d 5a
+  - fill: '00'
+    count: 500
+  - hex: 48 b8 88 77 66 55 44 33 22 11 ff e0
+- name: empty PE header
+  class: benign
+  provenance: synthetic
+  expect: []
+  near_miss: truncated file
+  targets:
+  - yara:CYFAR_MALWARE_NebulaImplant_Unbcl_Loader
+  chunks:
+  - hex: 4d 5a
+- name: configuration slot in ASCII with its resource name
+  class: edge
+  provenance: synthetic
+  expect:
+  - CYFAR_MALWARE_NebulaImplant_Memory
+  chunks:
+  - Nebula.Implant.ConfigSlot.bin
+  - fill: '00'
+    count: 20
+  - NEBULA_CFG_V1
+- name: configuration marker with two error strings (process memory)
+  class: edge
+  provenance: synthetic
+  expect:
+  - CYFAR_MALWARE_NebulaImplant_Memory
+  chunks:
+  - fill: '00'
+    count: 300
+  - NEBULA_CFG_V1
+  - fill: '00'
+    count: 50
+  - hex: 63006f006e0074007200610063007400200065006d0062006500640020006d0069007300730069006e006700
+  - fill: '00'
+    count: 9
+  - hex: 720065006c00610079005f0061006400640072007300200065006d00700074007900
+- name: renamed namespaces, five error strings left
+  class: edge
+  provenance: synthetic
+  expect:
+  - CYFAR_MALWARE_NebulaImplant_Memory
+  chunks:
+  - fill: '00'
+    count: 30
+  - hex: 63006f006e0074007200610063007400200065006d0062006500640020006d0069007300730069006e006700
+  - fill: '00'
+    count: 7
+  - hex: 630072006f00730073002d0064006f006d00610069006e0020007000720069006d0069007400690076006500730020006d0069007300730069006e006700
+  - fill: '00'
+    count: 7
+  - hex: 6100750074006f005f00680069006200650072006e006100740065005f006600610069006c005f006d0069006e00
+  - fill: '00'
+    count: 7
+  - hex: 720065006c00610079005f0061006400640072007300200065006d00700074007900
+  - fill: '00'
+    count: 7
+  - hex: 69006d0070006c0061006e0074005f00730065006300720065007400
+  - fill: '00'
+    count: 7
+- name: plugin contract with its build path
+  class: edge
+  provenance: synthetic
+  expect:
+  - CYFAR_MALWARE_NebulaImplant_Memory
+  chunks:
+  - D:\C#_Project\nebula\packages\plugin-contract\obj\Release\net40\Nebula.PluginContract.pdb
+- name: build path on another drive
+  class: edge
+  provenance: synthetic
+  expect:
+  - CYFAR_MALWARE_NebulaImplant_Memory
+  chunks:
+  - E:\src\nebula\packages\plugin-contract\obj\Debug\Nebula.PluginContract.pdb
+- name: text that quotes both configuration names
+  class: suspicious
+  provenance: synthetic
+  expect:
+  - CYFAR_MALWARE_NebulaImplant_Memory
+  chunks:
+  - The implant reads Nebula.Implant.ConfigSlot.bin and checks NEBULA_CFG_V1.
+- name: configuration marker alone
+  class: benign
+  provenance: synthetic
+  expect: []
+  near_miss: configuration marker without a second marker
+  targets:
+  - yara:CYFAR_MALWARE_NebulaImplant_Memory
+  chunks:
+  - The configuration starts with NEBULA_CFG_V1.
+- name: Nebula overlay network configuration
+  class: benign
+  provenance: synthetic
+  expect: []
+  near_miss: the word nebula in another product
+  targets:
+  - yara:CYFAR_MALWARE_NebulaImplant_Memory
+  chunks:
+  - "pki:\n  ca: /etc/nebula/ca.crt\nlighthouse:\n  am_lighthouse: false\nlisten:\n  port: 4242\nnebula-cert sign"
+- name: another .NET project named Nebula
+  class: benign
+  provenance: synthetic
+  expect: []
+  near_miss: Nebula.Protocol namespace and one string
+  targets:
+  - yara:CYFAR_MALWARE_NebulaImplant_Memory
+  chunks:
+  - Nebula.Protocol
+  - fill: '00'
+    count: 4
+  - Nebula.Core
+  - fill: '00'
+    count: 4
+  - hex: 720065006c00610079005f0061006400640072007300200065006d00700074007900
+- name: error strings in ASCII
+  class: edge
+  provenance: synthetic
+  expect: []
+  out_of_scope: .NET keeps user strings in UTF-16.
+  targets:
+  - yara:CYFAR_MALWARE_NebulaImplant_Memory
+  chunks:
+  - contract embed missing
+  - fill: '00'
+    count: 5
+  - cross-domain primitives missing
+  - fill: '00'
+    count: 5
+  - auto_hibernate_fail_min
+  - fill: '00'
+    count: 5
+  - relay_addrs empty
+  - fill: '00'
+    count: 5
+  - implant_secret
+  - fill: '00'
+    count: 5
+  - downlink window exceeded
+  - fill: '00'
+    count: 5

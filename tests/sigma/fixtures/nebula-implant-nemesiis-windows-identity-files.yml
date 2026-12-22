@@ -1,0 +1,128 @@
+rule: nebula-implant-nemesiis-windows-identity-files.yml
+cases:
+- name: ServerId written by rollback.exe (sandbox Sysmon event 11)
+  expect: true
+  class: malicious
+  provenance: captured
+  event:
+    Image: C:\Users\Public\Documents\Temp\rb\rollback.exe
+    TargetFilename: C:\Users\Public\Documents\ServerId
+- name: temporary settings file seen in the sandbox run
+  expect: true
+  class: malicious
+  provenance: derived
+  event:
+    Image: C:\Users\Public\Documents\Temp\rb\rollback.exe
+    TargetFilename: C:\ProgramData\Intel\settings.dat.0123456789abcdef0123456789abcdef.tmp
+- name: settings.dat created directly
+  expect: true
+  class: edge
+  provenance: synthetic
+  event:
+    Image: C:\Users\Public\Documents\Temp\rb\rollback.exe
+    TargetFilename: C:\ProgramData\Intel\settings.dat
+- name: renamed host program
+  expect: true
+  class: edge
+  provenance: synthetic
+  event:
+    Image: C:\ProgramData\svc\update.exe
+    TargetFilename: C:\Users\Public\Documents\ServerId
+- name: mixed-case path
+  expect: true
+  class: edge
+  provenance: synthetic
+  event:
+    Image: C:\Users\Public\Documents\Temp\rb\rollback.exe
+    TargetFilename: c:\users\public\documents\SERVERID
+- name: mixed-case temporary file
+  expect: true
+  class: edge
+  provenance: synthetic
+  event:
+    Image: C:\Users\Public\Documents\Temp\rb\rollback.exe
+    TargetFilename: c:\programdata\INTEL\Settings.dat.0123456789ABCDEF0123456789ABCDEF.TMP
+- name: system drive other than C
+  expect: true
+  class: edge
+  provenance: synthetic
+  event:
+    Image: D:\x\rollback.exe
+    TargetFilename: D:\Users\Public\Documents\ServerId
+- name: changed file name in the same folder
+  expect: false
+  class: edge
+  provenance: synthetic
+  out_of_scope: A build with other file names needs a new rule.
+  event:
+    Image: C:\Users\Public\Documents\Temp\rb\rollback.exe
+    TargetFilename: C:\Users\Public\Documents\HostId
+  targets:
+  - sigma:nebula-implant-nemesiis-windows-identity-files
+- name: other software that uses the same settings path
+  expect: true
+  class: suspicious
+  provenance: synthetic
+  event:
+    Image: C:\Program Files\Intel\tool.exe
+    TargetFilename: C:\ProgramData\Intel\settings.dat
+- name: Intel driver log in the same folder
+  expect: false
+  class: benign
+  provenance: synthetic
+  near_miss: same ProgramData Intel folder
+  event:
+    Image: C:\Program Files\Intel\tool.exe
+    TargetFilename: C:\ProgramData\Intel\Logs\IntelGFX.log
+  targets:
+  - sigma:nebula-implant-nemesiis-windows-identity-files
+- name: Windows Store application settings.dat
+  expect: false
+  class: benign
+  provenance: synthetic
+  near_miss: same file name in a package folder
+  event:
+    Image: C:\Windows\System32\svchost.exe
+    TargetFilename: C:\Users\admin\AppData\Local\Packages\Microsoft.WindowsStore_8wekyb3d8bbwe\Settings\settings.dat
+  targets:
+  - sigma:nebula-implant-nemesiis-windows-identity-files
+- name: ServerId in an application folder
+  expect: false
+  class: benign
+  provenance: synthetic
+  near_miss: same file name in another folder
+  event:
+    Image: C:\Program Files\App\app.exe
+    TargetFilename: C:\ProgramData\App\ServerId
+  targets:
+  - sigma:nebula-implant-nemesiis-windows-identity-files
+- name: document whose name starts with ServerId
+  expect: false
+  class: benign
+  provenance: synthetic
+  near_miss: same folder, longer file name
+  event:
+    Image: C:\Windows\explorer.exe
+    TargetFilename: C:\Users\Public\Documents\ServerId.txt
+  targets:
+  - sigma:nebula-implant-nemesiis-windows-identity-files
+- name: temporary file with a short suffix
+  expect: true
+  class: edge
+  provenance: synthetic
+  note: documented false positive; plain string matching keeps the rule valid in every search language
+  event:
+    Image: C:\Program Files\Intel\tool.exe
+    TargetFilename: C:\ProgramData\Intel\settings.dat.1a2b.tmp
+  targets:
+  - sigma:nebula-implant-nemesiis-windows-identity-files
+- name: empty file name
+  expect: false
+  class: benign
+  provenance: synthetic
+  near_miss: malformed event from the same program
+  event:
+    Image: C:\Users\Public\Documents\Temp\rb\rollback.exe
+    TargetFilename: ''
+  targets:
+  - sigma:nebula-implant-nemesiis-windows-identity-files

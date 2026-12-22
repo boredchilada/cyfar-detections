@@ -1,0 +1,193 @@
+# The path is from the dropper script. The requests are synthetic.
+name: Nebula.Implant 1000957002 - fallback archive download
+rule: alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"CYFAR MALWARE Nebula.Implant archive download from NewRollback"; flow:to_server,established; http.method; content:"GET"; http.uri; content:"/NewRollback/rollback.zip"; nocase; endswith; fast_pattern; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-3-of-4-nebulaimplant-a-side-loaded-net-rat.md; classtype:trojan-activity; priority:1; sid:1000957002; rev:1; metadata:created_at 2026_12_21, updated_at 2026_12_21;)
+tests:
+- name: fallback request with the path from the script
+  class: malicious
+  provenance: synthetic
+  expected_sids:
+  - 1000957002
+  parsed:
+    http:
+      url: /NewRollback/rollback.zip
+      http_method: GET
+  request:
+    client_ip: 10.0.5.20
+    server_ip: 203.0.113.50
+    port: 80
+    method: GET
+    uri: /NewRollback/rollback.zip
+    host: 203.0.113.50
+- name: other server and port 8080
+  class: malicious
+  provenance: synthetic
+  expected_sids:
+  - 1000957002
+  parsed:
+    http:
+      url: /NewRollback/rollback.zip
+      http_method: GET
+  request:
+    client_ip: 10.0.5.20
+    server_ip: 198.51.100.7
+    port: 8080
+    method: GET
+    uri: /NewRollback/rollback.zip
+    host: 198.51.100.7:8080
+- name: path in another case
+  class: edge
+  provenance: synthetic
+  expected_sids:
+  - 1000957002
+  parsed:
+    http:
+      url: /newrollback/Rollback.zip
+      http_method: GET
+  request:
+    client_ip: 10.0.5.20
+    server_ip: 203.0.113.50
+    port: 80
+    method: GET
+    uri: /newrollback/Rollback.zip
+    host: 203.0.113.50
+- name: request split across segments
+  class: edge
+  provenance: synthetic
+  expected_sids:
+  - 1000957002
+  parsed:
+    http:
+      url: /NewRollback/rollback.zip
+      http_method: GET
+  request:
+    client_ip: 10.0.5.20
+    server_ip: 203.0.113.50
+    port: 80
+    method: GET
+    uri: /NewRollback/rollback.zip
+    host: 203.0.113.50
+    raw_segments:
+    - GET /NewRoll
+    - 'back/rollback.zip HTTP/1.1
+
+      Host: 203.0.113.50
+
+      Connection: Keep-Alive
+
+
+      '
+- name: HTTPS download from the first server
+  class: edge
+  provenance: synthetic
+  expected_sids: []
+  note: 'known blind spot: the first server uses HTTPS, so its path is not visible'
+  request:
+    client_ip: 10.0.5.20
+    server_ip: 203.0.113.50
+    port: 443
+    method: GET
+    uri: /NewRollback/rollback.zip
+    host: 203.0.113.50
+    raw_hex: '16030100050100000100'
+- name: other archive in the same folder
+  class: benign
+  provenance: synthetic
+  expected_sids: []
+  parsed:
+    http:
+      url: /NewRollback/readme.zip
+      http_method: GET
+  request:
+    client_ip: 10.0.5.20
+    server_ip: 203.0.113.50
+    port: 80
+    method: GET
+    uri: /NewRollback/readme.zip
+    host: 203.0.113.50
+- name: rollback archive in another folder
+  class: benign
+  provenance: synthetic
+  expected_sids: []
+  parsed:
+    http:
+      url: /releases/rollback.zip
+      http_method: GET
+  request:
+    client_ip: 10.0.5.20
+    server_ip: 203.0.113.50
+    port: 80
+    method: GET
+    uri: /releases/rollback.zip
+    host: 203.0.113.50
+- name: longer file name
+  class: benign
+  provenance: synthetic
+  expected_sids: []
+  parsed:
+    http:
+      url: /NewRollback/rollback.zip.sha256
+      http_method: GET
+  request:
+    client_ip: 10.0.5.20
+    server_ip: 203.0.113.50
+    port: 80
+    method: GET
+    uri: /NewRollback/rollback.zip.sha256
+    host: 203.0.113.50
+- name: path inside a search query
+  class: benign
+  provenance: synthetic
+  expected_sids: []
+  parsed:
+    http:
+      url: /search?q=/NewRollback/rollback.zip&lang=en
+      http_method: GET
+  request:
+    client_ip: 10.0.5.20
+    server_ip: 203.0.113.50
+    port: 80
+    method: GET
+    uri: /search?q=/NewRollback/rollback.zip&lang=en
+    host: 203.0.113.50
+- name: upload to the same path
+  class: benign
+  provenance: synthetic
+  expected_sids: []
+  parsed:
+    http:
+      url: /NewRollback/rollback.zip
+      http_method: PUT
+  request:
+    client_ip: 10.0.5.20
+    server_ip: 203.0.113.50
+    port: 80
+    method: PUT
+    uri: /NewRollback/rollback.zip
+    host: 203.0.113.50
+- name: outside client asks an internal server
+  class: benign
+  provenance: synthetic
+  expected_sids: []
+  parsed:
+    http:
+      url: /NewRollback/rollback.zip
+      http_method: GET
+  request:
+    client_ip: 203.0.113.50
+    server_ip: 10.0.5.20
+    port: 80
+    method: GET
+    uri: /NewRollback/rollback.zip
+    host: 203.0.113.50
+- name: request line cut off
+  class: malformed
+  provenance: synthetic
+  expected_sids: []
+  request:
+    client_ip: 10.0.5.20
+    server_ip: 203.0.113.50
+    port: 80
+    method: GET
+    uri: /NewRollback/rollback.zip
+    host: 203.0.113.50
+    raw: GET /NewRollback/rollb

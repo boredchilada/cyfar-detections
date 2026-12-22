@@ -1,0 +1,31 @@
+title: CYFAR MALWARE Nebula.Implant PowerShell script written by the IIS worker
+id: 8d0c4b52-1e0f-4d7e-8a35-6f1f2b7c9575
+status: experimental
+description: >-
+  Detects w3wp.exe creating a .ps1 file. The NemesIIS requests that deliver Nebula.Implant call
+  System.IO.File.WriteAllText inside the IIS worker process, with a path that ends in u, six hex characters and .ps1.
+  The rule does not depend on that name. It shows that a file was created, which the web logs cannot show. The test
+  file that PowerShell writes when it starts inside another program is left out. Needs Sysmon event 11 or another
+  source of file-creation events.
+author: Cyfar
+date: 2026-12-21
+references:
+  - https://github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-3-of-4-nebulaimplant-a-side-loaded-net-rat.md
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection:
+    Image|endswith: '\w3wp.exe'
+    TargetFilename|endswith: '.ps1'
+  filter_policy_test:
+    TargetFilename|contains: '\__PSScriptPolicyTest_'
+  condition: selection and not filter_policy_test
+falsepositives:
+  - Web applications that store or unpack PowerShell scripts, such as package feeds and content systems with a script module; check the file name and content
+level: medium
+tags:
+  - attack.initial-access
+  - attack.t1190
+  - attack.command-and-control
+  - attack.t1105

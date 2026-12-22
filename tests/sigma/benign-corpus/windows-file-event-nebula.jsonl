@@ -1,0 +1,5 @@
+{"Image": "C:\\Program Files\\Intel\\DSA\\DSAService.exe", "TargetFilename": "C:\\ProgramData\\Intel\\DSA\\Service.log"}
+{"Image": "C:\\Windows\\System32\\svchost.exe", "TargetFilename": "C:\\Users\\admin\\AppData\\Local\\Packages\\Microsoft.WindowsStore_8wekyb3d8bbwe\\Settings\\settings.dat"}
+{"Image": "C:\\Windows\\explorer.exe", "TargetFilename": "C:\\Users\\Public\\Documents\\ServerInventory.xlsx"}
+{"Image": "C:\\Program Files\\App\\app.exe", "TargetFilename": "C:\\ProgramData\\App\\ServerId"}
+{"Image": "C:\\Program Files\\IIS\\Microsoft Web Deploy V3\\msdeploy.exe", "TargetFilename": "C:\\inetpub\\wwwroot\\update1.ps1"}

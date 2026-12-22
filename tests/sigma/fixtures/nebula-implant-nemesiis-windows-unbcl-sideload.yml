@@ -1,0 +1,155 @@
+rule: nebula-implant-nemesiis-windows-unbcl-sideload.yml
+cases:
+- name: rollback.exe loads the patched copy (sandbox Sysmon event 7)
+  expect: true
+  class: malicious
+  provenance: captured
+  event:
+    Image: C:\Users\Public\Documents\Temp\rb\rollback.exe
+    ImageLoaded: C:\Users\Public\Documents\Temp\rb\unbcl.dll
+    Signed: 'false'
+    Signature: '-'
+    SignatureStatus: Unavailable
+- name: same load from another folder
+  expect: true
+  class: edge
+  provenance: synthetic
+  event:
+    Image: D:\inetpub\wwwroot\rollback.exe
+    ImageLoaded: D:\inetpub\wwwroot\unbcl.dll
+    Signed: 'false'
+    Signature: '-'
+    SignatureStatus: Unavailable
+- name: renamed signed program
+  expect: true
+  class: edge
+  provenance: synthetic
+  event:
+    Image: C:\ProgramData\svc\update.exe
+    ImageLoaded: C:\ProgramData\svc\unbcl.dll
+    Signed: 'false'
+    SignatureStatus: Unavailable
+- name: mixed-case file name
+  expect: true
+  class: edge
+  provenance: synthetic
+  event:
+    Image: C:\Users\Public\Documents\Temp\rb\ROLLBACK.EXE
+    ImageLoaded: C:\Users\Public\Documents\Temp\rb\UnBCL.DLL
+    Signed: 'false'
+    SignatureStatus: Unavailable
+- name: signature kept but broken by the patch
+  expect: true
+  class: edge
+  provenance: synthetic
+  event:
+    Image: C:\Users\Public\Documents\Temp\rb\rollback.exe
+    ImageLoaded: C:\Users\Public\Documents\Temp\rb\unbcl.dll
+    Signed: 'true'
+    Signature: Microsoft Windows
+    SignatureStatus: Invalid
+- name: copy placed in a Windows folder
+  expect: true
+  class: edge
+  provenance: synthetic
+  event:
+    Image: C:\Windows\Temp\rollback.exe
+    ImageLoaded: C:\Windows\Temp\unbcl.dll
+    Signed: 'false'
+    SignatureStatus: Unavailable
+- name: copy signed with another valid certificate
+  expect: false
+  class: edge
+  provenance: synthetic
+  out_of_scope: A validly signed copy is outside a rule about the missing signature.
+  event:
+    Image: C:\Users\Public\Documents\Temp\rb\rollback.exe
+    ImageLoaded: C:\Users\Public\Documents\Temp\rb\unbcl.dll
+    Signed: 'true'
+    Signature: Example Ltd
+    SignatureStatus: Valid
+  targets:
+  - sigma:nebula-implant-nemesiis-windows-unbcl-sideload
+- name: log source without signature fields
+  expect: false
+  class: edge
+  provenance: synthetic
+  out_of_scope: The rule needs signature fields in the image-load event.
+  event:
+    Image: C:\Users\Public\Documents\Temp\rb\rollback.exe
+    ImageLoaded: C:\Users\Public\Documents\Temp\rb\unbcl.dll
+  targets:
+  - sigma:nebula-implant-nemesiis-windows-unbcl-sideload
+- name: Windows Setup file with an unverifiable signature
+  expect: true
+  class: suspicious
+  provenance: synthetic
+  event:
+    Image: E:\sources\setuphost.exe
+    ImageLoaded: E:\sources\unbcl.dll
+    Signed: 'true'
+    Signature: Microsoft Windows
+    SignatureStatus: Unavailable
+- name: Windows Setup loads the signed DLL
+  expect: false
+  class: benign
+  provenance: synthetic
+  near_miss: same DLL name, valid signature
+  event:
+    Image: C:\$WINDOWS.~BT\Sources\SetupHost.exe
+    ImageLoaded: C:\$WINDOWS.~BT\Sources\unbcl.dll
+    Signed: 'true'
+    Signature: Microsoft Windows
+    SignatureStatus: Valid
+  targets:
+  - sigma:nebula-implant-nemesiis-windows-unbcl-sideload
+- name: out-of-box experience loads the System32 copy
+  expect: false
+  class: benign
+  provenance: synthetic
+  near_miss: same DLL name, valid signature
+  event:
+    Image: C:\Windows\System32\oobe\Setup.exe
+    ImageLoaded: C:\Windows\System32\oobe\unbcl.dll
+    Signed: 'true'
+    Signature: Microsoft Windows
+    SignatureStatus: Valid
+  targets:
+  - sigma:nebula-implant-nemesiis-windows-unbcl-sideload
+- name: signed rollback.exe loads the signed DLL from extracted media
+  expect: false
+  class: benign
+  provenance: synthetic
+  near_miss: same program and DLL in a user folder
+  event:
+    Image: C:\Users\admin\Downloads\iso\sources\rollback.exe
+    ImageLoaded: C:\Users\admin\Downloads\iso\sources\unbcl.dll
+    Signed: 'true'
+    Signature: Microsoft Windows
+    SignatureStatus: Valid
+  targets:
+  - sigma:nebula-implant-nemesiis-windows-unbcl-sideload
+- name: another unsigned DLL with a longer name
+  expect: false
+  class: benign
+  provenance: synthetic
+  near_miss: name ends in unbcl.dll without a path separator
+  event:
+    Image: C:\App\app.exe
+    ImageLoaded: C:\App\myunbcl.dll
+    Signed: 'false'
+    SignatureStatus: Unavailable
+  targets:
+  - sigma:nebula-implant-nemesiis-windows-unbcl-sideload
+- name: missing file name
+  expect: false
+  class: benign
+  provenance: synthetic
+  near_miss: malformed event with an unsigned image
+  event:
+    Image: C:\App\app.exe
+    ImageLoaded: ''
+    Signed: 'false'
+    SignatureStatus: Unavailable
+  targets:
+  - sigma:nebula-implant-nemesiis-windows-unbcl-sideload
