@@ -38,8 +38,12 @@ function Get-Process {
     [CmdletBinding()] param([string[]]$Name)
     $global:MockHosts
 }
+# Windows' own task, DNS and connection commands live in modules: they ignore the error setting of the calling script and
+# stop it only with -ErrorAction Stop. This stand-in fails in the same way.
+New-Module -ScriptBlock { function Write-DeniedFromModule { [CmdletBinding()] param() Write-Error 'Access denied (synthetic)' } } | Import-Module
 function Get-ScheduledTask {
     [CmdletBinding()] param()
+    if ($global:MockModuleError -eq 'Get-ScheduledTask') { return Write-DeniedFromModule @PSBoundParameters }
     if ($global:MockTaskError) { throw 'Get-ScheduledTask is unavailable' }
     $global:MockTasks
 }
@@ -56,13 +60,13 @@ function Get-Item {
     Add-Member -InputObject $o -MemberType ScriptMethod -Name GetValue -Value { param($n) $this.Values[$n] }
     $o
 }
-function Get-DnsClientCache { [CmdletBinding()] param() if ($global:MockNetworkError) { throw 'DNS client unavailable' }; $global:MockDns }
-function Get-NetTCPConnection { [CmdletBinding()] param() if ($global:MockNetworkError) { throw 'TCP table unavailable' }; $global:MockConnections }
+function Get-DnsClientCache { [CmdletBinding()] param() if ($global:MockModuleError -eq 'Get-DnsClientCache') { return Write-DeniedFromModule @PSBoundParameters }; if ($global:MockNetworkError) { throw 'DNS client unavailable' }; $global:MockDns }
+function Get-NetTCPConnection { [CmdletBinding()] param() if ($global:MockModuleError -eq 'Get-NetTCPConnection') { return Write-DeniedFromModule @PSBoundParameters }; if ($global:MockNetworkError) { throw 'TCP table unavailable' }; $global:MockConnections; if ($global:MockModuleError -eq 'partial') { Write-DeniedFromModule @PSBoundParameters } }
 
 function Reset-Mocks {
     $global:MockProcesses = @(); $global:MockProcessError = $false; $global:MockServices = @(); $global:MockTasks = @()
     $global:MockTaskError = $false; $global:MockHosts = @(); $global:MockRegistry = @{}; $global:MockDns = @()
-    $global:MockConnections = @(); $global:MockNetworkError = $false
+    $global:MockConnections = @(); $global:MockNetworkError = $false; $global:MockModuleError = ''
 }
 function Invoke-Triage([hashtable]$Parameters) {
     $writer = New-Object System.IO.StringWriter
@@ -237,6 +241,38 @@ try {
     $global:MockRegistry = @{ $runKey = @{ SecureLinkM = 'rundll32.exe "C:\x\SecureLink\wd\wdcore-fa432b5a.dll",Start' } }
     $r = Invoke-Triage $base
     Expect 'finding_wins_over_error' (($r.Code -eq 1) -and ($r.Out -match 'FOUND RUN-VALUE') -and ($r.Err -match 'process inventory unavailable')) ("exit={0}`nout={1}`nerr={2}" -f $r.Code, $r.Out, $r.Err)
+
+    # ===== a Windows command that fails is a coverage error, also when the script is started from a prompt =====
+    $setting = $global:ErrorActionPreference
+    foreach ($c in @(@('Get-ScheduledTask', 'scheduled tasks unavailable'), @('Get-DnsClientCache', 'DNS cache unavailable'), @('Get-NetTCPConnection', 'TCP connections unavailable'))) {
+        Reset-Mocks
+        $global:MockModuleError = $c[0]; $global:ErrorActionPreference = 'Continue'
+        try { $r = Invoke-Triage $base 2>$null } finally { $global:ErrorActionPreference = $setting }
+        Expect "denied_$($c[0])" (($r.Code -eq 2) -and ($r.Err -match $c[1])) ("exit={0}`nout={1}`nerr={2}" -f $r.Code, $r.Out, $r.Err)
+    }
+
+    # ===== an error after part of a list keeps the rows that were read =====
+    Reset-Mocks
+    $global:MockConnections = @([pscustomobject]@{ RemoteAddress = '192.162.199.220'; RemotePort = 443; OwningProcess = 77 })
+    $global:MockModuleError = 'partial'
+    $r = Invoke-Triage $base 2>$null
+    Expect 'partial_list_keeps_finding' (($r.Code -eq 1) -and ($r.Out -match 'FOUND C2-CONNECTION') -and ($r.Err -match 'TCP connections unavailable')) ("exit={0}`nout={1}`nerr={2}" -f $r.Code, $r.Out, $r.Err)
+
+    # ===== a denied install folder is a coverage error =====
+    Reset-Mocks
+    $deniedUsers = Join-Path $work 'DeniedUsers'
+    $install = Join-Path $deniedUsers 'a\AppData\Local\SecureLink'
+    New-Item -ItemType Directory -Path (Join-Path $install 'wd') | Out-Null
+    $p = $base.Clone(); $p.UserProfileRoots = @($deniedUsers)
+    $r = Invoke-Triage $p
+    Expect 'empty_install_folder_is_quiet' (($r.Code -eq 0) -and ($r.Err.Trim() -eq '')) ("exit={0}`nerr={1}" -f $r.Code, $r.Err)
+    # Loaded by path: Windows PowerShell started from PowerShell 7 can find the wrong copy of this module.
+    Import-Module "$PSHOME\Modules\Microsoft.PowerShell.Security" -ErrorAction SilentlyContinue
+    $me = [System.Security.Principal.WindowsIdentity]::GetCurrent().User
+    $rule = New-Object System.Security.AccessControl.FileSystemAccessRule($me, 'ReadAndExecute', 'ContainerInherit, ObjectInherit', 'None', 'Deny')
+    $acl = Get-Acl -LiteralPath $install; $acl.AddAccessRule($rule); Set-Acl -LiteralPath $install -AclObject $acl
+    try { $r = Invoke-Triage $p } finally { [void]$acl.RemoveAccessRule($rule); Set-Acl -LiteralPath $install -AclObject $acl }
+    Expect 'denied_install_folder' (($r.Code -eq 2) -and ($r.Err -match 'folder unreadable .*SecureLink')) ("exit={0}`nout={1}`nerr={2}" -f $r.Code, $r.Out, $r.Err)
 
     # ===== -SkipNetwork leaves the network checks out =====
     Reset-Mocks

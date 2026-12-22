@@ -40,9 +40,22 @@ $iocAddresses = @('130.94.37.220', '149.104.111.71', '206.187.222.163', '38.76.1
 $iocDomainPattern = '(^|\.)(876553\.xyz|123872\.xyz|888317\.xyz|cloudfare\.agency)\.?$|^pub-(9f713b44098e49fc88246a955a24dd58|9156483da38d45109355f96a7ae12cc1)\.r2\.dev\.?$|^td-pool-01\.f1push-eino\.workers\.dev\.?$|^gcc-delivering-yet-silver\.trycloudflare\.com\.?$'
 $logPattern = '(?s)r2\.cloudflarestorage\.com|\.r2\.dev|''-f\[char\]47|DownloadFile.*tdx\.exe|tdx\.exe.*DownloadFile|certutil.*-urlcache.*(svchost\.exe|tdx\.exe|\.aspx)|certutil.*-decode.*\.aspx|svchost\.exe.*--bypass|149\.104\.111\.71|130\.94\.37\.220|123872\.xyz|888317\.xyz|cloudfare\.agency'
 
+# Test-Path can fail on a folder it may not read and end the run. This reports the folder and goes on.
+function Test-Folder([string]$Path) {
+    try {
+        # .NET would look for a relative path in the folder where PowerShell started, not in the current one.
+        $full = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Path)
+        return [bool]([System.IO.File]::GetAttributes($full) -band [System.IO.FileAttributes]::Directory)
+    } catch {
+        $e = $_.Exception
+        while ($null -ne $e.InnerException) { $e = $e.InnerException }
+        if ($e -isnot [System.IO.FileNotFoundException] -and $e -isnot [System.IO.DirectoryNotFoundException] -and $e -isnot [System.Management.Automation.DriveNotFoundException]) { Add-CoverageError ("folder unreadable {0}: {1}" -f $Path, $e.Message) }
+        return $false
+    }
+}
 # Search a folder tree to a fixed depth. Read errors become coverage errors; matches are still returned.
 function Find-Files([string]$Root, [scriptblock]$Predicate, [int]$Depth) {
-    if (-not (Test-Path -LiteralPath $Root)) { return }
+    if (-not (Test-Folder $Root)) { return }
     $errs = @()
     $items = @(Get-ChildItem -LiteralPath $Root -Recurse -Depth $Depth -Force -File -ErrorAction SilentlyContinue -ErrorVariable errs)
     foreach ($e in $errs) { Add-CoverageError ("scan failed under {0}: {1}" -f $Root, $e.Exception.Message) }
@@ -88,8 +101,10 @@ $namedFiles = {
     $f.Name -eq 'svchost.exe' -or $f.Name -eq 'tdx.exe' -or $f.Name -like 'svchost.exe_*.b64' -or $f.Name -eq 'nm-helper.exe'
 }
 foreach ($root in $UserProfileRoots) {
-    if (-not (Test-Path -LiteralPath $root)) { continue }
-    $profiles = @(Get-ChildItem -LiteralPath $root -Directory -Force -ErrorAction SilentlyContinue)
+    if (-not (Test-Folder $root)) { continue }
+    $errs = @()
+    $profiles = @(Get-ChildItem -LiteralPath $root -Directory -Force -ErrorAction SilentlyContinue -ErrorVariable errs)
+    foreach ($e in $errs) { Add-CoverageError ("profile list failed under {0}: {1}" -f $root, $e.Exception.Message) }
     foreach ($prof in $profiles) {
         $tmp = Join-Path $prof.FullName 'AppData\Local\Temp'
         foreach ($f in @(Find-Files $tmp $namedFiles 2)) { Add-Finding ("TEMP-AGENT-FILE {0}" -f (Describe-File $f)) }
@@ -97,8 +112,10 @@ foreach ($root in $UserProfileRoots) {
 }
 foreach ($f in @(Find-Files $WindowsTemp $namedFiles 2)) { Add-Finding ("TEMP-AGENT-FILE {0}" -f (Describe-File $f)) }
 foreach ($f in @(Find-Files $WindowsTemp { param($x) $x.Name -match '^o_[A-Za-z0-9]{6}\.txt$' } 1)) { Add-Finding ("NEMESIIS-OUTPUT-FILE {0}" -f (Describe-File $f)) }
-if (Test-Path -LiteralPath $ProgramDataRoot) {
-    $wmca = @(Get-ChildItem -LiteralPath $ProgramDataRoot -Directory -Force -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^wmca-[0-9a-f]{8}$' })
+if (Test-Folder $ProgramDataRoot) {
+    $errs = @()
+    $wmca = @(Get-ChildItem -LiteralPath $ProgramDataRoot -Directory -Force -ErrorAction SilentlyContinue -ErrorVariable errs | Where-Object { $_.Name -match '^wmca-[0-9a-f]{8}$' })
+    foreach ($e in $errs) { Add-CoverageError ("folder list failed under {0}: {1}" -f $ProgramDataRoot, $e.Exception.Message) }
     foreach ($d in $wmca) {
         Add-Finding ("WMCA-FOLDER path={0} modified={1:yyyy-MM-ddTHH:mm:ssZ}" -f $d.FullName, $d.LastWriteTimeUtc)
         foreach ($f in @(Find-Files $d.FullName { param($x) $x.Name -eq 'nm-helper.exe' -or $x.Name -eq 'nm.conf' -or $x.Name -eq 'nm-dog.bat' } 1)) {
@@ -111,19 +128,19 @@ if (Test-Path -LiteralPath $ProgramDataRoot) {
 if ($WebRoots.Count -eq 0) {
     $WebRoots = @()
     $appHost = Join-Path $env:SystemRoot 'System32\inetsrv\config\applicationHost.config'
-    if (Test-Path -LiteralPath $appHost) {
-        try {
+    try {
+        if (Test-Path -LiteralPath $appHost -ErrorAction Stop) {
             [xml]$cfg = Get-Content -LiteralPath $appHost -ErrorAction Stop
             foreach ($vd in $cfg.SelectNodes('//site/application/virtualDirectory')) {
                 $physical = [Environment]::ExpandEnvironmentVariables([string]$vd.physicalPath)
                 if ($physical -and ($WebRoots -notcontains $physical)) { $WebRoots += $physical }
             }
-        } catch {
-            Add-CoverageError ("IIS site configuration unreadable: {0}" -f $_.Exception.Message)
         }
+    } catch {
+        Add-CoverageError ("IIS site configuration unreadable: {0}" -f $_.Exception.Message)
     }
     $defaultRoot = Join-Path $env:SystemDrive 'inetpub\wwwroot'
-    if ((Test-Path -LiteralPath $defaultRoot) -and ($WebRoots -notcontains $defaultRoot)) { $WebRoots += $defaultRoot }
+    if ((Test-Folder $defaultRoot) -and ($WebRoots -notcontains $defaultRoot)) { $WebRoots += $defaultRoot }
 }
 $cutoff = (Get-Date).ToUniversalTime().AddDays(-$WebDays)
 foreach ($root in $WebRoots) {

@@ -16,7 +16,11 @@ $script:Pass = 0; $script:Fail = 0
 $global:MockProcesses = @(); $global:MockConnections = @(); $global:ProcessThrows = $false; $global:NetThrows = $false; $global:Locks = @()
 
 function global:Get-Process { if ($global:ProcessThrows) { throw 'Access denied (synthetic)' }; return $global:MockProcesses }
-function global:Get-NetTCPConnection { if ($global:NetThrows) { throw 'Access denied (synthetic)' }; return $global:MockConnections }
+# Windows' own command lives in a module: it ignores the error setting of the calling script and stops it only with
+# -ErrorAction Stop. This stand-in fails in the same way.
+New-Module -ScriptBlock { function Write-DeniedFromModule { [CmdletBinding()] param() Write-Error 'Access denied (synthetic)' } } | Import-Module
+$global:NetDenied = $false; $global:NetPartial = $false
+function global:Get-NetTCPConnection { [CmdletBinding()] param() if ($global:NetDenied) { return Write-DeniedFromModule @PSBoundParameters }; if ($global:NetThrows) { throw 'Access denied (synthetic)' }; $global:MockConnections; if ($global:NetPartial) { Write-DeniedFromModule @PSBoundParameters } }
 
 function New-MockProcess([int]$Id, [string]$Name, $Path, [string[]]$Modules, [switch]$ModulesDenied) {
     $p = [pscustomobject]@{ Id = $Id; ProcessName = $Name; Path = $Path }
@@ -138,6 +142,11 @@ Invoke-Case 'process list denied plus a finding' 1 @('COVERAGE ERROR processes',
 # Incomplete
 Invoke-Case 'locked script only' 2 @('RESULT incomplete') @('FOUND') { param($w) $f = Join-Path $w 'Documents\a.ps1'; Set-Content $f 'x'; Lock-File $f }
 Invoke-Case 'process list denied' 2 @('COVERAGE ERROR processes') @('FOUND') { param($w) $global:ProcessThrows = $true }
+$global:NetDenied = $true; $setting = $global:ErrorActionPreference; $global:ErrorActionPreference = 'Continue'
+Invoke-Case 'connection list denied, started from a prompt' 2 @('COVERAGE ERROR TCP connections') @('FOUND') { param($w) }
+$global:NetDenied = $false; $global:NetPartial = $true
+Invoke-Case 'connection list ends with an error, finding kept' 1 @('connection to 45.192.105.149:443', 'COVERAGE ERROR TCP connections') @() { param($w) $global:MockConnections += [pscustomobject]@{ RemoteAddress = '45.192.105.149'; RemotePort = 443; State = 'SynSent'; OwningProcess = 77 } }
+$global:NetPartial = $false; $global:ErrorActionPreference = $setting
 Invoke-Case 'connection list denied' 2 @('COVERAGE ERROR TCP connections') @('FOUND') { param($w) $global:NetThrows = $true }
 Invoke-Case 'rollback.exe with an unreadable path' 2 @('COVERAGE ERROR path of process 80') @('FOUND') { param($w) $global:MockProcesses += New-MockProcess 80 'rollback' $null @() -ModulesDenied }
 Invoke-Case 'locked identity file' 2 @('COVERAGE ERROR') @('FOUND') { param($w) $f = Join-Path $w 'Documents\ServerId'; Set-Content $f $Uuid; Lock-File $f }

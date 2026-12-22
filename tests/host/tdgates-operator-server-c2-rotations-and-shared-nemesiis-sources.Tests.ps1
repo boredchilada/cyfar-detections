@@ -361,6 +361,27 @@ try {
     $p = @{ UserProfileRoots = @((Join-Path $work 'NoProfiles')); WindowsTemp = $denied; ProgramDataRoot = $emptyDir; WebRoots = @($reviewWeb); RunKeys = @('HKCU:\Software\Fixture\Run'); SkipNetwork = $true }
     $r = Invoke-Triage $p
     Expect 'read_error_without_match_exit_2' (($r.Code -eq 2) -and ($r.Err -match 'COVERAGE ERROR: scan failed under .*Denied')) ("exit={0}`n{1}`n{2}" -f $r.Code, $r.Out, $r.Err)
+    foreach ($name in 'UserProfileRoots', 'ProgramDataRoot') {
+        $q = @{ UserProfileRoots = @($emptyDir); WindowsTemp = $emptyDir; ProgramDataRoot = $emptyDir; WebRoots = @($emptyDir); RunKeys = @('HKCU:\Software\Fixture\Run'); SkipNetwork = $true }
+        Expect "list_error_baseline_$name" ((Invoke-Triage $q).Code -eq 0) 'the empty fixture is not clean'
+        $q[$name] = $denied
+        $r = Invoke-Triage $q
+        Expect "list_error_$name" (($r.Code -eq 2) -and ($r.Err -match 'COVERAGE ERROR: (profile|folder) list failed under .*Denied')) ("exit={0}`n{1}`n{2}" -f $r.Code, $r.Out, $r.Err)
+    }
+    # A relative path belongs to the current folder; a path on a missing drive is not there, which is no error.
+    New-Item -ItemType Directory -Path (Join-Path $work 'site') | Out-Null
+    Set-Content -Path (Join-Path $work 'site\agent.php') -Value "<?php define('AG_SELF', 1);"
+    $free = [char[]](68..90) | Where-Object { [System.IO.DriveInfo]::new("$_").DriveType -eq 'NoRootDirectory' } | Select-Object -Last 1
+    $q = @{ UserProfileRoots = @($emptyDir); WindowsTemp = $emptyDir; ProgramDataRoot = $emptyDir; WebRoots = @('.\site'); RunKeys = @('HKCU:\Software\Fixture\Run'); SkipNetwork = $true }
+    Push-Location $work
+    try { $r = Invoke-Triage $q; $q.WebRoots = @("${free}:\site"); $gone = Invoke-Triage $q } finally { Pop-Location }
+    Expect 'relative_web_root_is_scanned' (($r.Code -eq 1) -and ($r.Out -match 'PHP-EDITION-STUB')) ("exit={0}`n{1}`n{2}" -f $r.Code, $r.Out, $r.Err)
+    Expect 'web_root_on_missing_drive_is_quiet' (($gone.Code -eq 0) -and ($gone.Err.Trim() -eq '')) ("exit={0}`n{1}`n{2}" -f $gone.Code, $gone.Out, $gone.Err)
+    # Windows can also refuse the check whether a path exists; the run goes on and reports it.
+    function Test-Path { [CmdletBinding()] param([string]$LiteralPath) if ($LiteralPath -like '*\applicationHost.config') { throw (New-Object System.UnauthorizedAccessException 'Access is denied (synthetic)') }; Microsoft.PowerShell.Management\Test-Path -LiteralPath $LiteralPath }
+    $q = @{ UserProfileRoots = @($emptyDir); WindowsTemp = $emptyDir; ProgramDataRoot = $emptyDir; RunKeys = @('HKCU:\Software\Fixture\Run'); SkipNetwork = $true }
+    try { $r = Invoke-Triage $q } catch { $r = [pscustomobject]@{ Code = -1; Out = ''; Err = "stopped early: $_" } } finally { Remove-Item Function:\Test-Path }
+    Expect 'iis_config_denied_is_coverage_error' (($r.Code -eq 2) -and ($r.Err -match 'IIS site configuration unreadable')) ("exit={0}`n{1}`n{2}" -f $r.Code, $r.Out, $r.Err)
     $matchRoot = Join-Path $work 'ProgramDataWithMiner'
     New-Item -ItemType Directory -Path (Join-Path $matchRoot 'wmca-0a0b0c0d') | Out-Null
     Set-Content -Path (Join-Path $matchRoot 'wmca-0a0b0c0d\nm-helper.exe') -Value 'fixture'

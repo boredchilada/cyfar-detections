@@ -377,7 +377,11 @@ foreach ($folder in $startup) {
 
 # 6. Current connections to the C2 host and the fallback download host.
 try {
-    foreach ($c in @(Get-NetTCPConnection)) {
+    # An error can come after part of the list, so the rows that were read are still checked.
+    $errs = @()
+    $connections = @(Get-NetTCPConnection -ErrorAction SilentlyContinue -ErrorVariable errs)
+    foreach ($e in $errs) { Report-Coverage 'TCP connections' $e.Exception.Message }
+    foreach ($c in $connections) {
         if ("$($c.RemoteAddress)" -in $Servers) {
             Report-Found "connection to $($c.RemoteAddress):$($c.RemotePort) state $($c.State) process $($c.OwningProcess)"
         }

@@ -69,11 +69,22 @@ function Test-PathSafe([string]$Path, [string]$Type = 'Any') {
     try { return (Test-Path -LiteralPath $Path -PathType $Type) }
     catch { Add-CoverageError ("path unreadable {0}: {1}" -f $Path, $_.Exception.Message); return $false }
 }
+# Returns the attributes of a file or folder, or nothing when it does not exist. A denied one throws; Exists() would
+# answer that it does not exist.
+function Get-Attributes([string]$Path) {
+    try { return [System.IO.File]::GetAttributes($Path) }
+    catch {
+        $e = $_.Exception.GetBaseException()
+        if ($e -is [System.IO.FileNotFoundException] -or $e -is [System.IO.DirectoryNotFoundException]) { return $null }
+        throw
+    }
+}
 # Checks one install folder, AppData\Local\<install name>, at fixed names only: <install name>\wd\ for watchdog files,
 # .autostart for the persistence plan and <install name>.conf for the credential file. Nothing below it is walked.
 function Test-InstallFolder([string]$Dir, [string]$UuidKey) {
     $wd = Join-Path $Dir 'wd'
-    if ([System.IO.Directory]::Exists($wd) -and -not ([System.IO.File]::GetAttributes($wd) -band [System.IO.FileAttributes]::ReparsePoint)) {
+    $attributes = Get-Attributes $wd
+    if ($null -ne $attributes -and ($attributes -band [System.IO.FileAttributes]::Directory) -and -not ($attributes -band [System.IO.FileAttributes]::ReparsePoint)) {
         try { $names = @([System.IO.Directory]::GetFiles($wd)) }
         catch { Add-CoverageError ("watchdog folder unreadable {0}: {1}" -f $wd, $_.Exception.Message); $names = @() }
         foreach ($n in $names) {
@@ -86,7 +97,8 @@ function Test-InstallFolder([string]$Dir, [string]$UuidKey) {
         @{ Path = (Join-Path $Dir ((Split-Path -Leaf $Dir) + '.conf')); Tag = 'CREDENTIAL-CONF'; Test = { param($t) $t -match '(?m)^\s*\[Interface\]' -and $t -match $UuidKey } }
     )
     foreach ($c in $checks) {
-        if (-not [System.IO.File]::Exists($c.Path)) { continue }
+        $attributes = Get-Attributes $c.Path
+        if ($null -eq $attributes -or ($attributes -band [System.IO.FileAttributes]::Directory)) { continue }
         try { $text = [System.IO.File]::ReadAllText($c.Path) }
         catch { Add-CoverageError ("read failed {0}: {1}" -f $c.Path, $_.Exception.Message); continue }
         if (& $c.Test $text) { Add-Finding ('{0} path={1}' -f $c.Tag, $c.Path) }
@@ -135,7 +147,11 @@ try {
     }
 } catch { Add-CoverageError ("service inventory unavailable: {0}" -f $_.Exception.Message) }
 try {
-    foreach ($t in @(Get-ScheduledTask)) {
+    # An error can come after part of the list, so the rows that were read are still checked.
+    $errs = @()
+    $tasks = @(Get-ScheduledTask -ErrorAction SilentlyContinue -ErrorVariable errs)
+    foreach ($e in $errs) { Add-CoverageError ("scheduled tasks unavailable: {0}" -f $e.Exception.Message) }
+    foreach ($t in $tasks) {
         try {
             # Exec actions carry Execute and Arguments; COM handler actions carry ClassId and Data instead.
             $actions = (@($t.Actions) | ForEach-Object {
@@ -232,14 +248,20 @@ foreach ($name in $installNames) {
 # 6. Network: C2 names in the DNS cache, connections to the C2 address, and public Base RPC lookups.
 if (-not $SkipNetwork) {
     try {
-        foreach ($d in @(Get-DnsClientCache)) {
+        $errs = @()
+        $names = @(Get-DnsClientCache -ErrorAction SilentlyContinue -ErrorVariable errs)
+        foreach ($e in $errs) { Add-CoverageError ("DNS cache unavailable: {0}" -f $e.Exception.Message) }
+        foreach ($d in $names) {
             $entry = [string]$d.Entry
             if ($entry -match $c2Names) { Add-Finding ('DNS-CACHE entry={0} data={1}' -f $entry, $d.Data) }
             elseif ($entry -match '^base-rpc\.publicnode\.com\.?$') { Add-Review ('BASE-RPC-LOOKUP entry={0}; check which process made it' -f $entry) }
         }
     } catch { Add-CoverageError ("DNS cache unavailable: {0}" -f $_.Exception.Message) }
     try {
-        foreach ($c in @(Get-NetTCPConnection)) {
+        $errs = @()
+        $connections = @(Get-NetTCPConnection -ErrorAction SilentlyContinue -ErrorVariable errs)
+        foreach ($e in $errs) { Add-CoverageError ("TCP connections unavailable: {0}" -f $e.Exception.Message) }
+        foreach ($c in $connections) {
             if ([string]$c.RemoteAddress -eq '192.162.199.220') { Add-Finding ('C2-CONNECTION remote={0}:{1} pid={2}' -f $c.RemoteAddress, $c.RemotePort, $c.OwningProcess) }
         }
     } catch { Add-CoverageError ("TCP connections unavailable: {0}" -f $_.Exception.Message) }
