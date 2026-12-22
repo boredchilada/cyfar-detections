@@ -1,0 +1,528 @@
+# StageRunner, PersistMod and installer rules. Synthetic files hold only the bytes each rule reads.
+rules: stagerunner-nemesiis.yar
+cases:
+- name: status messages in a memory dump with no PE header
+  expect:
+  - CYFAR_MALWARE_StageRunner_Loader
+  class: edge
+  provenance: synthetic
+  targets:
+  - yara:CYFAR_MALWARE_StageRunner_Loader
+  chunks:
+  - fill: '41'
+    count: 4096
+  - hex: 5b 00 2a 00 5d 00 20 00 69 00 6e 00 2d 00 70 00 72 00 6f 00 63 00 65 00 73 00 73 00 20 00 69 00 64 00 65 00 6e 00 74 00 69 00 74 00 79 00 3a 00 20 00
+  - &id001
+    hex: 00 00
+  - hex: 5b 00 2b 00 5d 00 20 00 70 00 72 00 69 00 76 00 65 00 73 00 63 00 28 00 50 00 53 00 66 00 29 00 3a 00 20 00
+  - *id001
+  - hex: 5b 00 2b 00 5d 00 20 00 69 00 6e 00 2d 00 70 00 72 00 6f 00 63 00 65 00 73 00 73 00 20 00 72 00 65 00 63 00 6f 00 6e 00 20 00 64 00 6f 00 6e 00 65 00
+  - *id001
+  - hex: 5b 00 2b 00 5d 00 20 00 63 00 72 00 65 00 64 00 73 00 20 00 67 00 72 00 65 00 70 00 20 00 2b 00 20 00 6b 00 65 00 79 00 20 00 68 00 75 00 6e 00 74 00 20 00 64 00 6f 00 6e 00 65 00
+  - *id001
+- name: messages rewritten, method names kept
+  expect:
+  - CYFAR_MALWARE_StageRunner_Loader
+  class: edge
+  provenance: synthetic
+  targets:
+  - yara:CYFAR_MALWARE_StageRunner_Loader
+  chunks:
+  - &id002
+    hex: 4d 5a
+  - &id003
+    fill: '00'
+    count: 58
+  - &id004
+    hex: 40 00 00 00 50 45 00 00
+  - _CorExeMain
+  - hex: '00'
+  - InProcRecon
+  - hex: '00'
+  - CredsGrep
+  - hex: '00'
+  - ZipLootInMemory
+  - hex: '00'
+  - PostExfil
+  - hex: '00'
+- name: method names renamed, messages kept
+  expect:
+  - CYFAR_MALWARE_StageRunner_Loader
+  class: edge
+  provenance: synthetic
+  targets:
+  - yara:CYFAR_MALWARE_StageRunner_Loader
+  chunks:
+  - *id002
+  - *id003
+  - *id004
+  - _CorExeMain
+  - hex: '00'
+  - a
+  - hex: '00'
+  - b
+  - hex: '00'
+  - hex: 5b 00 2a 00 5d 00 20 00 69 00 6e 00 2d 00 70 00 72 00 6f 00 63 00 65 00 73 00 73 00 20 00 69 00 64 00 65 00 6e 00 74 00 69 00 74 00 79 00 3a 00 20 00
+  - *id001
+  - hex: 5b 00 2b 00 5d 00 20 00 70 00 72 00 69 00 76 00 65 00 73 00 63 00 28 00 50 00 53 00 66 00 29 00 3a 00 20 00
+  - *id001
+  - hex: 5b 00 2b 00 5d 00 20 00 69 00 6e 00 2d 00 70 00 72 00 6f 00 63 00 65 00 73 00 73 00 20 00 72 00 65 00 63 00 6f 00 6e 00 20 00 64 00 6f 00 6e 00 65 00
+  - *id001
+  - hex: 5b 00 2b 00 5d 00 20 00 63 00 72 00 65 00 64 00 73 00 20 00 67 00 72 00 65 00 70 00 20 00 2b 00 20 00 6b 00 65 00 79 00 20 00 68 00 75 00 6e 00 74 00 20 00 64 00 6f 00 6e 00 65 00
+  - *id001
+  - hex: 5b 00 2b 00 5d 00 20 00 70 00 61 00 63 00 6b 00 61 00 67 00 65 00 64 00 20 00 69 00 6e 00 2d 00 6d 00 65 00 6d 00 6f 00 72 00 79 00 3a 00 20 00
+  - *id001
+- name: three status messages only
+  expect: []
+  class: benign
+  provenance: synthetic
+  targets:
+  - yara:CYFAR_MALWARE_StageRunner_Loader
+  near_miss: one message below the threshold
+  chunks:
+  - *id002
+  - *id003
+  - *id004
+  - _CorExeMain
+  - hex: '00'
+  - hex: 5b 00 2a 00 5d 00 20 00 69 00 6e 00 2d 00 70 00 72 00 6f 00 63 00 65 00 73 00 73 00 20 00 69 00 64 00 65 00 6e 00 74 00 69 00 74 00 79 00 3a 00 20 00
+  - *id001
+  - hex: 5b 00 2b 00 5d 00 20 00 70 00 72 00 69 00 76 00 65 00 73 00 63 00 28 00 50 00 53 00 66 00 29 00 3a 00 20 00
+  - *id001
+  - hex: 5b 00 2b 00 5d 00 20 00 69 00 6e 00 2d 00 70 00 72 00 6f 00 63 00 65 00 73 00 73 00 20 00 72 00 65 00 63 00 6f 00 6e 00 20 00 64 00 6f 00 6e 00 65 00
+  - *id001
+- name: three method names only
+  expect: []
+  class: benign
+  provenance: synthetic
+  targets:
+  - yara:CYFAR_MALWARE_StageRunner_Loader
+  near_miss: one method name below the threshold
+  chunks:
+  - *id002
+  - *id003
+  - *id004
+  - _CorExeMain
+  - hex: '00'
+  - InProcRecon
+  - hex: '00'
+  - CredsGrep
+  - hex: '00'
+  - ZipLootInMemory
+  - hex: '00'
+- name: report text that lists every message and method name
+  expect: []
+  class: benign
+  provenance: synthetic
+  targets:
+  - yara:CYFAR_MALWARE_StageRunner_Loader
+  near_miss: all strings as plain ASCII text without a PE header
+  chunks:
+  - 'StageRunner notes: [*] in-process identity: ; [+] privesc(PSf): ; [+] in-process recon done; [+] creds grep + key hunt done; [+] packaged in-memory: ; InProcRecon; CredsGrep; ZipLootInMemory; PostExfil; CleanSelfTraces; CleanW3C'
+- name: inventory tool that shares two generic output names
+  expect: []
+  class: benign
+  provenance: synthetic
+  targets:
+  - yara:CYFAR_MALWARE_StageRunner_Loader
+  near_miss: recon file names without the loader's own messages
+  chunks:
+  - *id002
+  - *id003
+  - *id004
+  - _CorExeMain
+  - hex: '00'
+  - CredsGrep
+  - hex: '00'
+  - hex: 75 00 73 00 65 00 72 00 73 00 5f 00 72 00 65 00 67 00 69 00 73 00 74 00 72 00 79 00 2e 00 74 00 78 00 74 00
+  - *id001
+  - hex: 6c 00 69 00 73 00 74 00 65 00 6e 00 65 00 72 00 73 00 2e 00 74 00 78 00 74 00
+  - *id001
+  - hex: 6e 00 65 00 74 00 77 00 6f 00 72 00 6b 00 2e 00 74 00 78 00 74 00
+  - *id001
+- name: messages and method names both renamed
+  expect: []
+  class: edge
+  provenance: synthetic
+  targets:
+  - yara:CYFAR_MALWARE_StageRunner_Loader
+  out_of_scope: a full rewrite of messages and names needs a new rule
+  chunks:
+  - *id002
+  - *id003
+  - *id004
+  - _CorExeMain
+  - hex: '00'
+  - a
+  - hex: '00'
+  - b
+  - hex: '00'
+  - hex: 5b 00 2b 00 5d 00 20 00 6f 00 6b 00
+  - *id001
+  - hex: 5b 00 2d 00 5d 00 20 00 6e 00 6f 00
+  - *id001
+- name: module with a changed key value
+  expect:
+  - CYFAR_MALWARE_PersistMod_IIS_Module
+  class: edge
+  provenance: synthetic
+  targets:
+  - yara:CYFAR_MALWARE_PersistMod_IIS_Module
+  chunks:
+  - *id002
+  - *id003
+  - *id004
+  - _CorDllMain
+  - hex: '00'
+  - IHttpModule
+  - hex: '00'
+  - add_BeginRequest
+  - hex: '00'
+  - get_Headers
+  - hex: '00'
+  - ProcessStartInfo
+  - hex: '00'
+  - set_RedirectStandardOutput
+  - hex: '00'
+  - get_StandardOutput
+  - hex: '00'
+  - hex: 58 00 2d 00 50 00 65 00 72 00 73 00 69 00 73 00 74 00 2d 00 4b 00 65 00 79 00
+  - *id001
+  - hex: 6f 00 74 00 68 00 65 00 72 00 2d 00 6b 00 65 00 79 00
+  - *id001
+  - hex: 58 00 2d 00 50 00 65 00 72 00 73 00 69 00 73 00 74 00 2d 00 43 00 6d 00 64 00
+  - *id001
+  - hex: 63 00 6d 00 64 00 2e 00 65 00 78 00 65 00
+  - *id001
+- name: module rebuilt with other header names
+  expect:
+  - CYFAR_MALWARE_PersistMod_IIS_Module
+  class: edge
+  provenance: synthetic
+  targets:
+  - yara:CYFAR_MALWARE_PersistMod_IIS_Module
+  chunks:
+  - *id002
+  - *id003
+  - *id004
+  - _CorDllMain
+  - hex: '00'
+  - IHttpModule
+  - hex: '00'
+  - add_BeginRequest
+  - hex: '00'
+  - get_Headers
+  - hex: '00'
+  - ProcessStartInfo
+  - hex: '00'
+  - set_RedirectStandardOutput
+  - hex: '00'
+  - get_StandardOutput
+  - hex: '00'
+  - hex: 58 00 2d 00 53 00 65 00 73 00 73 00 2d 00 41 00
+  - *id001
+  - hex: 58 00 2d 00 53 00 65 00 73 00 73 00 2d 00 42 00
+  - *id001
+  - hex: 63 00 6d 00 64 00 2e 00 65 00 78 00 65 00
+  - *id001
+- name: module rebuilt with other header names that reads output with BeginOutputReadLine
+  expect: []
+  class: edge
+  provenance: synthetic
+  targets:
+  - yara:CYFAR_MALWARE_PersistMod_IIS_Module
+  out_of_scope: the behavior branch needs the StandardOutput property
+  chunks:
+  - *id002
+  - *id003
+  - *id004
+  - _CorDllMain
+  - hex: '00'
+  - IHttpModule
+  - hex: '00'
+  - add_BeginRequest
+  - hex: '00'
+  - get_Headers
+  - hex: '00'
+  - ProcessStartInfo
+  - hex: '00'
+  - set_RedirectStandardOutput
+  - hex: '00'
+  - BeginOutputReadLine
+  - hex: '00'
+  - hex: 58 00 2d 00 53 00 65 00 73 00 73 00 2d 00 41 00
+  - *id001
+  - hex: 58 00 2d 00 53 00 65 00 73 00 73 00 2d 00 42 00
+  - *id001
+  - hex: 63 00 6d 00 64 00 2e 00 65 00 78 00 65 00
+  - *id001
+- name: module padded past 16 KB, header names kept
+  expect:
+  - CYFAR_MALWARE_PersistMod_IIS_Module
+  class: edge
+  provenance: synthetic
+  targets:
+  - yara:CYFAR_MALWARE_PersistMod_IIS_Module
+  chunks:
+  - *id002
+  - *id003
+  - *id004
+  - _CorDllMain
+  - hex: '00'
+  - IHttpModule
+  - hex: '00'
+  - add_BeginRequest
+  - hex: '00'
+  - get_Headers
+  - hex: '00'
+  - ProcessStartInfo
+  - hex: '00'
+  - set_RedirectStandardOutput
+  - hex: '00'
+  - get_StandardOutput
+  - hex: '00'
+  - hex: 58 00 2d 00 50 00 65 00 72 00 73 00 69 00 73 00 74 00 2d 00 4b 00 65 00 79 00
+  - *id001
+  - hex: 58 00 2d 00 50 00 65 00 72 00 73 00 69 00 73 00 74 00 2d 00 43 00 6d 00 64 00
+  - *id001
+  - hex: 63 00 6d 00 64 00 2e 00 65 00 78 00 65 00
+  - *id001
+  - fill: '00'
+    count: 60000
+- name: module padded past 16 KB with other header names
+  expect: []
+  class: edge
+  provenance: synthetic
+  targets:
+  - yara:CYFAR_MALWARE_PersistMod_IIS_Module
+  out_of_scope: the behavior branch is limited to very small files to stay quiet on real modules
+  chunks:
+  - *id002
+  - *id003
+  - *id004
+  - _CorDllMain
+  - hex: '00'
+  - IHttpModule
+  - hex: '00'
+  - add_BeginRequest
+  - hex: '00'
+  - get_Headers
+  - hex: '00'
+  - ProcessStartInfo
+  - hex: '00'
+  - set_RedirectStandardOutput
+  - hex: '00'
+  - get_StandardOutput
+  - hex: '00'
+  - hex: 58 00 2d 00 53 00 65 00 73 00 73 00 2d 00 41 00
+  - *id001
+  - hex: 58 00 2d 00 53 00 65 00 73 00 73 00 2d 00 42 00
+  - *id001
+  - hex: 63 00 6d 00 64 00 2e 00 65 00 78 00 65 00
+  - *id001
+  - fill: '00'
+    count: 60000
+- name: module that starts PowerShell and uses other header names
+  expect: []
+  class: edge
+  provenance: synthetic
+  targets:
+  - yara:CYFAR_MALWARE_PersistMod_IIS_Module
+  out_of_scope: the behavior branch needs cmd.exe
+  chunks:
+  - *id002
+  - *id003
+  - *id004
+  - _CorDllMain
+  - hex: '00'
+  - IHttpModule
+  - hex: '00'
+  - add_BeginRequest
+  - hex: '00'
+  - get_Headers
+  - hex: '00'
+  - ProcessStartInfo
+  - hex: '00'
+  - set_RedirectStandardOutput
+  - hex: '00'
+  - get_StandardOutput
+  - hex: '00'
+  - hex: 58 00 2d 00 53 00 65 00 73 00 73 00 2d 00 41 00
+  - *id001
+  - hex: 70 00 6f 00 77 00 65 00 72 00 73 00 68 00 65 00 6c 00 6c 00 2e 00 65 00 78 00 65 00
+  - *id001
+- name: small legitimate header-logging module
+  expect: []
+  class: benign
+  provenance: synthetic
+  targets:
+  - yara:CYFAR_MALWARE_PersistMod_IIS_Module
+  near_miss: IIS module that reads a header and starts no process
+  chunks:
+  - *id002
+  - *id003
+  - *id004
+  - _CorDllMain
+  - hex: '00'
+  - IHttpModule
+  - hex: '00'
+  - add_BeginRequest
+  - hex: '00'
+  - get_Headers
+  - hex: '00'
+  - hex: 58 00 2d 00 46 00 6f 00 72 00 77 00 61 00 72 00 64 00 65 00 64 00 2d 00 46 00 6f 00 72 00
+  - *id001
+- name: larger diagnostic module that starts a process
+  expect: []
+  class: benign
+  provenance: synthetic
+  targets:
+  - yara:CYFAR_MALWARE_PersistMod_IIS_Module
+  near_miss: same calls in a normal-sized module
+  chunks:
+  - *id002
+  - *id003
+  - *id004
+  - _CorDllMain
+  - hex: '00'
+  - IHttpModule
+  - hex: '00'
+  - add_BeginRequest
+  - hex: '00'
+  - get_Headers
+  - hex: '00'
+  - ProcessStartInfo
+  - hex: '00'
+  - set_RedirectStandardOutput
+  - hex: '00'
+  - get_StandardOutput
+  - hex: '00'
+  - hex: 58 00 2d 00 44 00 69 00 61 00 67 00
+  - *id001
+  - hex: 63 00 6d 00 64 00 2e 00 65 00 78 00 65 00
+  - *id001
+  - fill: '00'
+    count: 40000
+- name: small admin module that runs cmd.exe on a header
+  expect:
+  - CYFAR_MALWARE_PersistMod_IIS_Module
+  class: suspicious
+  provenance: synthetic
+  targets:
+  - yara:CYFAR_MALWARE_PersistMod_IIS_Module
+  chunks:
+  - *id002
+  - *id003
+  - *id004
+  - _CorDllMain
+  - hex: '00'
+  - IHttpModule
+  - hex: '00'
+  - add_BeginRequest
+  - hex: '00'
+  - get_Headers
+  - hex: '00'
+  - ProcessStartInfo
+  - hex: '00'
+  - set_RedirectStandardOutput
+  - hex: '00'
+  - get_StandardOutput
+  - hex: '00'
+  - hex: 58 00 2d 00 41 00 64 00 6d 00 69 00 6e 00 2d 00 54 00 61 00 73 00 6b 00
+  - *id001
+  - hex: 63 00 6d 00 64 00 2e 00 65 00 78 00 65 00
+  - *id001
+- name: network rule text naming both headers
+  expect: []
+  class: benign
+  provenance: synthetic
+  targets:
+  - yara:CYFAR_MALWARE_PersistMod_IIS_Module
+  near_miss: both header names as text
+  chunks:
+  - alert http X-Persist-Key X-Persist-Cmd IHttpModule _CorDllMain
+- name: installer with two of its messages
+  expect:
+  - CYFAR_MALWARE_PrintSpoofer_IIS_Module_Installer
+  class: edge
+  provenance: synthetic
+  targets:
+  - yara:CYFAR_MALWARE_PrintSpoofer_IIS_Module_Installer
+  chunks:
+  - *id002
+  - *id003
+  - *id004
+  - hex: 5c 00 5c 00 2e 00 5c 00 70 00 69 00 70 00 65 00 5c 00 25 00 77 00 73 00 5c 00 70 00 69 00 70 00 65 00 5c 00 73 00 70 00 6f 00 6f 00 6c 00 73 00 73 00
+  - *id001
+  - hex: 5b 00 2b 00 5d 00 20 00 49 00 6e 00 2d 00 74 00 68 00 72 00 65 00 61 00 64 00 20 00 53 00 59 00 53 00 54 00 45 00 4d 00 20 00 69 00 6d 00 70 00 65 00 72 00 73 00 6f 00 6e 00 61 00 74 00 69 00 6f 00 6e 00 20 00 4f 00 4b 00
+  - *id001
+  - hex: 5b 00 2a 00 5d 00 20 00 63 00 6f 00 70 00 79 00 20 00 6d 00 6f 00 64 00 75 00 6c 00 65 00 20 00 64 00 6c 00 6c 00 3a 00 20 00 25 00 64 00 20 00 28 00 65 00 72 00 72 00 20 00 25 00 64 00 29 00
+  - *id001
+- name: installer with messages removed, module XML and loot file kept
+  expect:
+  - CYFAR_MALWARE_PrintSpoofer_IIS_Module_Installer
+  class: edge
+  provenance: synthetic
+  targets:
+  - yara:CYFAR_MALWARE_PrintSpoofer_IIS_Module_Installer
+  chunks:
+  - *id002
+  - *id003
+  - *id004
+  - hex: 5c 00 5c 00 2e 00 5c 00 70 00 69 00 70 00 65 00 5c 00 25 00 77 00 73 00 5c 00 70 00 69 00 70 00 65 00 5c 00 73 00 70 00 6f 00 6f 00 6c 00 73 00 73 00
+  - *id001
+  - hex: 5c 00 72 00 65 00 67 00 69 00 73 00 74 00 72 00 79 00 5f 00 73 00 65 00 63 00 72 00 65 00 74 00 73 00 2e 00 74 00 78 00 74 00
+  - *id001
+  - <modules><add name="Other" type="Other, Other" /></modules>
+  - hex: '00'
+- name: stock PrintSpoofer strings
+  expect: []
+  class: benign
+  provenance: synthetic
+  targets:
+  - yara:CYFAR_MALWARE_PrintSpoofer_IIS_Module_Installer
+  near_miss: same code base without the installer
+  chunks:
+  - *id002
+  - *id003
+  - *id004
+  - hex: 5c 00 5c 00 2e 00 5c 00 70 00 69 00 70 00 65 00 5c 00 25 00 77 00 73 00 5c 00 70 00 69 00 70 00 65 00 5c 00 73 00 70 00 6f 00 6f 00 6c 00 73 00 73 00
+  - *id001
+  - hex: 50 00 72 00 69 00 6e 00 74 00 53 00 70 00 6f 00 6f 00 66 00 65 00 72 00 20 00 76 00 25 00 77 00 73 00 20 00 28 00 62 00 79 00 20 00 40 00 69 00 74 00 6d 00 34 00 6e 00 29 00
+  - *id001
+  - hex: 5b 00 2b 00 5d 00 20 00 4e 00 61 00 6d 00 65 00 64 00 20 00 70 00 69 00 70 00 65 00 20 00 6c 00 69 00 73 00 74 00 65 00 6e 00 69 00 6e 00 67 00 2e 00 2e 00 2e 00
+  - *id001
+  - hex: 5b 00 2b 00 5d 00 20 00 43 00 72 00 65 00 61 00 74 00 65 00 50 00 72 00 6f 00 63 00 65 00 73 00 73 00 41 00 73 00 55 00 73 00 65 00 72 00 28 00 29 00 20 00 4f 00 4b 00
+  - *id001
+  - hex: 53 00 65 00 49 00 6d 00 70 00 65 00 72 00 73 00 6f 00 6e 00 61 00 74 00 65 00 50 00 72 00 69 00 76 00 69 00 6c 00 65 00 67 00 65 00
+  - *id001
+- name: IIS setup tool that writes a modules entry
+  expect: []
+  class: benign
+  provenance: synthetic
+  targets:
+  - yara:CYFAR_MALWARE_PrintSpoofer_IIS_Module_Installer
+  near_miss: writes a modules entry but holds no spoolss pipe
+  chunks:
+  - *id002
+  - *id003
+  - *id004
+  - hex: 5b 00 2b 00 5d 00 20 00 77 00 65 00 62 00 2e 00 63 00 6f 00 6e 00 66 00 69 00 67 00 20 00 77 00 72 00 69 00 74 00 74 00 65 00 6e 00 20 00 28 00
+  - *id001
+  - <modules><add name="Url" type="V.Url, V" /></modules>
+  - hex: '00'
+- name: installer strings without the pipe name
+  expect: []
+  class: edge
+  provenance: synthetic
+  targets:
+  - yara:CYFAR_MALWARE_PrintSpoofer_IIS_Module_Installer
+  out_of_scope: a build with another escalation method needs a new rule
+  chunks:
+  - *id002
+  - *id003
+  - *id004
+  - hex: 5b 00 2b 00 5d 00 20 00 49 00 6e 00 2d 00 74 00 68 00 72 00 65 00 61 00 64 00 20 00 53 00 59 00 53 00 54 00 45 00 4d 00 20 00 69 00 6d 00 70 00 65 00 72 00 73 00 6f 00 6e 00 61 00 74 00 69 00 6f 00 6e 00 20 00 4f 00 4b 00
+  - *id001
+  - hex: 5b 00 2a 00 5d 00 20 00 64 00 70 00 61 00 70 00 69 00 20 00 6d 00 61 00 73 00 74 00 65 00 72 00 20 00 6b 00 65 00 79 00 73 00 20 00 63 00 6f 00 70 00 69 00 65 00 64 00
+  - *id001

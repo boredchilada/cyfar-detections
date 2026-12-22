@@ -1,0 +1,96 @@
+rule: stagerunner-nemesiis-domain-lookup.yml
+cases:
+- name: StageRunner looks up the download domain
+  expect: true
+  class: malicious
+  provenance: derived
+  targets:
+  - sigma:stagerunner-nemesiis-domain-lookup
+  note: based on a Sysmon event from a sandbox run; the program path is an example
+  event:
+    Image: C:\Users\user\AppData\Local\Temp\s.exe
+    QueryName: onetimes.cyou
+- name: IIS worker process looks up the download domain
+  expect: true
+  class: malicious
+  provenance: derived
+  targets:
+  - sigma:stagerunner-nemesiis-domain-lookup
+  event:
+    Image: C:\Windows\System32\inetsrv\w3wp.exe
+    QueryName: onetimes.cyou
+- name: IIS worker process looks up the upload domain
+  expect: true
+  class: malicious
+  provenance: derived
+  targets:
+  - sigma:stagerunner-nemesiis-domain-lookup
+  event:
+    Image: C:\Windows\System32\inetsrv\w3wp.exe
+    QueryName: 666111syturs.shop
+- name: subdomain
+  expect: true
+  class: edge
+  provenance: synthetic
+  targets:
+  - sigma:stagerunner-nemesiis-domain-lookup
+  event:
+    Image: C:\Windows\System32\inetsrv\w3wp.exe
+    QueryName: cdn.onetimes.cyou
+- name: mixed case
+  expect: true
+  class: edge
+  provenance: synthetic
+  targets:
+  - sigma:stagerunner-nemesiis-domain-lookup
+  event:
+    Image: C:\Windows\System32\inetsrv\w3wp.exe
+    QueryName: OnEtImEs.CyOu
+- name: longer label that ends the same
+  expect: false
+  class: benign
+  provenance: synthetic
+  targets:
+  - sigma:stagerunner-nemesiis-domain-lookup
+  near_miss: different registered domain
+  event:
+    Image: C:\Windows\System32\inetsrv\w3wp.exe
+    QueryName: notonetimes.cyou
+- name: name inside another zone
+  expect: false
+  class: benign
+  provenance: synthetic
+  targets:
+  - sigma:stagerunner-nemesiis-domain-lookup
+  near_miss: subdomain of example.com
+  event:
+    Image: C:\Windows\System32\inetsrv\w3wp.exe
+    QueryName: onetimes.cyou.example.com
+- name: longer upload label that ends the same
+  expect: false
+  class: benign
+  provenance: synthetic
+  targets:
+  - sigma:stagerunner-nemesiis-domain-lookup
+  near_miss: different registered domain
+  event:
+    Image: C:\Windows\System32\inetsrv\w3wp.exe
+    QueryName: x666111syturs.shop
+- name: ordinary lookup by the worker process
+  expect: false
+  class: benign
+  provenance: synthetic
+  targets:
+  - sigma:stagerunner-nemesiis-domain-lookup
+  event:
+    Image: C:\Windows\System32\inetsrv\w3wp.exe
+    QueryName: login.microsoftonline.com
+- name: empty query name
+  expect: false
+  class: edge
+  provenance: synthetic
+  targets:
+  - sigma:stagerunner-nemesiis-domain-lookup
+  event:
+    Image: C:\Windows\System32\inetsrv\w3wp.exe
+    QueryName: ''

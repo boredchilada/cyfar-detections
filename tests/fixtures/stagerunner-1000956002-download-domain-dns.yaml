@@ -1,0 +1,146 @@
+# Packets are built from the domain name in each case.
+name: StageRunner 1000956002 - download domain dns
+rule: alert dns $HOME_NET any -> any any (msg:"CYFAR C2 StageRunner download domain onetimes.cyou DNS lookup"; dns.query; dotprefix; content:".onetimes.cyou"; nocase; endswith; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-4-of-4-stagerunner-a-loader-for-an-iis-backdoor.md; classtype:trojan-activity; priority:1; sid:1000956002; rev:1; metadata:created_at 2026_12_21, updated_at 2026_12_21;)
+tests:
+- name: name from the loader or StageRunner code
+  expected_sids:
+  - 1000956002
+  class: malicious
+  provenance: derived
+  targets:
+  - suricata:1000956002
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 203.0.113.53
+    port: 53
+    raw_hex: 001f123401000001000000000000086f6e6574696d65730463796f750000010001
+- name: subdomain
+  expected_sids:
+  - 1000956002
+  class: edge
+  provenance: synthetic
+  targets:
+  - suricata:1000956002
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 203.0.113.53
+    port: 53
+    raw_hex: 00231234010000010000000000000363646e086f6e6574696d65730463796f750000010001
+- name: deep subdomain
+  expected_sids:
+  - 1000956002
+  class: edge
+  provenance: synthetic
+  targets:
+  - suricata:1000956002
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 203.0.113.53
+    port: 53
+    raw_hex: 0025123401000001000000000000016101620163086f6e6574696d65730463796f750000010001
+- name: mixed case
+  expected_sids:
+  - 1000956002
+  class: edge
+  provenance: synthetic
+  targets:
+  - suricata:1000956002
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 203.0.113.53
+    port: 53
+    raw_hex: 001f123401000001000000000000086f4e6554694d65530443594f550000010001
+- name: longer label that ends the same
+  expected_sids: []
+  class: benign
+  provenance: synthetic
+  targets:
+  - suricata:1000956002
+  near_miss: different registered domain
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 203.0.113.53
+    port: 53
+    raw_hex: 00221234010000010000000000000b6e6f746f6e6574696d65730463796f750000010001
+- name: name inside another zone
+  expected_sids: []
+  class: benign
+  provenance: synthetic
+  targets:
+  - suricata:1000956002
+  near_miss: subdomain of example.com
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 203.0.113.53
+    port: 53
+    raw_hex: 002b123401000001000000000000086f6e6574696d65730463796f75076578616d706c6503636f6d0000010001
+- name: hyphenated label that ends the same
+  expected_sids: []
+  class: benign
+  provenance: synthetic
+  targets:
+  - suricata:1000956002
+  near_miss: different registered domain
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 203.0.113.53
+    port: 53
+    raw_hex: 00221234010000010000000000000b6d792d6f6e6574696d65730463796f750000010001
+- name: same label under another TLD
+  expected_sids: []
+  class: benign
+  provenance: synthetic
+  targets:
+  - suricata:1000956002
+  near_miss: other top-level domain
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 203.0.113.53
+    port: 53
+    raw_hex: 001e123401000001000000000000086f6e6574696d657303636f6d0000010001
+- name: ordinary name
+  expected_sids: []
+  class: benign
+  provenance: synthetic
+  targets:
+  - suricata:1000956002
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 203.0.113.53
+    port: 53
+    raw_hex: 002112340100000100000000000003777777076578616d706c6503636f6d0000010001
+- name: AAAA query
+  expected_sids:
+  - 1000956002
+  class: edge
+  provenance: synthetic
+  targets:
+  - suricata:1000956002
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 203.0.113.53
+    port: 53
+    raw_hex: 001f123401000001000000000000086f6e6574696d65730463796f7500001c0001
+- name: query cut off inside the name
+  expected_sids: []
+  class: edge
+  provenance: synthetic
+  targets:
+  - suricata:1000956002
+  out_of_scope: malformed packet, no complete name
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 203.0.113.53
+    port: 53
+    raw_hex: 0014123401000001000000000000086f6e6574696d65
+- name: empty question name
+  expected_sids: []
+  class: edge
+  provenance: synthetic
+  targets:
+  - suricata:1000956002
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 203.0.113.53
+    port: 53
+    raw_hex: '00111234010000010000000000000000010001'

@@ -24,6 +24,7 @@ Each rule traces back to a specific engagement on the blog. The report has the c
 - [NemesIIS Part 1 of 4: Paladin Loader, a Go RAT That Takes Its C2 From a Base Contract](./actors/nemesiis-part-1-of-4-paladin-loader-a-go-rat-that-takes-its-c2-from-a-base-contract.md)
 - [NemesIIS Part 2 of 4: protokol-client, a P2P Bot That Runs XMRig](./actors/nemesiis-part-2-of-4-protokol-client-a-p2p-bot-that-runs-xmrig.md) (report not yet published)
 - [NemesIIS Part 3 of 4: Nebula.Implant, a Side-Loaded .NET RAT](./actors/nemesiis-part-3-of-4-nebulaimplant-a-side-loaded-net-rat.md) (report not yet published)
+- [NemesIIS Part 4 of 4: StageRunner, a Loader for an IIS Backdoor](./actors/nemesiis-part-4-of-4-stagerunner-a-loader-for-an-iis-backdoor.md) (report not yet published)
 
 ## What's in here
 
@@ -31,7 +32,7 @@ Each rule traces back to a specific engagement on the blog. The report has the c
 suricata/          .rules files, one per engagement
 yara/              YARA rules for file-level detection
   misc/            YARA rules from honeypot captures with no engagement report
-sigma/             Sigma rules for process-creation, registry-set, and file-creation logs
+sigma/             Sigma rules for process, registry, file, image-load, PowerShell, DNS, proxy and IIS logs
 semgrep/           Semgrep/Opengrep rules for source code
   misc/            Rules from honeypot captures with no engagement report
 host/              Shell and PowerShell hunt scripts for post-compromise triage
@@ -300,6 +301,22 @@ Actor page: [actors/nemesiis-part-3-of-4-nebulaimplant-a-side-loaded-net-rat.md]
 | `sigma/nebula-implant-nemesiis-windows-identity-files.yml` | Sigma | 1 (`ServerId` and `settings.dat` creation) |
 | `host/nebula-implant-nemesiis.ps1` | Host | 1 read-only Windows triage script (dropper scripts, staging folder, identity files, processes and modules, Startup shortcuts, connections) |
 
+### NemesIIS Part 4: StageRunner and the PersistMod IIS module
+
+NemesIIS Part 4 of 4: StageRunner, a Loader for an IIS Backdoor (report not yet published)
+
+Actor page: [actors/nemesiis-part-4-of-4-stagerunner-a-loader-for-an-iis-backdoor.md](./actors/nemesiis-part-4-of-4-stagerunner-a-loader-for-an-iis-backdoor.md)
+
+| File | Type | Rules |
+|------|------|-------|
+| `suricata/stagerunner-nemesiis.rules` | Suricata | 5 (request with both PersistMod command headers, which needs TLS inspection or plain HTTP; DNS query and TLS server name for the download and upload domains, which need no decryption) |
+| `yara/stagerunner-nemesiis.yar` | YARA | 3 (StageRunner loader, PersistMod IIS module, modified PrintSpoofer that installs it) |
+| `sigma/stagerunner-nemesiis-temp-aspnet-process.yml` | Sigma | 1 (program started from `Temporary ASP.NET Files`) |
+| `sigma/stagerunner-nemesiis-windows-files.yml` | Sigma | 1 (Windows `file_event` for `PSf.exe`, `loot`, `PersistMod.dll`, or a `web.config` written from the compile folder) |
+| `sigma/stagerunner-nemesiis-domain-lookup.yml` | Sigma | 1 (Windows `dns_query` for the download and upload domains) |
+| `sigma/stagerunner-nemesiis-iis-log.yml` | Sigma | 1 (IIS log path that calls `Reflection.Assembly.Load`) |
+| `host/stagerunner-nemesiis.ps1` | Host | 1 read-only IIS triage script (module entries, `bin` DLLs, tool folder, running installer, ASP.NET's copy of a loaded module, cleared logs) |
+
 ### WordPress honeypot captures (no engagement report)
 
 Rules for files that Cyfar WordPress honeypots caught but no report covers. Context for each rule is in [yara/misc/README.md](./yara/misc/README.md) and [semgrep/misc/README.md](./semgrep/misc/README.md).
@@ -309,7 +326,7 @@ Rules for files that Cyfar WordPress honeypots caught but no report covers. Cont
 | `yara/misc/wordpress-php-backdoors.yar` | YARA | 6 (`wt_*` WordPress backdoor with its base64 dropper plugin and database dumper, fake Sucuri hidden-administrator plugin, Easypost SEO implant, User-Agent and cookie gated PHP backdoor, `pearcmd.php` `config-create` request body, CSS `@font-face` traversal that drops a PHP file) |
 | `semgrep/misc/wordpress-php.yml` | Semgrep | 8 (request input reaching code or command execution, backdated file times, decoded payload written into `mu-plugins` or a drop-in, hiding a fixed account from administrators, administrator created in code, off-screen SEO link block, function names split into string pieces, and `disable_functions` probing as context) |
 
-**Totals:** 100 Suricata rules, 61 YARA rules, 8 Semgrep rules, 29 Sigma rules, 26 host hunt commands. More rules land as new engagement reports publish.
+**Totals:** 105 Suricata rules, 64 YARA rules, 8 Semgrep rules, 33 Sigma rules, 27 host hunt commands. More rules land as new engagement reports publish.
 
 ## Rule naming
 
@@ -340,7 +357,7 @@ Running `docker compose run --rm naming-check` from `tests/` enforces this stand
 
 **YARA:** Point your scanner at `yara/` and include subfolders: `yara/misc/` holds rules from honeypot captures with no report. The rules are self-contained, no imports or module dependencies.
 
-**Sigma:** Each `.yml` rule names its log source: Linux or Windows `process_creation` (`Image`, `CommandLine`, `ParentImage`), Windows `registry_set` (`TargetObject`, `Details`), Windows `ps_script` (`ScriptBlockText`, PowerShell event 4104), `file_event` (`TargetFilename`), or Windows `webserver` for IIS logs (`cs-uri-stem`). Convert them with your SIEM's Sigma backend and map those fields, or use the queries `sigma-convert` writes for Splunk, Elastic and Microsoft.
+**Sigma:** Each `.yml` rule names its log source: Linux or Windows `process_creation` (`Image`, `CommandLine`, `ParentImage`), Windows `registry_set` (`TargetObject`, `Details`), Windows `ps_script` (`ScriptBlockText`, PowerShell event 4104), `file_event` (`TargetFilename`), Windows `image_load` (`ImageLoaded`, `Signed`, `SignatureStatus`, Sysmon event 7), Windows `dns_query` (`QueryName`, Sysmon event 22), Windows `webserver` for IIS logs (`cs-uri-stem`), or `proxy` (`c-useragent`). Convert them with your SIEM's Sigma backend and map those fields, or use the queries `sigma-convert` writes for Splunk, Elastic and Microsoft.
 
 **Semgrep:** `opengrep scan --config semgrep/ <path>` or `semgrep scan --config semgrep/ <path>`. The rules target PHP. AssemblyLine's Semgrep service (kam193) can load the folder as an update source.
 

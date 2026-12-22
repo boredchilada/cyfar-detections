@@ -1,0 +1,8 @@
+{"cs-method": "GET", "cs-uri-stem": "/", "cs-uri-query": "-", "cs(User-Agent)": "Mozilla/5.0", "sc-status": "200"}
+{"cs-method": "GET", "cs-uri-stem": "/default.aspx", "cs-uri-query": "id=42", "cs(User-Agent)": "Mozilla/5.0", "sc-status": "200"}
+{"cs-method": "GET", "cs-uri-stem": "/ScriptResource.axd", "cs-uri-query": "d=x&t=1", "cs(User-Agent)": "Mozilla/5.0", "sc-status": "200"}
+{"cs-method": "GET", "cs-uri-stem": "/(S(lit3py55t21z5v55vlm25s55))/login.aspx", "cs-uri-query": "-", "cs(User-Agent)": "Mozilla/5.0", "sc-status": "200"}
+{"cs-method": "GET", "cs-uri-stem": "/api/reports/Load", "cs-uri-query": "-", "cs(User-Agent)": "Mozilla/5.0", "sc-status": "200"}
+{"cs-method": "GET", "cs-uri-stem": "/docs/System.Reflection.Assembly.Load.html", "cs-uri-query": "-", "cs(User-Agent)": "Mozilla/5.0", "sc-status": "200"}
+{"cs-method": "GET", "cs-uri-stem": "/search", "cs-uri-query": "q=Assembly.Load()", "cs(User-Agent)": "Mozilla/5.0", "sc-status": "200"}
+{"cs-method": "GET", "cs-uri-stem": "/files/Report+(final).pdf", "cs-uri-query": "-", "cs(User-Agent)": "Mozilla/5.0", "sc-status": "200"}

@@ -1,0 +1,38 @@
+title: CYFAR MALWARE StageRunner tool folder and PersistMod files
+id: 9c40f2d8-51ab-4c8e-b7a3-60d2e8b45603
+status: experimental
+description: >-
+  Detects the files StageRunner and its installer write on an IIS server: PSf.exe or the loot folder under Temporary
+  ASP.NET Files, PersistMod.dll in any folder (the download, the copy in bin, and the copy ASP.NET makes when a site loads
+  it), and a web.config written by a program that runs from Temporary ASP.NET Files. StageRunner makes the loot folder
+  before it downloads anything.
+author: Cyfar
+date: 2026-12-21
+references:
+  - https://github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-4-of-4-stagerunner-a-loader-for-an-iis-backdoor.md
+logsource:
+  product: windows
+  category: file_event
+detection:
+  selection_installer:
+    TargetFilename|contains: '\Temporary ASP.NET Files\'
+    TargetFilename|endswith: '\PSf.exe'
+  selection_loot:
+    TargetFilename|contains: '\Temporary ASP.NET Files\stage\loot\'
+  selection_loot_folder:
+    TargetFilename|endswith: '\Temporary ASP.NET Files\stage\loot'
+  selection_module:
+    TargetFilename|endswith: '\PersistMod.dll'
+  selection_config_writer:
+    Image|contains: '\Temporary ASP.NET Files\'
+    TargetFilename|endswith: '\web.config'
+  condition: 1 of selection_*
+falsepositives:
+  - Responders who copy PersistMod.dll as evidence
+  - A web application's own helper program that writes a web.config; check the program and the site it belongs to
+level: high
+tags:
+  - attack.persistence
+  - attack.t1505.004
+  - attack.command-and-control
+  - attack.t1105

@@ -1,0 +1,33 @@
+title: CYFAR C2 StageRunner domain lookup on a Windows host
+id: 5b7e4c1e-26f3-4b52-8d0c-1e9f0a7d5602
+status: experimental
+description: >-
+  Detects a Windows process that looks up onetimes.cyou, where StageRunner and its tools are downloaded, or
+  666111syturs.shop, StageRunner's upload domain. The event names the process, which is w3wp.exe when the injected code
+  or StageRunner makes the lookup on an IIS server. Windows records the lookup on the host, so it does not depend on what
+  a network sensor can read. A process that resolves names itself, or uses a web proxy, makes no such event.
+author: Cyfar
+date: 2026-12-21
+references:
+  - https://github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-4-of-4-stagerunner-a-loader-for-an-iis-backdoor.md
+logsource:
+  product: windows
+  category: dns_query
+detection:
+  selection_apex:
+    QueryName:
+      - 'onetimes.cyou'
+      - '666111syturs.shop'
+  selection_subdomain:
+    QueryName|endswith:
+      - '.onetimes.cyou'
+      - '.666111syturs.shop'
+  condition: 1 of selection_*
+falsepositives:
+  - An analyst who opens one of the domains; check the process
+level: high
+tags:
+  - attack.command-and-control
+  - attack.t1105
+  - attack.exfiltration
+  - attack.t1041
