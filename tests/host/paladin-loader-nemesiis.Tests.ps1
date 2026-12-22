@@ -161,18 +161,18 @@ try {
     Set-Content -Path (Join-Path $progFiles 'VaultConnectVPNClient\VaultConnectSvc.exe') -Value 'fixture'
     Reset-Mocks
     $global:MockProcesses = @(
-        (New-Proc 3952 600 'VaultConnectSvc.exe' 'C:\Program Files\VaultConnectVPNClient\VaultConnectSvc.exe' '"C:\Program Files\VaultConnectVPNClient\VaultConnectSvc.exe"'),
-        (New-Proc 2940 3952 'rundll32.exe' 'C:\Windows\System32\rundll32.exe' 'C:\Windows\System32\rundll32.exe C:\Users\svc_web\AppData\Local\VaultConnectVPNClient\wd\wdcore-fa432b5a.dll,Start')
+        (New-Proc 4100 600 'VaultConnectSvc.exe' 'C:\Program Files\VaultConnectVPNClient\VaultConnectSvc.exe' '"C:\Program Files\VaultConnectVPNClient\VaultConnectSvc.exe"'),
+        (New-Proc 4200 4100 'rundll32.exe' 'C:\Windows\System32\rundll32.exe' 'C:\Windows\System32\rundll32.exe C:\Users\svc_web\AppData\Local\VaultConnectVPNClient\wd\wdcore-fa432b5a.dll,Start')
     )
     $global:MockServices = @([pscustomobject]@{ Name = 'VaultConnectSvc'; PathName = '"C:\Program Files\VaultConnectVPNClient\VaultConnectSvc.exe"' })
     $global:MockTasks = @(
         [pscustomobject]@{ TaskName = 'VaultConnectVPNClientUpdateCore'; TaskPath = '\'; Actions = @([pscustomobject]@{ Execute = 'C:\Program Files\VaultConnectVPNClient\VaultConnectSvc.exe'; Arguments = '' }) },
         [pscustomobject]@{ TaskName = 'VaultConnectVPNClientUpdateCoreM'; TaskPath = '\'; Actions = @([pscustomobject]@{ Execute = 'rundll32.exe'; Arguments = '"C:\Users\svc_web\AppData\Local\VaultConnectVPNClient\wd\wdcore-fa432b5a.dll",Start' }) }
     )
-    $global:MockHosts = @([pscustomobject]@{ Id = 3964; ProcessName = 'sihost'; Modules = @([pscustomobject]@{ ModuleName = 'wdcore-fa432b5a.dll'; FileName = 'C:\Users\svc_web\AppData\Local\VaultConnectVPNClient\wd\wdcore-fa432b5a.dll' }) })
+    $global:MockHosts = @([pscustomobject]@{ Id = 4300; ProcessName = 'sihost'; Modules = @([pscustomobject]@{ ModuleName = 'wdcore-fa432b5a.dll'; FileName = 'C:\Users\svc_web\AppData\Local\VaultConnectVPNClient\wd\wdcore-fa432b5a.dll' }) })
     $global:MockRegistry = @{ $runKey = @{ VaultConnectVPNClientM = 'rundll32.exe "C:\Users\svc_web\AppData\Local\VaultConnectVPNClient\wd\wdcore-fa432b5a.dll",Start' }; $envKey = @{ VaultConnectVPNClientM = '1' }; $uninst = @{ DisplayName = 'VaultConnect VPN Client' } }
     $global:MockDns = @([pscustomobject]@{ Entry = 'paladin-panel.global.ssl.fastly.net'; Data = '151.101.1.194' }, [pscustomobject]@{ Entry = 'base-rpc.publicnode.com'; Data = '104.20.24.117' })
-    $global:MockConnections = @([pscustomobject]@{ RemoteAddress = '192.162.199.220'; RemotePort = 3011; OwningProcess = 3952 })
+    $global:MockConnections = @([pscustomobject]@{ RemoteAddress = '192.162.199.220'; RemotePort = 3011; OwningProcess = 4100 })
     $r = Invoke-Triage $base
     $expectTags = @('WATCHDOG-OR-DLL-PROCESS', 'EXE-BUILD-PROCESS', 'AGENT-MODULE', 'SERVICE', 'TASK name=\VaultConnectVPNClientUpdateCore ', 'TASK name=\VaultConnectVPNClientUpdateCoreM', 'RUN-VALUE', 'ENVIRONMENT-VALUE', 'UNINSTALL-ENTRY', 'WATCHDOG-FILE', 'PERSISTENCE-PLAN-FILE', 'CREDENTIAL-CONF', 'BUILD-INSTALL', 'DNS-CACHE', 'C2-CONNECTION')
     $missing = @($expectTags | Where-Object { -not $r.Out.Contains($_) })
