@@ -22,9 +22,9 @@ Each rule traces back to a specific engagement on the blog. The report has the c
 - ["give me the mcp token": An ARTEX-Linked Operator Hunts Cloud and AI Keys](./actors/ai-agent-credential-hunter.md)
 - [Four Ways to Stage One Implant: s1n-1.5 Against an Exposed Docker API](./actors/four-ways-to-stage-one-implant-s1n-1-5-against-an-exposed-docker-api.md) (report not yet published)
 - [NemesIIS Part 1 of 4: Paladin Loader, a Go RAT That Takes Its C2 From a Base Contract](./actors/nemesiis-part-1-of-4-paladin-loader-a-go-rat-that-takes-its-c2-from-a-base-contract.md)
-- [NemesIIS Part 2 of 4: protokol-client, a P2P Bot That Runs XMRig](./actors/nemesiis-part-2-of-4-protokol-client-a-p2p-bot-that-runs-xmrig.md) (report not yet published)
-- [NemesIIS Part 3 of 4: Nebula.Implant, a Side-Loaded .NET RAT](./actors/nemesiis-part-3-of-4-nebulaimplant-a-side-loaded-net-rat.md) (report not yet published)
-- [NemesIIS Part 4 of 4: StageRunner, a Loader for an IIS Backdoor](./actors/nemesiis-part-4-of-4-stagerunner-a-loader-for-an-iis-backdoor.md) (report not yet published)
+- [NemesIIS Part 2 of 4: protokol-client, a P2P Bot That Runs XMRig](./actors/nemesiis-part-2-of-4-protokol-client-a-p2p-bot-that-runs-xmrig.md)
+- [NemesIIS Part 3 of 4: Nebula.Implant, a Side-Loaded .NET RAT](./actors/nemesiis-part-3-of-4-nebulaimplant-a-side-loaded-net-rat.md)
+- [NemesIIS Part 4 of 4: StageRunner, a Loader for an IIS Backdoor](./actors/nemesiis-part-4-of-4-stagerunner-a-loader-for-an-iis-backdoor.md)
 
 ## What's in here
 
@@ -269,7 +269,7 @@ Actor page: [actors/nemesiis-part-1-of-4-paladin-loader-a-go-rat-that-takes-its-
 
 ### NemesIIS Part 2: protokol-client and its Monero miner
 
-NemesIIS Part 2 of 4: protokol-client, a P2P Bot That Runs XMRig (report not yet published)
+[NemesIIS Part 2 of 4: protokol-client, a P2P Bot That Runs XMRig](https://cyfar.ca/engagements/nemesiis-part-2-of-4-protokol-client-a-p2p-bot-that-runs-xmrig)
 
 Actor page: [actors/nemesiis-part-2-of-4-protokol-client-a-p2p-bot-that-runs-xmrig.md](./actors/nemesiis-part-2-of-4-protokol-client-a-p2p-bot-that-runs-xmrig.md)
 
@@ -285,7 +285,7 @@ Actor page: [actors/nemesiis-part-2-of-4-protokol-client-a-p2p-bot-that-runs-xmr
 
 ### NemesIIS Part 3: Nebula.Implant side-loaded through rollback.exe
 
-NemesIIS Part 3 of 4: Nebula.Implant, a Side-Loaded .NET RAT (report not yet published)
+[NemesIIS Part 3 of 4: Nebula.Implant, a Side-Loaded .NET RAT](https://cyfar.ca/engagements/nemesiis-part-3-of-4-nebulaimplant-a-side-loaded-net-rat)
 
 Actor page: [actors/nemesiis-part-3-of-4-nebulaimplant-a-side-loaded-net-rat.md](./actors/nemesiis-part-3-of-4-nebulaimplant-a-side-loaded-net-rat.md)
 
@@ -303,7 +303,7 @@ Actor page: [actors/nemesiis-part-3-of-4-nebulaimplant-a-side-loaded-net-rat.md]
 
 ### NemesIIS Part 4: StageRunner and the PersistMod IIS module
 
-NemesIIS Part 4 of 4: StageRunner, a Loader for an IIS Backdoor (report not yet published)
+[NemesIIS Part 4 of 4: StageRunner, a Loader for an IIS Backdoor](https://cyfar.ca/engagements/nemesiis-part-4-of-4-stagerunner-a-loader-for-an-iis-backdoor)
 
 Actor page: [actors/nemesiis-part-4-of-4-stagerunner-a-loader-for-an-iis-backdoor.md](./actors/nemesiis-part-4-of-4-stagerunner-a-loader-for-an-iis-backdoor.md)
 

@@ -1,6 +1,6 @@
 # NemesIIS Part 3 of 4: Nebula.Implant, a Side-Loaded .NET RAT
 
-Report: not yet published
+Report: [NemesIIS Part 3 of 4: Nebula.Implant, a Side-Loaded .NET RAT](https://cyfar.ca/engagements/nemesiis-part-3-of-4-nebulaimplant-a-side-loaded-net-rat)
 
 Part 3 of 4 in the NemesIIS series.
 

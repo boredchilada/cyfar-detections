@@ -1,6 +1,6 @@
 # NemesIIS Part 4 of 4: StageRunner, a Loader for an IIS Backdoor
 
-Report: not yet published
+Report: [NemesIIS Part 4 of 4: StageRunner, a Loader for an IIS Backdoor](https://cyfar.ca/engagements/nemesiis-part-4-of-4-stagerunner-a-loader-for-an-iis-backdoor)
 
 Part 4 of 4 in the NemesIIS series.
 

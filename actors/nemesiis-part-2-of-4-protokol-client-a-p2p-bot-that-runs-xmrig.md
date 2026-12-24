@@ -1,6 +1,6 @@
 # NemesIIS Part 2 of 4: protokol-client, a P2P Bot That Runs XMRig
 
-Report: not yet published
+Report: [NemesIIS Part 2 of 4: protokol-client, a P2P Bot That Runs XMRig](https://cyfar.ca/engagements/nemesiis-part-2-of-4-protokol-client-a-p2p-bot-that-runs-xmrig)
 
 Part 2 of 4 in the NemesIIS series.
 
