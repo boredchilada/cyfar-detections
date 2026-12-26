@@ -110,7 +110,7 @@ cases:
   note: case the rule should catch; kept so a regression shows
   event:
     Image: /usr/bin/dash
-    CommandLine: "sh -c 'AGENT_{\"agent_id\": \"h9e61bd05930e\"}=/tmp/.rr/agent.json nohup ./z1 &'"
+    CommandLine: "sh -c 'AGENT_{\"agent_id\": \"h000000000000\"}=/tmp/.rr/agent.json nohup ./z1 &'"
     User: root
 - name: AWS_C2_TTL_DAYS is a prefixed variable name
   expect: false
