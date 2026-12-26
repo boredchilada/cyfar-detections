@@ -1,0 +1,42 @@
+name: 'WordPress look-alikes: theme edits, post updates and script names close to the loader'
+requests:
+- name: theme-file-save-through-ajax
+  method: POST
+  uri: /wp-admin/admin-ajax.php
+  host: www.example.com
+  port: 80
+  client_ip: 198.51.100.20
+  server_ip: 10.0.5.60
+  headers:
+    Content-Type: application/x-www-form-urlencoded
+  body: nonce=0&action=edit-theme-plugin-file&file=footer.php&theme=twentytwentyone&newcontent=%3C%3Fphp+wp_footer%28%29%3B+%3F%3E%0A%3C%2Fbody%3E%0A%3C%2Fhtml%3E
+- name: theme-file-save-direct
+  method: POST
+  uri: /wp-admin/theme-editor.php
+  host: www.example.com
+  port: 80
+  client_ip: 198.51.100.20
+  server_ip: 10.0.5.60
+  headers:
+    Content-Type: application/x-www-form-urlencoded
+  body: nonce=0&action=update&file=header.php&theme=twentytwentyone&newcontent=%3C%3Fphp+wp_head%28%29%3B+%3F%3E%0A%3C%2Fhead%3E
+- name: post-update-with-embedded-script
+  method: POST
+  uri: /wp-json/wp/v2/posts/12
+  host: www.example.com
+  port: 80
+  client_ip: 198.51.100.20
+  server_ip: 10.0.5.60
+  headers:
+    Content-Type: application/json
+  body: '{"content": "<script src=\"https://www.example.org/js/page-router.js?v=2\"></script>"}'
+- name: login
+  method: POST
+  uri: /wp-login.php
+  host: www.example.com
+  port: 80
+  client_ip: 198.51.100.20
+  server_ip: 10.0.5.60
+  headers:
+    Content-Type: application/x-www-form-urlencoded
+  body: log=editor&pwd=example&wp-submit=Log+In

@@ -1,0 +1,74 @@
+name: "WordPress iPhone loader 1000169001 - DNS lookup"
+rule: >-
+  alert dns $HOME_NET any -> any any (msg:"CYFAR MALWARE WordPress iPhone exploit kit router domain DNS lookup"; dns.query; pcre:"/(?:^|\.)(?:(?:k8n8\.shop|0tx\.bar|pdcore01\.com)|(?:b5ido-8qg3j96fsd1|tm3cg6-5kakd6j9rdo)\.lol)$/i"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/wordpress-iphone-exploit-kit-loader.md; classtype:trojan-activity; priority:2; sid:1000169001; rev:1; metadata:created_at 2026_12_26, updated_at 2026_12_26;)
+tests:
+  - name: "positive-land.k8n8.shop"
+    expected_sids: [1000169001]
+    request:
+      client_ip: 10.0.0.1
+      server_ip: 203.0.113.53
+      port: 53
+      raw_hex: "0020123401000001000000000000046c616e64046b386e380473686f700000010001"
+  - name: "positive-c.0tx.bar"
+    expected_sids: [1000169001]
+    request:
+      client_ip: 10.0.0.1
+      server_ip: 203.0.113.53
+      port: 53
+      raw_hex: "001b123401000001000000000000016303307478036261720000010001"
+  - name: "positive-pdcore01.com"
+    expected_sids: [1000169001]
+    request:
+      client_ip: 10.0.0.1
+      server_ip: 203.0.113.53
+      port: 53
+      raw_hex: "001e123401000001000000000000087064636f7265303103636f6d0000010001"
+  - name: "positive-b5ido-8qg3j96fsd1.lol"
+    expected_sids: [1000169001]
+    request:
+      client_ip: 10.0.0.1
+      server_ip: 203.0.113.53
+      port: 53
+      raw_hex: "002712340100000100000000000011623569646f2d387167336a393666736431036c6f6c0000010001"
+  - name: "positive-tm3cg6-5kakd6j9rdo.lol"
+    expected_sids: [1000169001]
+    request:
+      client_ip: 10.0.0.1
+      server_ip: 203.0.113.53
+      port: 53
+      raw_hex: "002812340100000100000000000012746d336367362d356b616b64366a3972646f036c6f6c0000010001"
+  - name: "positive-PDCORE01.com"
+    expected_sids: [1000169001]
+    request:
+      client_ip: 10.0.0.1
+      server_ip: 203.0.113.53
+      port: 53
+      raw_hex: "001e123401000001000000000000085044434f5245303103636f6d0000010001"
+  - name: "negative-notpdcore01.com"
+    expected_sids: []
+    request:
+      client_ip: 10.0.0.1
+      server_ip: 203.0.113.53
+      port: 53
+      raw_hex: "00211234010000010000000000000b6e6f747064636f7265303103636f6d0000010001"
+  - name: "negative-pdcore01.com.example.org"
+    expected_sids: []
+    request:
+      client_ip: 10.0.0.1
+      server_ip: 203.0.113.53
+      port: 53
+      raw_hex: "002a123401000001000000000000087064636f7265303103636f6d076578616d706c65036f72670000010001"
+  - name: "negative-0tx.bar.example.org"
+    expected_sids: []
+    request:
+      client_ip: 10.0.0.1
+      server_ip: 203.0.113.53
+      port: 53
+      raw_hex: "00251234010000010000000000000330747803626172076578616d706c65036f72670000010001"
+  - name: "negative-example.org"
+    expected_sids: []
+    request:
+      client_ip: 10.0.0.1
+      server_ip: 203.0.113.53
+      port: 53
+      raw_hex: "001d123401000001000000000000076578616d706c65036f72670000010001"

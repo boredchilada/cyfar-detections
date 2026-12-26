@@ -1,0 +1,13 @@
+{"cs-method": "GET", "cs-uri-stem": "/wp-admin/theme-editor.php", "cs-uri-query": "file=footer.php&theme=twentytwentyone", "c-uri": "https://www.example.com/wp-admin/theme-editor.php?file=footer.php&theme=twentytwentyone"}
+{"cs-method": "POST", "cs-uri-stem": "/wp-admin/admin-ajax.php", "cs-uri-query": "-", "c-uri": "https://www.example.com/wp-admin/admin-ajax.php"}
+{"cs-method": "GET", "cs-uri-stem": "/", "cs-uri-query": "wp_scrape_key=0a1b2c&wp_scrape_nonce=123", "c-uri": "https://www.example.com/?wp_scrape_key=0a1b2c&wp_scrape_nonce=123"}
+{"cs-method": "POST", "cs-uri-stem": "/wp-login.php", "cs-uri-query": "-", "c-uri": "https://www.example.com/wp-login.php"}
+{"cs-method": "POST", "cs-uri-stem": "/wp-admin/plugin-editor.php", "cs-uri-query": "-", "c-uri": "https://www.example.com/wp-admin/plugin-editor.php"}
+{"cs-method": "POST", "cs-uri-stem": "/wp-admin/post.php", "cs-uri-query": "-", "c-uri": "https://www.example.com/wp-admin/post.php"}
+{"cs-method": "POST", "cs-uri-stem": "/wp-json/wp/v2/posts/12", "cs-uri-query": "_locale=user", "c-uri": "https://www.example.com/wp-json/wp/v2/posts/12?_locale=user"}
+{"cs-method": "GET", "cs-uri-stem": "/wp-content/themes/twentytwentyone/style.css", "cs-uri-query": "ver=2.9", "c-uri": "https://www.example.com/wp-content/themes/twentytwentyone/style.css?ver=2.9"}
+{"c-uri": "https://www.example.org/js/router.js?v=3"}
+{"c-uri": "https://www.example.org/js/help-router.js?v=3"}
+{"c-uri": "https://www.example.org/api/log?t=page&did=5"}
+{"c-uri": "https://www.example.org/lp/api/status"}
+{"c-uri": "https://www.example.org/js/lp-router-docs.html"}

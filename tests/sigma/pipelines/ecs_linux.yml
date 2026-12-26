@@ -68,7 +68,7 @@ transformations:
         category: ps_script
   # Elastic's IIS pipeline reads the logged path as a URI. That fails for many attack paths, and url.path then stays empty.
   # url.original holds the path as it was logged.
-  - id: ecs_iis_fields
+  - id: ecs_webserver_fields
     type: field_name_mapping
     mapping:
       cs-method: http.request.method
@@ -77,7 +77,6 @@ transformations:
       sc-status: http.response.status_code
     rule_conditions:
       - type: logsource
-        product: windows
         category: webserver
   - id: ecs_windows_file_event_fields
     type: field_name_mapping

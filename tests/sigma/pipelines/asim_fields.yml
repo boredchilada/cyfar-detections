@@ -1,14 +1,13 @@
 name: Field fixes for the Sentinel ASIM tables
 priority: 1
 transformations:
-  # The IIS log path is in the web session table's Url field.
-  - id: asim_iis_path
+  # The web server log path is in the web session table's Url field.
+  - id: asim_webserver_path
     type: field_name_mapping
     mapping:
       cs-uri-stem: c-uri
     rule_conditions:
       - type: logsource
-        product: windows
         category: webserver
   # The pySigma mapping also names TargetProcessFilename, which is not in the process table, so the conversion stops.
   - id: asim_original_file_name

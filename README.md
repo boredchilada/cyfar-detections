@@ -25,6 +25,7 @@ Each rule traces back to a specific engagement on the blog. The report has the c
 - [NemesIIS Part 2 of 4: protokol-client, a P2P Bot That Runs XMRig](./actors/nemesiis-part-2-of-4-protokol-client-a-p2p-bot-that-runs-xmrig.md)
 - [NemesIIS Part 3 of 4: Nebula.Implant, a Side-Loaded .NET RAT](./actors/nemesiis-part-3-of-4-nebulaimplant-a-side-loaded-net-rat.md)
 - [NemesIIS Part 4 of 4: StageRunner, a Loader for an IIS Backdoor](./actors/nemesiis-part-4-of-4-stagerunner-a-loader-for-an-iis-backdoor.md)
+- [WordPress Theme Editor Used to Send iPhones to Exploit Kits](./actors/wordpress-iphone-exploit-kit-loader.md) (report not yet published)
 
 ## What's in here
 
@@ -317,6 +318,19 @@ Actor page: [actors/nemesiis-part-4-of-4-stagerunner-a-loader-for-an-iis-backdoo
 | `sigma/stagerunner-nemesiis-iis-log.yml` | Sigma | 1 (IIS log path that calls `Reflection.Assembly.Load`) |
 | `host/stagerunner-nemesiis.ps1` | Host | 1 read-only IIS triage script (module entries, `bin` DLLs, tool folder, running installer, ASP.NET's copy of a loaded module, cleared logs) |
 
+### WordPress loader that sends iPhones to exploit kits
+
+WordPress Theme Editor Used to Send iPhones to Exploit Kits (report not yet published)
+
+Actor page: [actors/wordpress-iphone-exploit-kit-loader.md](./actors/wordpress-iphone-exploit-kit-loader.md)
+
+| File | Type | Rules |
+|------|------|-------|
+| `suricata/wordpress-iphone-exploit-kit-loader.rules` | Suricata | 3 (DNS query and TLS server name for the router domains, which need no decryption; loader upload to WordPress, which needs decrypted traffic) |
+| `yara/wordpress-iphone-exploit-kit-loader.yar` | YARA | 1 (`lp-mount` or `pd-mount` block in theme files and database exports) |
+| `sigma/wordpress-iphone-exploit-kit-loader-theme-editor.yml` | Sigma | 1 (direct `POST` to the theme editor in the web server log) |
+| `sigma/wordpress-iphone-exploit-kit-loader-visitor-requests.yml` | Sigma | 1 (router script and report paths in a proxy log) |
+
 ### WordPress honeypot captures (no engagement report)
 
 Rules for files that Cyfar WordPress honeypots caught but no report covers. Context for each rule is in [yara/misc/README.md](./yara/misc/README.md) and [semgrep/misc/README.md](./semgrep/misc/README.md).
@@ -326,7 +340,7 @@ Rules for files that Cyfar WordPress honeypots caught but no report covers. Cont
 | `yara/misc/wordpress-php-backdoors.yar` | YARA | 6 (`wt_*` WordPress backdoor with its base64 dropper plugin and database dumper, fake Sucuri hidden-administrator plugin, Easypost SEO implant, User-Agent and cookie gated PHP backdoor, `pearcmd.php` `config-create` request body, CSS `@font-face` traversal that drops a PHP file) |
 | `semgrep/misc/wordpress-php.yml` | Semgrep | 8 (request input reaching code or command execution, backdated file times, decoded payload written into `mu-plugins` or a drop-in, hiding a fixed account from administrators, administrator created in code, off-screen SEO link block, function names split into string pieces, and `disable_functions` probing as context) |
 
-**Totals:** 105 Suricata rules, 64 YARA rules, 8 Semgrep rules, 33 Sigma rules, 27 host hunt commands. More rules land as new engagement reports publish.
+**Totals:** 108 Suricata rules, 65 YARA rules, 8 Semgrep rules, 35 Sigma rules, 27 host hunt commands. More rules land as new engagement reports publish.
 
 ## Rule naming
 
@@ -357,7 +371,7 @@ Running `docker compose run --rm naming-check` from `tests/` enforces this stand
 
 **YARA:** Point your scanner at `yara/` and include subfolders: `yara/misc/` holds rules from honeypot captures with no report. The rules are self-contained, no imports or module dependencies.
 
-**Sigma:** Each `.yml` rule names its log source: Linux or Windows `process_creation` (`Image`, `CommandLine`, `ParentImage`), Windows `registry_set` (`TargetObject`, `Details`), Windows `ps_script` (`ScriptBlockText`, PowerShell event 4104), `file_event` (`TargetFilename`), Windows `image_load` (`ImageLoaded`, `Signed`, `SignatureStatus`, Sysmon event 7), Windows `dns_query` (`QueryName`, Sysmon event 22), Windows `webserver` for IIS logs (`cs-uri-stem`), or `proxy` (`c-useragent`). Convert them with your SIEM's Sigma backend and map those fields, or use the queries `sigma-convert` writes for Splunk, Elastic and Microsoft.
+**Sigma:** Each `.yml` rule names its log source: Linux or Windows `process_creation` (`Image`, `CommandLine`, `ParentImage`), Windows `registry_set` (`TargetObject`, `Details`), Windows `ps_script` (`ScriptBlockText`, PowerShell event 4104), `file_event` (`TargetFilename`), Windows `image_load` (`ImageLoaded`, `Signed`, `SignatureStatus`, Sysmon event 7), Windows `dns_query` (`QueryName`, Sysmon event 22), `webserver` for IIS and other web server logs (`cs-method`, `cs-uri-stem`), or `proxy` (`c-useragent`, `c-uri`). Convert them with your SIEM's Sigma backend and map those fields, or use the queries `sigma-convert` writes for Splunk, Elastic and Microsoft.
 
 **Semgrep:** `opengrep scan --config semgrep/ <path>` or `semgrep scan --config semgrep/ <path>`. The rules target PHP. AssemblyLine's Semgrep service (kam193) can load the folder as an update source.
 

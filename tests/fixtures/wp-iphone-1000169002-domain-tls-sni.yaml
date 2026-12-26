@@ -1,0 +1,74 @@
+name: "WordPress iPhone loader 1000169002 - TLS SNI"
+rule: >-
+  alert tls $HOME_NET any -> $EXTERNAL_NET any (msg:"CYFAR MALWARE WordPress iPhone exploit kit router domain TLS SNI"; flow:to_server,established; tls.sni; pcre:"/(?:^|\.)(?:(?:k8n8\.shop|0tx\.bar|pdcore01\.com)|(?:b5ido-8qg3j96fsd1|tm3cg6-5kakd6j9rdo)\.lol)$/i"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/wordpress-iphone-exploit-kit-loader.md; classtype:trojan-activity; priority:2; sid:1000169002; rev:1; metadata:created_at 2026_12_26, updated_at 2026_12_26;)
+tests:
+  - name: "positive-land.k8n8.shop"
+    expected_sids: [1000169002]
+    request:
+      client_ip: 10.0.0.1
+      server_ip: 203.0.113.80
+      port: 443
+      raw_hex: "16030100460100004203030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2000000213010100001700000013001100000e6c616e642e6b386e382e73686f70"
+  - name: "positive-c.0tx.bar"
+    expected_sids: [1000169002]
+    request:
+      client_ip: 10.0.0.1
+      server_ip: 203.0.113.80
+      port: 443
+      raw_hex: "16030100410100003d03030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f200000021301010000120000000e000c000009632e3074782e626172"
+  - name: "positive-pdcore01.com"
+    expected_sids: [1000169002]
+    request:
+      client_ip: 10.0.0.1
+      server_ip: 203.0.113.80
+      port: 443
+      raw_hex: "16030100440100004003030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2000000213010100001500000011000f00000c7064636f726530312e636f6d"
+  - name: "positive-b5ido-8qg3j96fsd1.lol"
+    expected_sids: [1000169002]
+    request:
+      client_ip: 10.0.0.1
+      server_ip: 203.0.113.80
+      port: 443
+      raw_hex: "160301004d0100004903030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2000000213010100001e0000001a0018000015623569646f2d387167336a3936667364312e6c6f6c"
+  - name: "positive-tm3cg6-5kakd6j9rdo.lol"
+    expected_sids: [1000169002]
+    request:
+      client_ip: 10.0.0.1
+      server_ip: 203.0.113.80
+      port: 443
+      raw_hex: "160301004e0100004a03030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2000000213010100001f0000001b0019000016746d336367362d356b616b64366a3972646f2e6c6f6c"
+  - name: "positive-PDCORE01.com"
+    expected_sids: [1000169002]
+    request:
+      client_ip: 10.0.0.1
+      server_ip: 203.0.113.80
+      port: 443
+      raw_hex: "16030100440100004003030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2000000213010100001500000011000f00000c5044434f524530312e636f6d"
+  - name: "negative-notpdcore01.com"
+    expected_sids: []
+    request:
+      client_ip: 10.0.0.1
+      server_ip: 203.0.113.80
+      port: 443
+      raw_hex: "16030100470100004303030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2000000213010100001800000014001200000f6e6f747064636f726530312e636f6d"
+  - name: "negative-pdcore01.com.example.org"
+    expected_sids: []
+    request:
+      client_ip: 10.0.0.1
+      server_ip: 203.0.113.80
+      port: 443
+      raw_hex: "16030100500100004c03030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f200000021301010000210000001d001b0000187064636f726530312e636f6d2e6578616d706c652e6f7267"
+  - name: "negative-0tx.bar.example.org"
+    expected_sids: []
+    request:
+      client_ip: 10.0.0.1
+      server_ip: 203.0.113.80
+      port: 443
+      raw_hex: "160301004b0100004703030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2000000213010100001c0000001800160000133074782e6261722e6578616d706c652e6f7267"
+  - name: "negative-example.org"
+    expected_sids: []
+    request:
+      client_ip: 10.0.0.1
+      server_ip: 203.0.113.80
+      port: 443
+      raw_hex: "16030100430100003f03030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f2000000213010100001400000010000e00000b6578616d706c652e6f7267"
