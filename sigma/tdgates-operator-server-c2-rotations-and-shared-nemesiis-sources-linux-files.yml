@@ -8,7 +8,7 @@ description: >-
   /etc/cron.d/0hourly-sysstat.
 author: Cyfar
 date: 2026-12-11
-modified: 2026-12-12
+modified: 2026-12-27
 references:
   - https://github.com/boredchilada/cyfar-detections/blob/main/actors/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.md
 logsource:
@@ -23,10 +23,13 @@ detection:
       - '/.td-agent.lock'
       - '/etc/cron.d/0hourly-sysstat'
   selection_host_uuid_file:
-    TargetFilename|re: '^/tmp/\.X[0-9a-f]{6}-u$'
+    TargetFilename: '/tmp/.X??????-u'
+  selection_host_uuid_hex:
+    TargetFilename|re: '.*\.X[0-9a-f]{6}-u.*'
   selection_host_id_cache:
-    TargetFilename|re: '/\.dsync_rs(?:_[A-Za-z0-9._-]{1,32})?\.cache$'
-  condition: 1 of selection_*
+    TargetFilename|endswith: '.cache'
+    TargetFilename|re: '.*[^A-Za-z0-9_.\-]\.dsync_rs(_[A-Za-z0-9._\-]{1,32})?\.cache.*'
+  condition: selection_names or (selection_host_uuid_file and selection_host_uuid_hex) or selection_host_id_cache
 falsepositives:
   - Threat-research or purple-team replay that creates the same file names
 level: high

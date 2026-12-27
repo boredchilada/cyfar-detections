@@ -4,7 +4,7 @@ status: experimental
 description: Detects Linux command lines that fetch the VShell /slw or /slt selector with curl or wget, request a SNOWLIGHT architecture stage, carry the cPanel cron RCEOK probe, or name the <8-hex>ws or <8-hex>tcp loader file.
 author: Cyfar
 date: 2026-10-21
-modified: 2026-12-12
+modified: 2026-12-27
 references:
   - https://github.com/boredchilada/cyfar-detections/blob/main/actors/highway-to-vshell-cpanel-cron-jobs-a-docker-upload-and-snowlight.md
 logsource:
@@ -16,14 +16,90 @@ detection:
       - 'RCEOK'
       - 'public_html/.s.txt'
       - '/slw'
+  # curl or wget as its own word: after another character, or at the start of the command line.
   selection_slw_fetch:
-    CommandLine|re: '\b(?:curl|wget)\b[^|;]*/sl[wt](?:[\s|;)"'']|$)'
+    CommandLine|re: '.*[^A-Za-z0-9_](curl|wget)[^A-Za-z0-9_]([^|;]*)?.sl[wt][\s|;)''].*'
+  selection_slw_fetch_end:
+    CommandLine|endswith:
+      - '/slw'
+      - '/slt'
+    CommandLine|re: '.*[^A-Za-z0-9_](curl|wget)[^A-Za-z0-9_]([^|;]*)?.sl[wt]'
+  selection_slw_fetch_quoted:
+    CommandLine|contains:
+      - '/slw"'
+      - '/slt"'
+    CommandLine|re: '.*[^A-Za-z0-9_](curl|wget)[^A-Za-z0-9_]([^|;]*)?.sl[wt]'
+  selection_slw_first:
+    CommandLine|startswith:
+      - 'curl'
+      - 'wget'
+    CommandLine|re: '.*(curl|wget)[^A-Za-z0-9_]([^|;]*)?.sl[wt][\s|;)''].*'
+  selection_slw_first_end:
+    CommandLine|startswith:
+      - 'curl'
+      - 'wget'
+    CommandLine|endswith:
+      - '/slw'
+      - '/slt'
+      - '/slw"'
+      - '/slt"'
+    CommandLine|re: '.*(curl|wget)[^A-Za-z0-9_]([^|;]*)?.sl[wt].*'
   selection_stage_url:
-    CommandLine|re: '[?&]t=(?:ws|tcp)&a=(?:l32|l64|a32|a64)&stage=true'
+    CommandLine|re: '.*[?&]t=(ws|tcp)\&a=(l32|l64|a32|a64)\&stage=true.*'
   selection_loader:
     CommandLine|contains: 'a19b30acws'
   selection_loader_pattern:
-    CommandLine|re: '(?:^|[\s/"''])[0-9a-f]{8}(?:ws|tcp)(?:[\s"'';&|)]|$)'
+    CommandLine|re: '.*[\s''][0-9a-f]{8}(ws|tcp)[\s'';&|)].*'
+  selection_loader_end:
+    CommandLine|endswith:
+      - 'ws'
+      - 'tcp'
+    CommandLine|re: '.*[\s''][0-9a-f]{8}(ws|tcp)'
+  selection_loader_path:
+    CommandLine|contains:
+      - '/????????ws '
+      - '/????????ws;'
+      - '/????????ws&'
+      - '/????????ws|'
+      - '/????????ws)'
+      - '/????????ws"'
+      - '/????????tcp '
+      - '/????????tcp;'
+      - '/????????tcp&'
+      - '/????????tcp|'
+      - '/????????tcp)'
+      - '/????????tcp"'
+    CommandLine|re: '.*[0-9a-f]{8}(ws|tcp).*'
+  selection_loader_path_end:
+    CommandLine|endswith:
+      - '/????????ws'
+      - '/????????tcp'
+    CommandLine|re: '.*[0-9a-f]{8}(ws|tcp)'
+  selection_loader_first:
+    CommandLine|startswith:
+      - '????????ws '
+      - '????????ws;'
+      - '????????ws&'
+      - '????????ws|'
+      - '????????ws)'
+      - '????????tcp '
+      - '????????tcp;'
+      - '????????tcp&'
+      - '????????tcp|'
+      - '????????tcp)'
+    CommandLine|re: '.*[0-9a-f]{8}(ws|tcp).*'
+  selection_loader_only:
+    CommandLine:
+      - '????????ws'
+      - '????????tcp'
+    CommandLine|re: '[0-9a-f]{8}(ws|tcp)'
+  selection_loader_quoted:
+    CommandLine|contains:
+      - '"????????ws'
+      - '"????????tcp'
+      - '/????????ws"'
+      - '/????????tcp"'
+    CommandLine|re: '.*[0-9a-f]{8}(ws|tcp).*'
   condition: 1 of selection_*
 falsepositives:
   - An administrator fetching a file whose last path segment is exactly /slw

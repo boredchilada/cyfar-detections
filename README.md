@@ -355,7 +355,7 @@ Rules for WordPress malware and exploit requests that no report covers. Context 
 | `yara/misc/wordpress-php-backdoors.yar` | YARA | 6 (`wt_*` WordPress backdoor with its base64 dropper plugin and database dumper, fake Sucuri hidden-administrator plugin, Easypost SEO implant, User-Agent and cookie gated PHP backdoor, `pearcmd.php` `config-create` request body, CSS `@font-face` traversal that drops a PHP file) |
 | `semgrep/misc/wordpress-php.yml` | Semgrep | 8 (request input reaching code or command execution, backdated file times, decoded payload written into `mu-plugins` or a drop-in, hiding a fixed account from administrators, administrator created in code, off-screen SEO link block, function names split into string pieces, and `disable_functions` probing as context) |
 
-**Totals:** 110 Suricata rules, 66 YARA rules, 8 Semgrep rules, 36 Sigma rules, 28 host hunt commands. More rules land as new engagement reports publish.
+**Totals:** 110 Suricata rules, 66 YARA rules, 8 Semgrep rules, 37 Sigma rules, 28 host hunt commands. More rules land as new engagement reports publish.
 
 ## Rule naming
 
@@ -457,7 +457,7 @@ docker compose run --rm naming-check      # rule names, metadata and actor page 
 docker compose run --rm --entrypoint python3 -v "$PWD/sigma:/work:ro" -w /work sigma-convert -B test_convert_exemption.py
 ```
 
-pySigma's own output needs three corrections, which `sigma-convert` makes: file paths go into the right Sentinel ASIM fields (`tests/sigma/pipelines/asim_fields.yml`), and ES|QL ignores case and escapes backslashes in `LIKE` patterns (`repair_esql` in `tests/sigma/sigma_validate.py`). If you convert a rule yourself, make the same corrections. In Elastic, use ES|QL for the PowerShell rules (`ps_script`), because Elastic stores the script text in a field that EQL cannot search and Lucene searches word by word. Use EQL or ES|QL for the other rules; Lucene compares case and misses text in another case. Do not rely on the Elastic queries of rules with a regular expression (`|re`): they miss events or stop with an error. `sigma-convert` fails on a query that has one of these faults, and `tests/sigma/test_convert_checks.py` tests that check:
+pySigma's own output needs three corrections, which `sigma-convert` makes: file paths go into the right Sentinel ASIM fields (`tests/sigma/pipelines/asim_fields.yml`), and ES|QL ignores case and escapes backslashes in `LIKE` patterns (`repair_esql` in `tests/sigma/sigma_validate.py`). If you convert a rule yourself, make the same corrections. In Elastic, use ES|QL for the PowerShell rules (`ps_script`), because Elastic stores the script text in a field that EQL cannot search and Lucene searches word by word. Use EQL or ES|QL for the other rules; Lucene compares case and misses text in another case. Rules with a regular expression (`|re`) use only syntax that Elasticsearch also reads (no anchors, `\b`, lookahead, `(?:` or `/`); keep it that way when you change one, because a query with other syntax is refused or misses events. EQL matches regular expressions without case. `sigma-convert` fails on a query that has one of these faults, and `tests/sigma/test_convert_checks.py` tests that check:
 
 ```bash
 docker compose run --rm --entrypoint python3 -v "$PWD/sigma:/work:ro" -w /work sigma-convert -B test_convert_checks.py

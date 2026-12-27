@@ -8,7 +8,7 @@ description: >-
   including the malformed AGENT_{...}= form seen in Docker exec launches.
 author: Cyfar
 date: 2026-12-12
-modified: 2026-12-13
+modified: 2026-12-27
 references:
   - https://github.com/boredchilada/cyfar-detections/blob/main/actors/four-ways-to-stage-one-implant-s1n-1-5-against-an-exposed-docker-api.md
 logsource:
@@ -18,7 +18,16 @@ detection:
   selection_unit:
     CommandLine|contains: 'systemd-resolved-helper'
   selection_installer_env:
-    CommandLine|re: '(?:^|[^A-Za-z0-9_])C2_(?:UNIT|DIR|NO_DEADMAN|TTL_DAYS|ORPHAN_DAYS|AGENT_ID)='
+    CommandLine|re: '.*[^A-Za-z0-9_]C2_(UNIT|DIR|NO_DEADMAN|TTL_DAYS|ORPHAN_DAYS|AGENT_ID)=.*'
+  selection_installer_env_first:
+    CommandLine|startswith:
+      - 'C2_UNIT='
+      - 'C2_DIR='
+      - 'C2_NO_DEADMAN='
+      - 'C2_TTL_DAYS='
+      - 'C2_ORPHAN_DAYS='
+      - 'C2_AGENT_ID='
+    CommandLine|re: '.*C2_(UNIT|DIR|NO_DEADMAN|TTL_DAYS|ORPHAN_DAYS|AGENT_ID)=.*'
   selection_launch_var:
     CommandLine|contains:
       - 'AGENT_CONF='
@@ -31,7 +40,7 @@ detection:
       - 'setsid'
       - '/.rr/'
       - 'agent_id'
-  condition: selection_unit or selection_installer_env or (selection_launch_var and selection_launch_conf and selection_launch_context)
+  condition: selection_unit or selection_installer_env or selection_installer_env_first or (selection_launch_var and selection_launch_conf and selection_launch_context)
 falsepositives:
   - Incident-response and package-management commands that name the systemd-resolved-helper unit or folders
 level: high
