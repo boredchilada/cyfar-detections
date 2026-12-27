@@ -1,0 +1,198 @@
+name: "R5 ransomware 1000967001 - status beacon to a seed"
+
+# Outbound rule: the infected server is in HOME_NET and the seed is external. The script uses .NET WebClient:
+# no User-Agent, Host carries the port. Computer names, keys and addresses below are invented.
+rule: >-
+  alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"CYFAR MALWARE NemesIIS worm R5 ransomware status beacon to a seed"; flow:to_server,established; http.method; content:"GET"; http.uri; content:"?n="; pcre:"/^\/(?:RANSOM|RKEY|I2B|NOTES|ENCFAIL|UNLOCK|SCOUT|BROWSER)-[^?]+\?n=[A-Za-z0-9._-]*$/"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-worm-ransomware-intact-files-until-december-25th.md; classtype:trojan-activity; priority:1; sid:1000967001; rev:1; metadata:created_at 2026_12_26, updated_at 2026_12_26;)
+
+tests:
+  - name: "positive-boot"
+    expected_sids: [1000967001]
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 198.51.100.20
+      port: 8090
+      method: GET
+      uri: /RANSOM-WEB-PROD-01-BOOT?n=WEB-PROD-01
+      host: "198.51.100.20:8090"
+  - name: "positive-init-with-payment-id"
+    expected_sids: [1000967001]
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 198.51.100.20
+      port: 8090
+      method: GET
+      uri: /RANSOM-WIN-7Q2LMK3-INIT-0a1b2c3d4e5f6789?n=WIN-7Q2LMK3
+      host: "198.51.100.20:8090"
+  - name: "positive-encrypt-count"
+    expected_sids: [1000967001]
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 198.51.100.20
+      port: 8090
+      method: GET
+      uri: /RANSOM-IIS01-E-310?n=IIS01
+      host: "198.51.100.20:8090"
+  - name: "positive-key-escrow-base64-with-slash-plus-equals"
+    expected_sids: [1000967001]
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 198.51.100.20
+      port: 8090
+      method: GET
+      uri: /RKEY-IIS01-q9Zr/0Lm+Tx3yWv8Ab1CdEfGh/IjKlMnOpQrStUvWxYz0=?n=IIS01
+      host: "198.51.100.20:8090"
+  - name: "positive-machine-keys"
+    expected_sids: [1000967001]
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 198.51.100.20
+      port: 8090
+      method: GET
+      uri: /I2B-IIS01-0123456789ABCDEF0123456789ABCDEF01234567-89ABCDEF0123456789ABCDEF0123456789ABCDEF01234567?n=IIS01
+      host: "198.51.100.20:8090"
+  - name: "positive-machine-key-miss"
+    expected_sids: [1000967001]
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 198.51.100.20
+      port: 8090
+      method: GET
+      uri: /I2B-IIS01-miss?n=IIS01
+      host: "198.51.100.20:8090"
+  - name: "positive-encfail-with-exception"
+    expected_sids: [1000967001]
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 198.51.100.20
+      port: 8090
+      method: GET
+      uri: /ENCFAIL-IIS01-ERR-ArgumentNullException-Value-cannot-be-null?n=IIS01
+      host: "198.51.100.20:8090"
+  - name: "positive-notes-zero"
+    expected_sids: [1000967001]
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 198.51.100.20
+      port: 8090
+      method: GET
+      uri: /NOTES-IIS01-0?n=IIS01
+      host: "198.51.100.20:8090"
+  - name: "positive-unlock"
+    expected_sids: [1000967001]
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 198.51.100.20
+      port: 8090
+      method: GET
+      uri: /UNLOCK-IIS01-310?n=IIS01
+      host: "198.51.100.20:8090"
+  - name: "positive-lan-scout"
+    expected_sids: [1000967001]
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 198.51.100.20
+      port: 8090
+      method: GET
+      uri: /SCOUT-192.0.2.25?n=IIS01
+      host: "198.51.100.20:8090"
+  - name: "positive-browser-versions"
+    expected_sids: [1000967001]
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 198.51.100.20
+      port: 8090
+      method: GET
+      uri: /BROWSER-IIS01-edge999.0.0.1-chrome999.0.0.2?n=IIS01
+      host: "198.51.100.20:8090"
+  - name: "positive-seed-on-port-8080-hostname"
+    expected_sids: [1000967001]
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 198.51.100.21
+      port: 8080
+      method: GET
+      uri: /RANSOM-IIS01-E-0?n=IIS01
+      host: "seed.example.net:8080"
+  - name: "positive-empty-computer-name-after-filtering"
+    expected_sids: [1000967001]
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 198.51.100.20
+      port: 8090
+      method: GET
+      uri: /RANSOM--BOOT?n=
+      host: "198.51.100.20:8090"
+  - name: "negative-worm-beacon-not-ransomware"
+    expected_sids: []
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 198.51.100.20
+      port: 8090
+      method: GET
+      uri: /BAT-IIS01-a1b2c3d4?n=IIS01
+      host: "198.51.100.20:8090"
+  - name: "negative-seed-file-fetch"
+    expected_sids: []
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 198.51.100.20
+      port: 8090
+      method: GET
+      uri: /bundle-version.txt
+      host: "198.51.100.20:8090"
+  - name: "negative-lowercase-path-documented-blind-spot"
+    expected_sids: []
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 198.51.100.20
+      port: 8090
+      method: GET
+      uri: /ransom-iis01-boot?n=IIS01
+      host: "198.51.100.20:8090"
+  - name: "negative-no-n-parameter"
+    expected_sids: []
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 198.51.100.20
+      port: 80
+      method: GET
+      uri: /NOTES-2026-meeting.pdf
+      host: "198.51.100.20"
+  - name: "negative-benign-notes-page-with-query"
+    expected_sids: []
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 198.51.100.20
+      port: 443
+      method: GET
+      uri: /docs/NOTES-release.html?n=2
+      host: "docs.example.com"
+  - name: "negative-extra-query-parameter"
+    expected_sids: []
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 198.51.100.20
+      port: 8090
+      method: GET
+      uri: /RANSOM-IIS01-BOOT?n=IIS01&x=1
+      host: "198.51.100.20:8090"
+  - name: "negative-post-not-get"
+    expected_sids: []
+    request:
+      client_ip: 10.0.0.10
+      server_ip: 198.51.100.20
+      port: 8090
+      method: POST
+      uri: /RANSOM-IIS01-BOOT?n=IIS01
+      host: "198.51.100.20:8090"
+      body: "a=1"
+  - name: "negative-inbound-from-external-client"
+    expected_sids: []
+    request:
+      client_ip: 198.51.100.20
+      server_ip: 10.0.0.10
+      port: 8090
+      method: GET
+      uri: /RANSOM-IIS01-BOOT?n=IIS01
+      host: "10.0.0.10:8090"

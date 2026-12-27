@@ -1,0 +1,133 @@
+rule: nemesiis-worm-r5-ransomware-windows-launch.yml
+cases:
+  - name: maintenance batch file starts wmvault.ps1 from the temp folder
+    expect: true
+    event:
+      Image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+      ParentImage: C:\Windows\System32\cmd.exe
+      CommandLine: powershell -nop -w hidden -ExecutionPolicy Bypass -File "C:\Windows\Temp\wmvault.ps1"
+  - name: older bundle starts ransom.ps1 without quotes
+    expect: true
+    event:
+      Image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+      CommandLine: powershell -nop -w hidden -ExecutionPolicy Bypass -File C:\Windows\Temp\ransom.ps1
+  - name: copy started from the payload folder, upper case
+    expect: true
+    event:
+      Image: C:\Windows\System32\WindowsPowerShell\v1.0\POWERSHELL.EXE
+      CommandLine: POWERSHELL.EXE -File C:\WINDOWS\TEMP\PAYLOAD\WMVAULT.PS1
+  - name: PowerShell 7 host
+    expect: true
+    event:
+      Image: C:\Program Files\PowerShell\7\pwsh.exe
+      CommandLine: pwsh -File C:\Windows\Temp\wmvault.ps1
+  - name: a script called ransom.ps1 outside the Windows temp folder (security training lab)
+    expect: false
+    event:
+      Image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+      CommandLine: powershell -File D:\labs\ransomware-sim\ransom.ps1
+  - name: script name in a renamed copy is a documented blind spot
+    expect: false
+    event:
+      Image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+      CommandLine: powershell -nop -w hidden -File C:\Windows\Temp\svc-update.ps1
+  - name: task WinDefendUpdate every 12 minutes as the current user
+    expect: true
+    event:
+      Image: C:\Windows\System32\schtasks.exe
+      CommandLine: schtasks /create /tn WinDefendUpdate /tr "C:\Windows\Temp\wmmaint.bat" /sc minute /mo 12 /f
+  - name: task WinDefendUpdate as SYSTEM with an empty password
+    expect: true
+    event:
+      Image: C:\Windows\System32\schtasks.exe
+      CommandLine: schtasks /create /tn WinDefendUpdate /tr "C:\Windows\Temp\wmmaint.bat" /sc minute /mo 12 /ru "NT AUTHORITY\SYSTEM" /rp "" /f
+  - name: fallback task WindowsModuleHost
+    expect: true
+    event:
+      Image: C:\Windows\System32\schtasks.exe
+      CommandLine: schtasks /create /tn WindowsModuleHost /tr "C:\Windows\Temp\wmmaint.bat" /sc minute /mo 17 /ru SYSTEM /f
+  - name: fallback task MicrosoftEdgeUpdate
+    expect: true
+    event:
+      Image: C:\Windows\System32\schtasks.exe
+      CommandLine: schtasks /create /tn MicrosoftEdgeUpdate /tr "C:\Windows\Temp\wmmaint.bat" /sc minute /mo 23 /ru SYSTEM /f
+  - name: older bundle task runs heal.bat
+    expect: true
+    event:
+      Image: C:\Windows\System32\schtasks.exe
+      CommandLine: schtasks /create /tn WinDefendUpdate /tr "C:\Windows\Temp\heal.bat" /sc hourly /mo 1 /f
+  - name: quoted task name and a new task name with the maintenance script
+    expect: true
+    event:
+      Image: C:\Windows\System32\schtasks.exe
+      CommandLine: schtasks /create /tn "SystemHealthCheck" /tr "C:\Windows\Temp\wmmaint.bat" /sc minute /mo 9 /f
+  - name: legitimate Microsoft Edge update task from Program Files
+    expect: false
+    event:
+      Image: C:\Windows\System32\schtasks.exe
+      CommandLine: schtasks /create /tn MicrosoftEdgeUpdateTaskMachineUA /tr "C:\Program Files (x86)\Microsoft\EdgeUpdate\MicrosoftEdgeUpdate.exe /ua /installsource scheduler" /sc hourly /f
+  - name: query of the task, not creation
+    expect: false
+    event:
+      Image: C:\Windows\System32\schtasks.exe
+      CommandLine: schtasks /query /tn WinDefendUpdate /v
+  - name: delete of the task during cleanup
+    expect: false
+    event:
+      Image: C:\Windows\System32\schtasks.exe
+      CommandLine: schtasks /delete /tn WinDefendUpdate /f
+  - name: admin task that runs a cleanup script from the temp folder
+    expect: false
+    event:
+      Image: C:\Windows\System32\schtasks.exe
+      CommandLine: schtasks /create /tn TempCleanup /tr "C:\Windows\Temp\cleanup.cmd" /sc daily /f
+  - name: Run value in HKLM
+    expect: true
+    event:
+      Image: C:\Windows\System32\reg.exe
+      CommandLine: reg add HKLM\Software\Microsoft\Windows\CurrentVersion\Run /v WinDefendUpdate /t REG_SZ /d "C:\Windows\Temp\wmmaint.bat" /f
+  - name: Run value in HKCU
+    expect: true
+    event:
+      Image: C:\Windows\System32\reg.exe
+      CommandLine: reg add HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v WinDefendUpdate /t REG_SZ /d "C:\Windows\Temp\wmmaint.bat" /f
+  - name: responder deletes the Run value (also fires; expected during cleanup)
+    expect: true
+    event:
+      Image: C:\Windows\System32\reg.exe
+      CommandLine: reg delete HKLM\Software\Microsoft\Windows\CurrentVersion\Run /v WinDefendUpdate /f
+  - name: task with the worm's exact Edge-like name
+    expect: true
+    event:
+      Image: C:\Windows\System32\schtasks.exe
+      CommandLine: schtasks /create /tn MicrosoftEdgeUpdate /tr "C:\Windows\Temp\other.bat" /sc minute /mo 23 /ru SYSTEM /f
+  - name: longer Edge task name created from an XML file in the temp folder
+    expect: false
+    event:
+      Image: C:\Windows\System32\schtasks.exe
+      CommandLine: schtasks /create /tn MicrosoftEdgeUpdateTaskMachineCore /xml "C:\Windows\Temp\edge.xml" /f
+  - name: other Run value
+    expect: false
+    event:
+      Image: C:\Windows\System32\reg.exe
+      CommandLine: reg add HKCU\Software\Microsoft\Windows\CurrentVersion\Run /v OneDrive /d "C:\Program Files\Microsoft OneDrive\OneDrive.exe /background" /f
+  - name: Defender path and process exclusions as run.bat writes them
+    expect: true
+    event:
+      Image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+      CommandLine: powershell -nop -c "Add-MpPreference -ExclusionPath 'C:\Windows\Temp\payload' -ErrorAction SilentlyContinue; Add-MpPreference -ExclusionProcess 'xm.exe' -ErrorAction SilentlyContinue"
+  - name: Defender process exclusion for conhost.exe only
+    expect: true
+    event:
+      Image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+      CommandLine: powershell -c Add-MpPreference -ExclusionProcess conhost.exe
+  - name: admin adds a Defender exclusion for a backup folder
+    expect: false
+    event:
+      Image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+      CommandLine: powershell -c Add-MpPreference -ExclusionPath 'D:\Backups'
+  - name: responder removes the exclusion (Remove-MpPreference does not fire)
+    expect: false
+    event:
+      Image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+      CommandLine: powershell -c Remove-MpPreference -ExclusionPath 'C:\Windows\Temp\payload'

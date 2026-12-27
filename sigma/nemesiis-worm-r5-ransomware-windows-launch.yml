@@ -1,0 +1,75 @@
+title: CYFAR MALWARE NemesIIS worm R5 ransomware launch, persistence and Defender exclusion commands
+id: 6f0d7c2e-4b8a-4f3e-9c61-2d5a8e7b9f14
+status: experimental
+description: >-
+  Detects the commands the GUNLIB NemesIIS worm runs to start its ransomware script and keep it coming back:
+  PowerShell running wmvault.ps1 or ransom.ps1 from the Windows temp folder, schtasks creating the tasks
+  WinDefendUpdate, WindowsModuleHost or MicrosoftEdgeUpdate that run a batch file in the Windows temp folder,
+  the WinDefendUpdate Run value, and Add-MpPreference exclusions for C:\Windows\Temp\payload or xm.exe.
+author: Cyfar
+date: 2026-12-26
+references:
+  - https://github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-worm-ransomware-intact-files-until-december-25th.md
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_script_image:
+    Image|endswith:
+      - '\powershell.exe'
+      - '\pwsh.exe'
+  selection_script_cmd:
+    CommandLine|contains:
+      - '\wmvault.ps1'
+      - '\ransom.ps1'
+  selection_script_folder:
+    CommandLine|contains: '\Windows\Temp\'
+  selection_task_image:
+    Image|endswith: '\schtasks.exe'
+  selection_task_cmd:
+    CommandLine|contains|all:
+      - '/create'
+      - '\Windows\Temp\'
+  selection_task_name:
+    CommandLine|contains:
+      - 'WinDefendUpdate'
+      - 'WindowsModuleHost'
+      - '/tn MicrosoftEdgeUpdate '
+      - '/tn "MicrosoftEdgeUpdate"'
+      - '\wmmaint.bat'
+      - '\heal.bat'
+  selection_reg_image:
+    Image|endswith: '\reg.exe'
+  selection_reg_cmd:
+    CommandLine|contains|all:
+      - '\CurrentVersion\Run'
+      - 'WinDefendUpdate'
+  selection_defender_cmd:
+    CommandLine|contains: 'Add-MpPreference'
+  selection_defender_target:
+    CommandLine|contains:
+      - '\Windows\Temp\payload'
+      - "'xm.exe'"
+      - '"xm.exe"'
+      - ' xm.exe'
+      - "'conhost.exe'"
+      - '"conhost.exe"'
+      - ' conhost.exe'
+  condition: >-
+    (selection_script_image and selection_script_cmd and selection_script_folder) or
+    (selection_task_image and selection_task_cmd and selection_task_name) or
+    (selection_reg_image and selection_reg_cmd) or
+    (selection_defender_cmd and selection_defender_target)
+falsepositives:
+  - Legitimate Microsoft Edge update tasks are named MicrosoftEdgeUpdateTaskMachine and run from Program Files, so the
+    exact task name and the temp-folder condition exclude them
+level: high
+tags:
+  - attack.execution
+  - attack.persistence
+  - attack.defense-impairment
+  - attack.t1059.001
+  - attack.t1053.005
+  - attack.t1547.001
+  - attack.t1685
+  - attack.t1486

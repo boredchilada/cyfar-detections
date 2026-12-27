@@ -24,6 +24,7 @@ Which rules came from which published engagement.
 | [NemesIIS Part 3 of 4: Nebula.Implant, a Side-Loaded .NET RAT](https://cyfar.ca/engagements/nemesiis-part-3-of-4-nebulaimplant-a-side-loaded-net-rat) | [actors/nemesiis-part-3-of-4-nebulaimplant-a-side-loaded-net-rat.md](./actors/nemesiis-part-3-of-4-nebulaimplant-a-side-loaded-net-rat.md) | 3 | 2 | 6 | 1 | 12 |
 | [NemesIIS Part 4 of 4: StageRunner, a Loader for an IIS Backdoor](https://cyfar.ca/engagements/nemesiis-part-4-of-4-stagerunner-a-loader-for-an-iis-backdoor) | [actors/nemesiis-part-4-of-4-stagerunner-a-loader-for-an-iis-backdoor.md](./actors/nemesiis-part-4-of-4-stagerunner-a-loader-for-an-iis-backdoor.md) | 5 | 3 | 4 | 1 | 13 |
 | WordPress Theme Editor Used to Send iPhones to Exploit Kits (not yet published) | [actors/wordpress-iphone-exploit-kit-loader.md](./actors/wordpress-iphone-exploit-kit-loader.md) | 3 | 1 | 2 | 0 | 6 |
+| NemesIIS Worm Ransomware: Intact Files Until December 25th (not yet published) | [actors/nemesiis-worm-ransomware-intact-files-until-december-25th.md](./actors/nemesiis-worm-ransomware-intact-files-until-december-25th.md) | 2 | 1 | 1 | 1 | 5 |
 
 The TDGate report also cites Suricata SID `1000844001`, which is counted once under the earlier Ivanti Sentry report.
 

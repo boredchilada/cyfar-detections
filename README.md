@@ -26,6 +26,7 @@ Each rule traces back to a specific engagement on the blog. The report has the c
 - [NemesIIS Part 3 of 4: Nebula.Implant, a Side-Loaded .NET RAT](./actors/nemesiis-part-3-of-4-nebulaimplant-a-side-loaded-net-rat.md)
 - [NemesIIS Part 4 of 4: StageRunner, a Loader for an IIS Backdoor](./actors/nemesiis-part-4-of-4-stagerunner-a-loader-for-an-iis-backdoor.md)
 - [WordPress Theme Editor Used to Send iPhones to Exploit Kits](./actors/wordpress-iphone-exploit-kit-loader.md) (report not yet published)
+- [NemesIIS Worm Ransomware: Intact Files Until December 25th](./actors/nemesiis-worm-ransomware-intact-files-until-december-25th.md) (report not yet published)
 
 ## What's in here
 
@@ -331,6 +332,19 @@ Actor page: [actors/wordpress-iphone-exploit-kit-loader.md](./actors/wordpress-i
 | `sigma/wordpress-iphone-exploit-kit-loader-theme-editor.yml` | Sigma | 1 (direct `POST` to the theme editor in the web server log) |
 | `sigma/wordpress-iphone-exploit-kit-loader-visitor-requests.yml` | Sigma | 1 (router script and report paths in a proxy log) |
 
+### NemesIIS worm ransomware
+
+NemesIIS Worm Ransomware: Intact Files Until December 25th (report not yet published)
+
+Actor page: [actors/nemesiis-worm-ransomware-intact-files-until-december-25th.md](./actors/nemesiis-worm-ransomware-intact-files-until-december-25th.md)
+
+| File | Type | Rules |
+|------|------|-------|
+| `suricata/nemesiis-worm-r5-ransomware.rules` | Suricata | 2 (plain-HTTP status requests, including an early build's requests without the computer parameter) |
+| `yara/nemesiis-worm-r5-ransomware.yar` | YARA | 1 (the ransomware script) |
+| `sigma/nemesiis-worm-r5-ransomware-windows-launch.yml` | Sigma | 1 (script launch, scheduled tasks, `Run` value and Defender exclusions) |
+| `host/nemesiis-worm-r5-ransomware.ps1` | Host | 1 read-only Windows triage script (processes, tasks, persistence, key file, `.xmr` stubs and files to keep) |
+
 ### WordPress honeypot captures (no engagement report)
 
 Rules for files that Cyfar WordPress honeypots caught but no report covers. Context for each rule is in [yara/misc/README.md](./yara/misc/README.md) and [semgrep/misc/README.md](./semgrep/misc/README.md).
@@ -340,7 +354,7 @@ Rules for files that Cyfar WordPress honeypots caught but no report covers. Cont
 | `yara/misc/wordpress-php-backdoors.yar` | YARA | 6 (`wt_*` WordPress backdoor with its base64 dropper plugin and database dumper, fake Sucuri hidden-administrator plugin, Easypost SEO implant, User-Agent and cookie gated PHP backdoor, `pearcmd.php` `config-create` request body, CSS `@font-face` traversal that drops a PHP file) |
 | `semgrep/misc/wordpress-php.yml` | Semgrep | 8 (request input reaching code or command execution, backdated file times, decoded payload written into `mu-plugins` or a drop-in, hiding a fixed account from administrators, administrator created in code, off-screen SEO link block, function names split into string pieces, and `disable_functions` probing as context) |
 
-**Totals:** 108 Suricata rules, 65 YARA rules, 8 Semgrep rules, 35 Sigma rules, 27 host hunt commands. More rules land as new engagement reports publish.
+**Totals:** 110 Suricata rules, 66 YARA rules, 8 Semgrep rules, 36 Sigma rules, 28 host hunt commands. More rules land as new engagement reports publish.
 
 ## Rule naming
 

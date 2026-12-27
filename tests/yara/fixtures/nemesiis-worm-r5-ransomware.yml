@@ -1,0 +1,53 @@
+# R5 ransomware script rule. Synthetic text holds only the strings the rule reads; no sample bytes are included.
+rules: nemesiis-worm-r5-ransomware.yar
+cases:
+  - name: all four markers
+    expect: [CYFAR_MALWARE_NemesIIS_Worm_R5_Ransomware_Script]
+    content: |
+      $mtx = New-Object System.Threading.Mutex($false, "Global\RansomV1")
+      $NOTE = "!RANSOM!.txt"
+      $EXT = ".xmr"
+      Beacon("RKEY-$HOSTID-$k")
+  - name: comments stripped, note name only (no RKEY)
+    expect: [CYFAR_MALWARE_NemesIIS_Worm_R5_Ransomware_Script]
+    content: |
+      $m=New-Object Threading.Mutex($false,'Global\RansomV1');$N='!RANSOM!.txt';$E='.xmr'
+  - name: key beacon only (no note name)
+    expect: [CYFAR_MALWARE_NemesIIS_Worm_R5_Ransomware_Script]
+    content: |
+      $m=New-Object Threading.Mutex($false,'Global\RansomV1');$E='.xmr';Beacon("RKEY-$h-$k")
+  - name: mutex in other case, saved as UTF-16LE (PowerShell transcript or Out-File default)
+    expect: [CYFAR_MALWARE_NemesIIS_Worm_R5_Ransomware_Script]
+    encoding: utf-16le
+    content: |
+      $m = New-Object System.Threading.Mutex($false, "global\ransomv1")
+      $EXT = ".XMR"; $NOTE = "!ransom!.txt"
+  - name: CRLF line ends
+    expect: [CYFAR_MALWARE_NemesIIS_Worm_R5_Ransomware_Script]
+    crlf: true
+    content: |
+      $mtx = New-Object System.Threading.Mutex($false, "Global\RansomV1")
+      $EXT = ".xmr"
+      Beacon("RKEY-$HOSTID-$k")
+  - name: mutex and extension without RKEY or note (worm script that only names the ransomware)
+    expect: []
+    content: |
+      # wmvault.ps1 holds mutex Global\RansomV1 and encrypts to .xmr
+      start powershell -File C:\Windows\Temp\wmvault.ps1
+  - name: mutex renamed by a later version is a documented blind spot
+    expect: []
+    content: |
+      $m=New-Object Threading.Mutex($false,'Global\RansomV2');$N='!RANSOM!.txt';$E='.xmr';Beacon("RKEY-$h-$k")
+  - name: unrelated ransomware-simulation script with a note and an extension
+    expect: []
+    content: |
+      $note = "README_RESTORE.txt"; $ext = ".nmss"; New-Object Threading.Mutex($false, "Global\NMS1")
+  - name: Monero miner configuration mentioning xmr
+    expect: []
+    content: |
+      {"pools":[{"url":"pool.supportxmr.com:3333","user":"4...","coin":"xmr"}]}
+  - name: all markers but larger than 256 KB (not a script)
+    expect: []
+    chunks:
+      - "Global\\RansomV1 .xmr RKEY- !RANSOM!.txt "
+      - {fill: "20", count: 270000}
