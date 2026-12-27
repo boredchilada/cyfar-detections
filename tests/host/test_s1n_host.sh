@@ -49,5 +49,41 @@ run_case "unreadable account list and no finding: exit 2" 2 "cannot read" "rm et
 run_case "keeper-named file outside the searched folders" 0 - \
   "mkdir -p mnt/data && printf '%s' '$keeper_body' > mnt/data/.systemd-resolved-helper.keeper"
 
+rc_block='# >>> systemd-resolved-helper
+/bin/sh /tmp/.rr/.systemd-resolved-helper.keeper
+# <<< systemd-resolved-helper
+'
+run_case "rc.local block in a plain /etc/rc.local" 1 "s1n block in" "printf '%s' '$rc_block' > etc/rc.local"
+run_case "rc.local block behind the RHEL link to rc.d/rc.local" 1 "etc/rc.d/rc.local" \
+  "mkdir -p etc/rc.d && printf '%s' '$rc_block' > etc/rc.d/rc.local && ln -s rc.d/rc.local etc/rc.local"
+run_case "ordinary rc.d/rc.local" 0 - "mkdir -p etc/rc.d && printf '#!/bin/sh\ntouch /var/lock/subsys/local\n' > etc/rc.d/rc.local"
+run_case "@reboot cron line that starts the agent from a staging folder" 1 "cron entry for the s1n agent" \
+  "mkdir -p var/spool/cron && printf '@reboot AGENT_CONF=/tmp/.rr/agent.json /tmp/.rr/z1\n' > var/spool/cron/root"
+run_case "ordinary @reboot cron line" 0 - \
+  "mkdir -p var/spool/cron && printf '@reboot /usr/local/bin/backup.sh\n' > var/spool/cron/root"
+run_case "build left in /tmp/.s without a config" 1 "s1n staging folder with a build" "mkdir -p tmp/.s && : > tmp/.s/z1"
+run_case "empty /tmp/.s folder" 0 - "mkdir -p tmp/.s"
+
+# Image tags as Docker and Podman print them, through a stand-in CLI: the live checks need ROOT unset.
+tag_case() {
+  name=$1 tag=$2 want=$3
+  bin="$tmp/bin-$pass-$fail"; mkdir -p "$bin"
+  cat > "$bin/podman" <<EOF
+#!/bin/sh
+case "\$1" in
+  ps) ;;
+  images) echo sha256:1 ;;
+  image) echo '{"Id":"1","RepoTags":["$tag"]}' ;;
+esac
+EOF
+  cp "$bin/podman" "$bin/docker"; chmod +x "$bin/podman" "$bin/docker"
+  if PATH="$bin:$PATH" sh "$script" 2>/dev/null | grep -q "podman image tag used in this case"; then got=yes; else got=no; fi
+  if [ "$got" = "$want" ]; then pass=$((pass + 1)); echo "PASS $name"
+  else fail=$((fail + 1)); echo "FAIL $name (got $got, wanted $want)"; fi
+}
+tag_case "Podman tag localhost/s1nprobe:1" "localhost/s1nprobe:1" yes
+tag_case "Docker tag s1nprobe:1" "s1nprobe:1" yes
+tag_case "unrelated tag" "localhost/nginx:1" no
+
 echo "RESULT: $pass passed, $fail failed"
 [ "$fail" = 0 ]

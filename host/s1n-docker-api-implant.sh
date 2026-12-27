@@ -65,7 +65,10 @@ for d in "$R/usr/lib/systemd/systemd-resolved-helper" "$R/tmp/.rr" "$R/tmp/.s1n"
   [ -e "$d" ] && review "s1n staging or install folder: $d"
   check_conf "$d/agent.json"
 done
-for d in "$R/tmp/.r" "$R/tmp/.r2" "$R/tmp/.s"; do check_conf "$d/agent.json"; done
+for d in "$R/tmp/.r" "$R/tmp/.r2" "$R/tmp/.s"; do
+  for b in z1 z2 zA z7; do [ -e "$d/$b" ] && review "s1n staging folder with a build: $d/$b"; done
+  check_conf "$d/agent.json"
+done
 for h in $homes; do
   for d in "$h/.systemd-resolved-helper" "$h/.systemd-resolved-helper.d" "$h/.s1n"; do
     [ -e "$d" ] && review "s1n install folder: $d"
@@ -112,9 +115,12 @@ for h in $homes "$R/usr/lib/systemd/systemd-resolved-helper" "$R/tmp" "$R/var/tm
 done
 for c in "$R"/var/spool/cron/crontabs/* "$R"/var/spool/cron/* "$R"/etc/cron.d/* "$R/etc/crontab"; do
   small_file "$c" || continue
-  grep -Eq '\.systemd-resolved-helper\.keeper|# >>> systemd-resolved-helper|systemd-resolved-helper/agent\.(py|bin)' "$c" 2>/dev/null && found "cron entry for the s1n agent: $c"
+  grep -Eq '\.systemd-resolved-helper\.keeper|# >>> systemd-resolved-helper|systemd-resolved-helper/agent\.(py|bin)|AGENT_CONF=[^ ]*agent\.json' "$c" 2>/dev/null && found "cron entry for the s1n agent: $c"
 done
-has '# >>> systemd-resolved-helper' "$R/etc/rc.local" && found "s1n block in $R/etc/rc.local"
+# On RHEL, AlmaLinux and Fedora /etc/rc.local is a link to rc.d/rc.local, and links are not followed: read both paths.
+for rc in "$R/etc/rc.local" "$R/etc/rc.d/rc.local"; do
+  has '# >>> systemd-resolved-helper' "$rc" && found "s1n block in $rc"
+done
 for h in $homes; do
   for a in "$h/.config/autostart"/*.desktop; do
     case "$a" in */systemd-resolved-helper.desktop) [ -e "$a" ] && found "s1n autostart entry: $a"; continue ;; esac
@@ -195,7 +201,8 @@ for cli in docker podman; do
   for img in $imgs; do
     tags=$(printf '%s' "$img" | sed -n 's/.*"RepoTags": *\[\([^]]*\)\].*/\1/p')
     printf '%s' "$img" | grep -Eq 'AGENT_CONF=[^" ]*agent\.json' && found "$cli image carries the s1n agent (AGENT_CONF ... agent.json): $tags"
-    case "$tags" in *'"s1nprobe:'*|*'"s1n/'*) review "$cli image tag used in this case: $tags" ;; esac
+    # Podman stores local tags as localhost/<name>.
+    case "$tags" in *'"s1nprobe:'*|*'"s1n/'*|*'"localhost/s1nprobe:'*|*'"localhost/s1n/'*) review "$cli image tag used in this case: $tags" ;; esac
   done
   IFS=$old_ifs; set +f
 done
