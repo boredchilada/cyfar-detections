@@ -106,7 +106,6 @@ rule CYFAR_MALWARE_ProtokolClient_PowerShell_Stager
         description = "PowerShell stager sent as -EncodedCommand through NemesIIS in December 2026: picks w64 or w32 from the processor architecture, downloads it from an IP-literal host under a 20-character path token with the proxy disabled, writes an 8-hex-digit .exe into the first writable temp folder, and starts it hidden or through WMI."
         date = "2026-12-16"
         reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-2-of-4-protokol-client-a-p2p-bot-that-runs-xmrig.md"
-        sha256 = "262c4c7d2b7b2b02df46203caa83289c421b2182f59e74f1d8f009bc2757249b"
 
     strings:
         $url = /https?:\/\/\d{1,3}(\.\d{1,3}){3}(:\d{1,5})?\/[A-Za-z0-9]{20}\/'/ ascii wide

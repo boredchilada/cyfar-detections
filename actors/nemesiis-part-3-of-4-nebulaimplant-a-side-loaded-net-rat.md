@@ -4,7 +4,7 @@ Report: [NemesIIS Part 3 of 4: Nebula.Implant, a Side-Loaded .NET RAT](https://c
 
 Part 3 of 4 in the NemesIIS series.
 
-On December 14th and 15th, 2026, 17 addresses sent NemesIIS (CVE-2026-142748) requests to an internet-facing IIS server. Of these, 77 were built to write the same PowerShell script from an `X-D` header to a path in an `X-F` header. The script downloads `rollback.zip` and starts a Microsoft-signed `rollback.exe`, which loads a patched `unbcl.dll` from its own folder. The DLL decrypts `config.dat` and runs Nebula.Implant, a .NET remote access trojan, in memory. These rules cover the write request on the wire and in the IIS log, the script, the fallback download, the C2 certificate, the start of `rollback.exe`, the patched DLL, the implant in memory, the DLL load and the two files the implant writes.
+On December 14th and 15th, 2026, 17 addresses sent NemesIIS (CVE-2026-142748) requests to an internet-facing IIS server. Some of these were built to write the same PowerShell script from an `X-D` header to a path in an `X-F` header. The script downloads `rollback.zip` and starts a Microsoft-signed `rollback.exe`, which loads a patched `unbcl.dll` from its own folder. The DLL decrypts `config.dat` and runs Nebula.Implant, a .NET remote access trojan, in memory. These rules cover the write request on the wire and in the IIS log, the script, the fallback download, the C2 certificate, the start of `rollback.exe`, the patched DLL, the implant in memory, the DLL load and the two files the implant writes.
 
 ## Rules
 
