@@ -1,0 +1,42 @@
+rule: tdgate-part3-infected-servers-windows-persistence.yml
+cases:
+  - name: scheduled task created by the installer
+    expect: true
+    event:
+      Image: C:\Windows\System32\schtasks.exe
+      CommandLine: '"C:\Windows\system32\schtasks.exe" /Create /TN TdSvcM /TR C:\ProgramData\tdsvc.cmd /SC MINUTE /MO 2 /F'
+  - name: starter launched through WMI
+    expect: true
+    event:
+      Image: C:\Windows\System32\cmd.exe
+      CommandLine: cmd /c "C:\ProgramData\tdsvc.cmd"
+  - name: agent started from ProgramData
+    expect: true
+    event:
+      Image: C:\ProgramData\tdsvc.exe
+      CommandLine: '"C:\ProgramData\tdsvc.exe" --bypass'
+  - name: fallback copy started from the temp folder
+    expect: true
+    event:
+      Image: C:\Windows\Temp\tdsvc2.exe
+      CommandLine: C:\Windows\Temp\tdsvc2.exe --bypass
+  - name: another scheduled task every two minutes
+    expect: false
+    event:
+      Image: C:\Windows\System32\schtasks.exe
+      CommandLine: schtasks /Create /TN BackupCheck /TR C:\ProgramData\Backup\check.cmd /SC MINUTE /MO 2 /F
+  - name: unrelated program that shares the file name, no agent switch
+    expect: false
+    event:
+      Image: C:\Program Files\Trust Delete\TDSvc.exe
+      CommandLine: '"C:\Program Files\Trust Delete\TDSvc.exe"'
+  - name: another program with a bypass switch
+    expect: false
+    event:
+      Image: C:\Program Files\Example\setup.exe
+      CommandLine: setup.exe --bypass
+  - name: task query
+    expect: false
+    event:
+      Image: C:\Windows\System32\schtasks.exe
+      CommandLine: schtasks /Query /TN Backup

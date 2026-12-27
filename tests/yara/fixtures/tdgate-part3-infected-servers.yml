@@ -1,0 +1,40 @@
+rules: tdgate-part3-infected-servers.yar
+cases:
+  - name: ELF with the container marker and two loader paths
+    expect: [CYFAR_MALWARE_TDGate_Linux_Miner_Loader]
+    chunks: [{hex: "7f 45 4c 46 02 01 01 00"}, "/usr/lib/nm-helper", {hex: "00"}, "/tmp/.ldfXXXXXX", {hex: "00"}, "PMENC001"]
+  - name: ELF with four loader paths and a changed marker
+    expect: [CYFAR_MALWARE_TDGate_Linux_Miner_Loader]
+    chunks: [{hex: "7f 45 4c 46 02 01 01 00"}, "/usr/lib/nm-helper", {hex: "00"}, "/tmp/.ldfXXXXXX", {hex: "00"}, "%s/.nm.conf", {hex: "00"}, "/var/tmp/.ld", {hex: "00"}]
+  - name: ELF with the marker alone
+    expect: []
+    chunks: [{hex: "7f 45 4c 46 02 01 01 00"}, "PMENC001"]
+  - name: text file that lists the loader paths
+    expect: []
+    content: "PMENC001 /usr/lib/nm-helper /tmp/.ldfXXXXXX %s/.nm.conf /var/tmp/.ld"
+  - name: ELF that uses only the common proc path
+    expect: []
+    chunks: [{hex: "7f 45 4c 46 02 01 01 00"}, "/proc/%d/fd/%d", {hex: "00"}, "/tmp/.XXXXXX"]
+  - name: installer that reports to hit
+    expect: [CYFAR_MALWARE_TDGate_PowerShell_Service_Installer]
+    content: |
+      Invoke-WebRequest -Uri ($x+'/hit?t=ps') -Method POST -Body $body
+      $pe=$env:ProgramData+'\tdsvc.exe'
+      Set-ItemProperty -Path $run -Name TdSvc -Value ($pe+' --bypass')
+  - name: installer without the report path, UTF-16
+    expect: [CYFAR_MALWARE_TDGate_PowerShell_Service_Installer]
+    encoding: utf-16le
+    content: |
+      set TD_PROJ=lab
+      schtasks /Create /TN TdSvcM /TR tdsvc.cmd
+      start tdsvc.exe --bypass
+  - name: analytics script with a hit counter
+    expect: []
+    content: |
+      Invoke-WebRequest -Uri 'https://stats.example.org/hit?t=psx' -Method POST
+      powershell -ExecutionPolicy Bypass -File report.ps1
+  - name: uninstall script for an unrelated TDSvc.exe
+    expect: []
+    content: |
+      Stop-Service TDSvc
+      Remove-Item 'C:\Program Files\Trust Delete\TDSvc.exe'

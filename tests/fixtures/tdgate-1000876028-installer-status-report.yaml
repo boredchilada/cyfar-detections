@@ -1,0 +1,87 @@
+name: TDGate 1000876028 - installer-status-report
+rule: alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"CYFAR MALWARE TDGate Windows installer status report"; flow:to_server,established; http.method; content:"POST"; http.uri; content:"/hit?t=ps"; startswith; endswith; fast_pattern; http.request_body; content:" |7C| "; content:" |7C| "; distance:1; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/tdgate-part-3-infected-servers-mine-monero-and-attack-nextjs-sites.md; classtype:trojan-activity; priority:2; sid:1000876028; rev:1; metadata:created_at 2026_12_27, updated_at 2026_12_27;)
+tests:
+- name: positive-stage-start
+  expected_sids:
+  - 1000876028
+  request:
+    client_ip: 10.0.0.10
+    server_ip: 198.51.100.20
+    port: 80
+    method: POST
+    uri: /hit?t=ps
+    host: 198.51.100.20
+    headers:
+      Content-Type: application/x-www-form-urlencoded
+    body: stage2_start | EXAMPLE-WEB | iis apppool\defaultapppool
+- name: positive-download-ok
+  expected_sids:
+  - 1000876028
+  request:
+    client_ip: 10.0.0.10
+    server_ip: 198.51.100.20
+    port: 80
+    method: POST
+    uri: /hit?t=ps
+    host: 198.51.100.20
+    headers:
+      Content-Type: application/x-www-form-urlencoded
+    body: 'dl_ok: 1400000 | EXAMPLE-WEB | example\svc_web'
+- name: positive-domain-host
+  expected_sids:
+  - 1000876028
+  request:
+    client_ip: 10.0.0.10
+    server_ip: 198.51.100.20
+    port: 80
+    method: POST
+    uri: /hit?t=ps
+    host: c2.example.net
+    headers:
+      Content-Type: application/x-www-form-urlencoded
+    body: stage2_end | EXAMPLE-WEB | example\svc_web
+- name: negative-get
+  expected_sids: []
+  request:
+    client_ip: 10.0.0.10
+    server_ip: 198.51.100.20
+    port: 80
+    method: GET
+    uri: /hit?t=ps
+    host: 198.51.100.20
+- name: negative-analytics-hit
+  expected_sids: []
+  request:
+    client_ip: 10.0.0.10
+    server_ip: 198.51.100.20
+    port: 80
+    method: POST
+    uri: /hit?t=pageview
+    host: 198.51.100.20
+    headers:
+      Content-Type: application/x-www-form-urlencoded
+    body: home | example | visitor
+- name: negative-longer-parameter
+  expected_sids: []
+  request:
+    client_ip: 10.0.0.10
+    server_ip: 198.51.100.20
+    port: 80
+    method: POST
+    uri: /hit?t=ps5
+    host: 198.51.100.20
+    headers:
+      Content-Type: application/x-www-form-urlencoded
+    body: home | example | visitor
+- name: negative-json-body
+  expected_sids: []
+  request:
+    client_ip: 10.0.0.10
+    server_ip: 198.51.100.20
+    port: 80
+    method: POST
+    uri: /hit?t=ps
+    host: 198.51.100.20
+    headers:
+      Content-Type: application/json
+    body: '{"page":"home"}'
