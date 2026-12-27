@@ -280,6 +280,7 @@ Actor page: [actors/nemesiis-part-2-of-4-protokol-client-a-p2p-bot-that-runs-xmr
 | `suricata/protokol-client-nemesiis.rules` | Suricata | 5 (stager fetch of `w32` or `w64` under a 20-character path token, DNS lookups under four discovery domains) |
 | `yara/protokol-client-nemesiis.yar` | YARA | 5 (December `w32` build as delivered and after its runtime rewrite, masked ChaCha20 constant, decrypted `protokol` strings, hunting for XOR-masked crypto constants, PowerShell stager) |
 | `sigma/protokol-client-nemesiis-windows-iis-delivery.yml` | Sigma | 1 (`w3wp.exe` children that download or read Defender detections) |
+| `sigma/protokol-client-nemesiis-windows-restart-loop.yml` | Sigma | 1 (hidden PowerShell loop that restarts the bot, started through WMI) |
 | `sigma/protokol-client-nemesiis-windows-files.yml` | Sigma | 1 (install, lock and miner files) |
 | `sigma/protokol-client-nemesiis-windows-registry.yml` | Sigma | 1 (Run value `protokol`, service keys, values pointing at `protokol-client.exe`) |
 | `sigma/protokol-client-nemesiis-windows-miner-launch.yml` | Sigma | 1 (`pk-r.exe` launch or `pk-c.json` configuration) |

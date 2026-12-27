@@ -1,0 +1,62 @@
+rule: protokol-client-nemesiis-windows-restart-loop.yml
+cases:
+  - name: "restart loop started through WMI, as the download command builds it"
+    expect: true
+    event:
+      ParentImage: C:\Windows\System32\wbem\WmiPrvSE.exe
+      Image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+      CommandLine: "powershell -NoP -W Hidden -E dwBoAGkAbABlACgAJAB0AHIAdQBlACkAewBpAGYAKAAtAG4AbwB0ACAAKABHAGUAdAAtAFAAcgBvAGMAZQBzAHMAIAAtAE4AYQBtAGUAIAAnADEAYQAyAGIAMwBjADQAZAAnACAALQBFAHIAcgBvAHIAQQBjAHQAaQBvAG4AIABTAGkAbABlAG4AdABsAHkAQwBvAG4AdABpAG4AdQBlACkAKQB7AHQAcgB5AHsAUwB0AGEAcgB0AC0AUAByAG8AYwBlAHMAcwAgAC0ARgBpAGwAZQBQAGEAdABoACAAJwBDADoAXABXAGkAbgBkAG8AdwBzAFwAVABlAG0AcABcADEAYQAyAGIAMwBjADQAZAAuAGUAeABlACcAIAAtAFcAbwByAGsAaQBuAGcARABpAHIAZQBjAHQAbwByAHkAIAAnAEMAOgBcAFcAaQBuAGQAbwB3AHMAXABUAGUAbQBwACcAIAAtAFcAaQBuAGQAbwB3AFMAdAB5AGwAZQAgAEgAaQBkAGQAZQBuAH0AYwBhAHQAYwBoAHsAfQB9ADsAUwB0AGEAcgB0AC0AUwBsAGUAZQBwACAALQBTAGUAYwBvAG4AZABzACAAMgAwAH0A"
+  - name: "same loop for a second file name"
+    expect: true
+    event:
+      ParentImage: C:\Windows\System32\wbem\WmiPrvSE.exe
+      Image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+      CommandLine: "powershell -NoP -W Hidden -E dwBoAGkAbABlACgAJAB0AHIAdQBlACkAewBpAGYAKAAtAG4AbwB0ACAAKABHAGUAdAAtAFAAcgBvAGMAZQBzAHMAIAAtAE4AYQBtAGUAIAAnADUAZQA2AGYANwBhADgAYgAnACAALQBFAHIAcgBvAHIAQQBjAHQAaQBvAG4AIABTAGkAbABlAG4AdABsAHkAQwBvAG4AdABpAG4AdQBlACkAKQB7AHQAcgB5AHsAUwB0AGEAcgB0AC0AUAByAG8AYwBlAHMAcwAgAC0ARgBpAGwAZQBQAGEAdABoACAAJwBDADoAXABXAGkAbgBkAG8AdwBzAFwAVABlAG0AcABcADUAZQA2AGYANwBhADgAYgAuAGUAeABlACcAIAAtAFcAbwByAGsAaQBuAGcARABpAHIAZQBjAHQAbwByAHkAIAAnAEMAOgBcAFcAaQBuAGQAbwB3AHMAXABUAGUAbQBwACcAIAAtAFcAaQBuAGQAbwB3AFMAdAB5AGwAZQAgAEgAaQBkAGQAZQBuAH0AYwBhAHQAYwBoAHsAfQB9ADsAUwB0AGEAcgB0AC0AUwBsAGUAZQBwACAALQBTAGUAYwBvAG4AZABzACAAMgAwAH0A"
+  - name: "same loop with another parent process"
+    expect: true
+    event:
+      ParentImage: C:\Windows\System32\svchost.exe
+      Image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+      CommandLine: "powershell.exe -NoProfile -WindowStyle Hidden -EncodedCommand dwBoAGkAbABlACgAJAB0AHIAdQBlACkAewBpAGYAKAAtAG4AbwB0ACAAKABHAGUAdAAtAFAAcgBvAGMAZQBzAHMAIAAtAE4AYQBtAGUAIAAnADEAYQAyAGIAMwBjADQAZAAnACAALQBFAHIAcgBvAHIAQQBjAHQAaQBvAG4AIABTAGkAbABlAG4AdABsAHkAQwBvAG4AdABpAG4AdQBlACkAKQB7AHQAcgB5AHsAUwB0AGEAcgB0AC0AUAByAG8AYwBlAHMAcwAgAC0ARgBpAGwAZQBQAGEAdABoACAAJwBDADoAXABXAGkAbgBkAG8AdwBzAFwAVABlAG0AcABcADEAYQAyAGIAMwBjADQAZAAuAGUAeABlACcAIAAtAFcAbwByAGsAaQBuAGcARABpAHIAZQBjAHQAbwByAHkAIAAnAEMAOgBcAFcAaQBuAGQAbwB3AHMAXABUAGUAbQBwACcAIAAtAFcAaQBuAGQAbwB3AFMAdAB5AGwAZQAgAEgAaQBkAGQAZQBuAH0AYwBhAHQAYwBoAHsAfQB9ADsAUwB0AGEAcgB0AC0AUwBsAGUAZQBwACAALQBTAGUAYwBvAG4AZABzACAAMgAwAH0A"
+  - name: "another encoded endless loop started through WMI"
+    expect: true
+    event:
+      ParentImage: C:\Windows\System32\wbem\WmiPrvSE.exe
+      Image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+      CommandLine: "powershell -W Hidden -E dwBoAGkAbABlACgAJAB0AHIAdQBlACkAewBTAHQAYQByAHQALQBQAHIAbwBjAGUAcwBzACAAQwA6AFwAUAByAG8AZwByAGEAbQBEAGEAdABhAFwAeAAuAGUAeABlADsAUwB0AGEAcgB0AC0AUwBsAGUAZQBwACAANgAwAH0A"
+  - name: "encoded inventory query started through WMI by management software"
+    expect: false
+    event:
+      ParentImage: C:\Windows\System32\wbem\WmiPrvSE.exe
+      Image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+      CommandLine: "powershell.exe -NoProfile -NonInteractive -EncodedCommand RwBlAHQALQBDAGkAbQBJAG4AcwB0AGEAbgBjAGUAIABXAGkAbgAzADIAXwBPAHAAZQByAGEAdABpAG4AZwBTAHkAcwB0AGUAbQAgAHwAIABTAGUAbABlAGMAdAAtAE8AYgBqAGUAYwB0ACAAVgBlAHIAcwBpAG8AbgA="
+  - name: "hidden script file started through WMI"
+    expect: false
+    event:
+      ParentImage: C:\Windows\System32\wbem\WmiPrvSE.exe
+      Image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+      CommandLine: "powershell.exe -NoProfile -WindowStyle Hidden -File C:\\Scripts\\inventory.ps1"
+  - name: "administrator's encoded endless loop that checks no process"
+    expect: false
+    event:
+      ParentImage: C:\Windows\explorer.exe
+      Image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+      CommandLine: "powershell -E dwBoAGkAbABlACgAJAB0AHIAdQBlACkAewBUAGUAcwB0AC0AQwBvAG4AbgBlAGMAdABpAG8AbgAgADEAOQAyAC4AMAAuADIALgAxACAALQBDAG8AdQBuAHQAIAAxADsAUwB0AGEAcgB0AC0AUwBsAGUAZQBwACAANQB9AA=="
+  - name: "encoded one-time process check"
+    expect: false
+    event:
+      ParentImage: C:\Windows\explorer.exe
+      Image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+      CommandLine: "powershell -E aQBmACgALQBuAG8AdAAgACgARwBlAHQALQBQAHIAbwBjAGUAcwBzACAALQBOAGEAbQBlACAAJwBiAGEAYwBrAHUAcAAnACAALQBFAHIAcgBvAHIAQQBjAHQAaQBvAG4AIABTAGkAbABlAG4AdABsAHkAQwBvAG4AdABpAG4AdQBlACkAKQB7AFMAdABhAHIAdAAtAFMAZQByAHYAaQBjAGUAIABCAGEAYwBrAHUAcAB9AA=="
+  - name: "readable watchdog loop in a plain command"
+    expect: false
+    event:
+      ParentImage: C:\Windows\explorer.exe
+      Image: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+      CommandLine: "powershell -Command while($true){if(-not (Get-Process -Name app)){Start-Process app};Start-Sleep 20}"
+  - name: "text editor opened on a file that holds the encoded text"
+    expect: false
+    event:
+      ParentImage: C:\Windows\explorer.exe
+      Image: C:\Windows\System32\notepad.exe
+      CommandLine: "notepad.exe C:\\notes\\dwBoAGkAbABlACgAJAB0AHIAdQBlACkAewBpAGYAKAAtAG4AbwB0ACAAKABHAGUAdAAtAFAAcgBvAGMAZQBzAHMAIAAtAE4AYQBtAGUA.txt"

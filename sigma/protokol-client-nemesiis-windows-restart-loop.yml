@@ -1,0 +1,36 @@
+title: CYFAR MALWARE protokol-client hidden PowerShell restart loop
+id: 7a4e0c36-2d5b-4f19-8c7a-e1b60f93d258
+status: experimental
+description: >-
+  Detects the hidden PowerShell loop that restarts the protokol-client bot every 20 seconds. The NemesIIS download
+  command starts it through WMI, so its parent is WmiPrvSE.exe and rules that look for children of w3wp.exe miss it.
+  The first selection is the Base64 form of the loop's opening text, while($true) with a Get-Process -Name check, from
+  any parent. The second needs only the encoded while($true), but with WmiPrvSE.exe as the parent. A loop written with
+  other spacing or in a script file does not match.
+author: Cyfar
+date: 2026-12-27
+references:
+  - https://github.com/boredchilada/cyfar-detections/blob/main/actors/nemesiis-part-2-of-4-protokol-client-a-p2p-bot-that-runs-xmrig.md
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_image:
+    Image|endswith:
+      - '\powershell.exe'
+      - '\pwsh.exe'
+  selection_restart_loop:
+    CommandLine|contains: 'dwBoAGkAbABlACgAJAB0AHIAdQBlACkAewBpAGYAKAAtAG4AbwB0ACAAKABHAGUAdAAtAFAAcgBvAGMAZQBzAHMAIAAtAE4AYQBtAGUA'
+  selection_wmi_loop:
+    ParentImage|endswith: '\WmiPrvSE.exe'
+    CommandLine|contains: 'dwBoAGkAbABlACgAJAB0AHIAdQBlACkA'
+  condition: selection_image and (selection_restart_loop or selection_wmi_loop)
+falsepositives:
+  - Management software that starts an encoded PowerShell loop through WMI; decode the command and check the program it starts
+level: high
+tags:
+  - attack.execution
+  - attack.t1047
+  - attack.t1059.001
+  - attack.stealth
+  - attack.t1027.010
