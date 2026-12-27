@@ -1,5 +1,5 @@
 // wordpress-php-backdoors.yar
-// WordPress plugin backdoors, PHP backdoors and exploit request bodies captured by Cyfar WordPress honeypots
+// WordPress plugin backdoors, PHP backdoors and exploit request bodies
 // No engagement report: context is in yara/misc/README.md
 // https://github.com/boredchilada/cyfar-detections
 

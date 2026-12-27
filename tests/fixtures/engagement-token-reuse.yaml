@@ -1,4 +1,4 @@
-# Suricata rule fixture for PUBLIC-2026-05-07-honeypot-token-reuse-operator
+# Suricata rule fixture for prompt injection that targets API tokens
 #
 # Rule: prompt-injection targeting VERCEL/TOKEN/API_KEY env vars
 # Source: Closing Observations > Detection Opportunities (corrected iP modifier)

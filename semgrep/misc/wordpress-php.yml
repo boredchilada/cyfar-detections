@@ -1,4 +1,4 @@
-# CYFAR Semgrep/Opengrep rules for PHP and WordPress files caught by Cyfar honeypots.
+# CYFAR Semgrep/Opengrep rules for PHP and WordPress malware.
 # Context for each rule: semgrep/misc/README.md. Severity: ERROR = malicious on its own, WARNING = suspicious, INFO = context.
 
 rules:

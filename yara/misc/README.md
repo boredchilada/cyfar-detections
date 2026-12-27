@@ -1,8 +1,8 @@
 # YARA rules without an engagement report
 
-Cyfar runs WordPress honeypots. Attackers upload plugins, drop PHP files and send exploit requests to them. Some of these files have no report, but they are worth detecting. Their rules live here, with the context a report would give.
+Attackers upload plugins, drop PHP files and send exploit requests to WordPress sites. Some of these files have no report, but they are worth detecting. Their rules live here, with the context a report would give.
 
-Each rule was tested against the honeypot captures it was written for, and against WordPress core plus nine widely used plugins (Sucuri Security, Wordfence, Akismet, WP File Manager, Elementor, Yoast SEO, Contact Form 7, UpdraftPlus, All-In-One Security): 11,449 `.php`, `.css`, `.js`, `.txt`, `.ini` and `.inc` files, with no match.
+Each rule was tested against the samples it was written for, and against WordPress core plus nine widely used plugins (Sucuri Security, Wordfence, Akismet, WP File Manager, Elementor, Yoast SEO, Contact Form 7, UpdraftPlus, All-In-One Security): 11,449 `.php`, `.css`, `.js`, `.txt`, `.ini` and `.inc` files, with no match.
 
 Sample hashes are listed only for files seen unchanged from several sources. The other samples carry keys or tokens unique to one target, so their hashes are not published.
 
@@ -32,8 +32,8 @@ A PHP backdoor of one to three lines, uploaded with names such as `settings-read
 
 ### CYFAR_ATTACK_PHP_Pearcmd_Config_Create_Body
 
-The body of a `pearcmd.php` `config-create` request. PEAR writes it to disk as a configuration file, and the attacker puts PHP code in the directory fields, so a file inclusion of that file runs the code. Most bodies the honeypots received only print a marker string or `php_uname()` to test for code execution. The rule matches the saved file or the captured body.
+The body of a `pearcmd.php` `config-create` request. PEAR writes it to disk as a configuration file, and the attacker puts PHP code in the directory fields, so a file inclusion of that file runs the code. Most samples only print a marker string or `php_uname()` to test for code execution. The rule matches the saved file or the request body.
 
 ### CYFAR_ATTACK_WordPress_FontFace_Traversal_PHP_Drop
 
-A CSS body with an `@font-face` rule whose font URL climbs directories with `../` and ends in a `.php` file. It is sent to plugins that download and cache web fonts, so the plugin saves an attacker's PHP file inside the site. In the captures the dropped files were webshells: `wp-media-cache.php` in `wp-content/uploads/`, and the RSX shell `rsx_<random>.php` in a plugin folder.
+A CSS body with an `@font-face` rule whose font URL climbs directories with `../` and ends in a `.php` file. It is sent to plugins that download and cache web fonts, so the plugin saves an attacker's PHP file inside the site. The dropped files were webshells: `wp-media-cache.php` in `wp-content/uploads/`, and the RSX shell `rsx_<random>.php` in a plugin folder.

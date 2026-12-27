@@ -33,10 +33,10 @@ Each rule traces back to a specific engagement on the blog. The report has the c
 ```
 suricata/          .rules files, one per engagement
 yara/              YARA rules for file-level detection
-  misc/            YARA rules from honeypot captures with no engagement report
+  misc/            YARA rules for samples with no engagement report
 sigma/             Sigma rules for process, registry, file, image-load, PowerShell, DNS, proxy and IIS logs
 semgrep/           Semgrep/Opengrep rules for source code
-  misc/            Rules from honeypot captures with no engagement report
+  misc/            Rules for samples with no engagement report
 host/              Shell and PowerShell hunt scripts for post-compromise triage
 tools/             Investigation tools, such as the EtherHiding contract extractor and inspector (see tools/README.md)
 tests/
@@ -346,9 +346,9 @@ Actor page: [actors/nemesiis-worm-ransomware-intact-files-until-december-25th.md
 | `sigma/nemesiis-worm-r5-ransomware-windows-launch.yml` | Sigma | 1 (script launch, scheduled tasks, `Run` value and Defender exclusions) |
 | `host/nemesiis-worm-r5-ransomware.ps1` | Host | 1 read-only Windows triage script (processes, tasks, persistence, key file, `.xmr` stubs and files to keep) |
 
-### WordPress honeypot captures (no engagement report)
+### WordPress samples (no engagement report)
 
-Rules for files that Cyfar WordPress honeypots caught but no report covers. Context for each rule is in [yara/misc/README.md](./yara/misc/README.md) and [semgrep/misc/README.md](./semgrep/misc/README.md).
+Rules for WordPress malware and exploit requests that no report covers. Context for each rule is in [yara/misc/README.md](./yara/misc/README.md) and [semgrep/misc/README.md](./semgrep/misc/README.md).
 
 | File | Type | Rules |
 |------|------|-------|
@@ -384,7 +384,7 @@ Running `docker compose run --rm naming-check` from `tests/` enforces this stand
 
 **Suricata:** Copy `.rules` files into your rules directory and reference them in `suricata.yaml`. All rules use standard `$HOME_NET` / `$EXTERNAL_NET` variables.
 
-**YARA:** Point your scanner at `yara/` and include subfolders: `yara/misc/` holds rules from honeypot captures with no report. The rules are self-contained, no imports or module dependencies.
+**YARA:** Point your scanner at `yara/` and include subfolders: `yara/misc/` holds rules for samples with no report. The rules are self-contained, no imports or module dependencies.
 
 **Sigma:** Each `.yml` rule names its log source: Linux or Windows `process_creation` (`Image`, `CommandLine`, `ParentImage`), Windows `registry_set` (`TargetObject`, `Details`), Windows `ps_script` (`ScriptBlockText`, PowerShell event 4104), `file_event` (`TargetFilename`), Windows `image_load` (`ImageLoaded`, `Signed`, `SignatureStatus`, Sysmon event 7), Windows `dns_query` (`QueryName`, Sysmon event 22), `webserver` for IIS and other web server logs (`cs-method`, `cs-uri-stem`), or `proxy` (`c-useragent`, `c-uri`). Convert them with your SIEM's Sigma backend and map those fields, or use the queries `sigma-convert` writes for Splunk, Elastic and Microsoft.
 
@@ -529,7 +529,7 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests\host\tdgates-opera
 
 ## Provenance
 
-See [ENGAGEMENTS.md](./ENGAGEMENTS.md) for which rules came from which report. Rules in `yara/misc/` come from honeypot captures that no report covers; [yara/misc/README.md](./yara/misc/README.md) gives their context and the hashes of samples seen from several sources.
+See [ENGAGEMENTS.md](./ENGAGEMENTS.md) for which rules came from which report. Rules in `yara/misc/` are for samples that no report covers; [yara/misc/README.md](./yara/misc/README.md) gives their context and the hashes of samples seen from several sources.
 
 This repo is the canonical source for all published detection rules. Blog posts embed a version pinned to a commit and link here. Fixes land here first.
 

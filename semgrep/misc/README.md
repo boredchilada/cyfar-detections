@@ -1,6 +1,6 @@
 # Semgrep rules without an engagement report
 
-Cyfar runs WordPress honeypots. Attackers upload plugins, drop PHP files and send exploit requests to them. These rules match what those files do in code, so they also catch variants that change names, keys and strings. Context for the families is in [yara/misc/README.md](../../yara/misc/README.md).
+Attackers upload plugins, drop PHP files and send exploit requests to WordPress sites. These rules match what those files do in code, so they also catch variants that change names, keys and strings. Context for the families is in [yara/misc/README.md](../../yara/misc/README.md).
 
 The rules are tested with Opengrep 2.1.0 and validate with Semgrep 1.184.0; match results can differ between the two engines. `ERROR` rules match behavior that is malicious on its own. `WARNING` rules match behavior that some legitimate code also has, and are best read together with other results. `INFO` rules give context and should not decide a verdict.
 
@@ -8,7 +8,7 @@ Tests used every PHP file in each set, with no folders skipped and no rule timeo
 
 | Set | PHP files | Files matched |
 |---|---|---|
-| Files the honeypots caught | 545 | 60 |
+| WordPress attack samples | 545 | 60 |
 | WordPress core plus Sucuri Security, Wordfence, Akismet, WP File Manager, Elementor, Yoast SEO, Contact Form 7, UpdraftPlus, All-In-One Security | 7,966 | 0 |
 | 62 more popular plugins (caching, backup, security, forms, membership, file managers, WooCommerce, Jetpack) | 39,930 | 3, all by the `INFO` rule |
 | 70 more plugins and 45 more themes | 50,856 | 0 |
