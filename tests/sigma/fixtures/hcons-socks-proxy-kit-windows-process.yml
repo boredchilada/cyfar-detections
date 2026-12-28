@@ -1,0 +1,138 @@
+rule: hcons-socks-proxy-kit-windows-process.yml
+cases:
+- name: service start
+  expect: true
+  class: malicious
+  provenance: derived
+  targets:
+  - sigma:hcons-socks-proxy-kit-windows-process
+  event:
+    Image: C:\ProgramData\Microsoft\NetFramework\Framework\FrameworkHost.exe
+    CommandLine: '"C:\ProgramData\Microsoft\NetFramework\Framework\FrameworkHost.exe" --service WdiDiagHost'
+- name: stager installs the agent
+  expect: true
+  class: malicious
+  provenance: derived
+  targets:
+  - sigma:hcons-socks-proxy-kit-windows-process
+  event:
+    Image: C:\Windows\Temp\hx_a.exe
+    CommandLine: '"C:\Windows\Temp\hx_a.exe" --install'
+- name: loader disk fallback
+  expect: true
+  class: malicious
+  provenance: derived
+  targets:
+  - sigma:hcons-socks-proxy-kit-windows-process
+  event:
+    Image: C:\Windows\Temp\hx_1a2b3c.exe
+    CommandLine: '"C:\Windows\Temp\hx_1a2b3c.exe" --hx-init'
+- name: service started from another folder
+  expect: true
+  class: edge
+  provenance: synthetic
+  targets:
+  - sigma:hcons-socks-proxy-kit-windows-process
+  event:
+    Image: D:\tools\fh.exe
+    CommandLine: D:\tools\fh.exe --service WdiDiagHost
+- name: path in upper case
+  expect: true
+  class: edge
+  provenance: synthetic
+  targets:
+  - sigma:hcons-socks-proxy-kit-windows-process
+  event:
+    Image: C:\PROGRAMDATA\MICROSOFT\NETFRAMEWORK\FRAMEWORK\FRAMEWORKHOST.EXE
+    CommandLine: C:\PROGRAMDATA\MICROSOFT\NETFRAMEWORK\FRAMEWORK\FRAMEWORKHOST.EXE
+- name: real Windows diagnostic service
+  expect: false
+  class: benign
+  provenance: synthetic
+  targets:
+  - sigma:hcons-socks-proxy-kit-windows-process
+  near_miss: real service with a similar name
+  event:
+    Image: C:\Windows\System32\svchost.exe
+    CommandLine: C:\Windows\system32\svchost.exe -k LocalService -p -s WdiServiceHost
+- name: other vendor FrameworkHost
+  expect: false
+  class: benign
+  provenance: synthetic
+  targets:
+  - sigma:hcons-socks-proxy-kit-windows-process
+  near_miss: same file name in another folder
+  event:
+    Image: C:\Program Files\Vendor\FrameworkHost.exe
+    CommandLine: '"C:\Program Files\Vendor\FrameworkHost.exe"'
+- name: ordinary installer in Temp
+  expect: false
+  class: benign
+  provenance: synthetic
+  targets:
+  - sigma:hcons-socks-proxy-kit-windows-process
+  near_miss: same argument
+  event:
+    Image: C:\Windows\Temp\setup.exe
+    CommandLine: C:\Windows\Temp\setup.exe --install
+- name: 0.7.3 agent installed
+  expect: true
+  class: edge
+  provenance: synthetic
+  targets:
+  - sigma:hcons-socks-proxy-kit-windows-process
+  event:
+    Image: C:\ProgramData\Microsoft\NetFramework\WinDiag.exe
+    CommandLine: C:\ProgramData\Microsoft\NetFramework\WinDiag.exe
+- name: other tool named WinDiag
+  expect: false
+  class: benign
+  provenance: synthetic
+  targets:
+  - sigma:hcons-socks-proxy-kit-windows-process
+  near_miss: same file name in another folder
+  event:
+    Image: C:\Tools\WinDiag\WinDiag.exe
+    CommandLine: C:\Tools\WinDiag\WinDiag.exe
+- name: loader saved as v.exe, version details name wincomp.exe
+  expect: true
+  class: edge
+  provenance: synthetic
+  targets:
+  - sigma:hcons-socks-proxy-kit-windows-process
+  event:
+    Image: C:\Windows\Temp\v.exe
+    CommandLine: C:\Windows\Temp\v.exe
+    OriginalFileName: wincomp.exe
+    Description: Windows Component
+- name: v.exe with other version details
+  expect: false
+  class: benign
+  provenance: synthetic
+  targets:
+  - sigma:hcons-socks-proxy-kit-windows-process
+  near_miss: same file name, other product
+  event:
+    Image: C:\Windows\Temp\v.exe
+    CommandLine: C:\Windows\Temp\v.exe
+    OriginalFileName: viewer.exe
+    Description: Viewer
+- name: agent saved by the loader and started without arguments
+  expect: true
+  class: edge
+  provenance: synthetic
+  targets:
+  - sigma:hcons-socks-proxy-kit-windows-process
+  event:
+    Image: C:\Windows\Temp\hx_1a2b3c4.exe
+    CommandLine: C:\Windows\Temp\hx_1a2b3c4.exe
+- name: other program whose name starts with hx_
+  expect: false
+  class: benign
+  provenance: synthetic
+  targets:
+  - sigma:hcons-socks-proxy-kit-windows-process
+  near_miss: name is not a hex value and the folder is not Temp
+  event:
+    Image: C:\Users\Public\Tools\hx_viewer.exe
+    CommandLine: C:\Users\Public\Tools\hx_viewer.exe

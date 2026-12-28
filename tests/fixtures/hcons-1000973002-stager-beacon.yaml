@@ -1,0 +1,128 @@
+name: hcons 1000973002 - stager progress beacon
+rule: alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"CYFAR MALWARE hcons PowerShell stager progress beacon"; flow:to_server,established; http.method; content:"GET"; http.uri; content:"/hit?stage="; startswith; fast_pattern; pcre:"/^\/hit\?stage=(?:exec&u=[^&]*&c=|shell&r=shell_(?:ok|err)|agentdl&s=\d)/"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/hcons-a-socks-proxy-kit-for-windows-linux-and-netscaler.md; classtype:trojan-activity; priority:1; sid:1000973002; rev:1; metadata:created_at 2026_12_28, updated_at 2026_12_28;)
+tests:
+- name: exec beacon
+  class: malicious
+  provenance: derived
+  expected_sids:
+  - 1000973002
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 198.51.100.20
+    port: 80
+    method: GET
+    uri: /hit?stage=exec&u=IIS%20APPPOOL%5CDefaultAppPool&c=WEB01
+    host: 198.51.100.20
+    headers: {}
+- name: web shell written
+  class: malicious
+  provenance: derived
+  expected_sids:
+  - 1000973002
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 198.51.100.20
+    port: 80
+    method: GET
+    uri: /hit?stage=shell&r=shell_ok%3A700
+    host: 198.51.100.20
+    headers: {}
+- name: web shell failed
+  class: malicious
+  provenance: derived
+  expected_sids:
+  - 1000973002
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 198.51.100.20
+    port: 80
+    method: GET
+    uri: /hit?stage=shell&r=shell_err%3AAccess%20denied
+    host: 198.51.100.20
+    headers: {}
+- name: agent downloaded
+  class: malicious
+  provenance: derived
+  expected_sids:
+  - 1000973002
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 198.51.100.20
+    port: 80
+    method: GET
+    uri: /hit?stage=agentdl&s=6515712
+    host: 198.51.100.20
+    headers: {}
+- name: empty user name
+  class: edge
+  provenance: synthetic
+  expected_sids:
+  - 1000973002
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 198.51.100.20
+    port: 80
+    method: GET
+    uri: /hit?stage=exec&u=&c=WEB01
+    host: 198.51.100.20
+    headers: {}
+- name: web analytics hit with a stage
+  class: benign
+  provenance: synthetic
+  near_miss: same path and first parameter
+  targets:
+  - suricata:1000973002
+  expected_sids: []
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 198.51.100.20
+    port: 80
+    method: GET
+    uri: /hit?stage=checkout&u=42&c=summer
+    host: stats.example.com
+    headers: {}
+- name: exec stage without the other values
+  class: benign
+  provenance: synthetic
+  near_miss: same first value
+  targets:
+  - suricata:1000973002
+  expected_sids: []
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 198.51.100.20
+    port: 80
+    method: GET
+    uri: /hit?stage=exec
+    host: stats.example.com
+    headers: {}
+- name: beacon text inside a search
+  class: benign
+  provenance: synthetic
+  near_miss: beacon text later in the URI
+  targets:
+  - suricata:1000973002
+  expected_sids: []
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 198.51.100.20
+    port: 80
+    method: GET
+    uri: /search?q=/hit?stage=agentdl&s=1
+    host: docs.example.com
+    headers: {}
+- name: inbound request to a server
+  class: edge
+  provenance: synthetic
+  out_of_scope: The rule looks at outbound traffic
+  targets:
+  - suricata:1000973002
+  expected_sids: []
+  request:
+    client_ip: 198.51.100.10
+    server_ip: 10.0.0.2
+    port: 80
+    method: GET
+    uri: /hit?stage=agentdl&s=1
+    host: 10.0.0.2
+    headers: {}

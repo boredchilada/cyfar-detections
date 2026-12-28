@@ -1,0 +1,37 @@
+title: CYFAR MALWARE hcons agent start on Linux
+id: a2c86e14-7b0d-4f39-9e55-6d318fb0c7a2
+status: experimental
+description: >-
+  Detects the hcons agent started from its install folder or with its hidden configuration file, and the watchdog script that
+  restores it. The service name systemd-journald-helper is not used here because other malware uses it too.
+author: Cyfar
+date: 2026-12-28
+references:
+  - https://github.com/boredchilada/cyfar-detections/blob/main/actors/hcons-a-socks-proxy-kit-for-windows-linux-and-netscaler.md
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_agent:
+    Image|endswith:
+      - '/lib/hcons/hagent'
+      - '/.hcons/hagent'
+      - '/.hcons/.hagent'
+  selection_config:
+    CommandLine|contains:
+      - '/.hcons/d.conf'
+      - '/.hcons/.d.conf'
+  selection_watchdog:
+    CommandLine|contains:
+      - '/usr/lib/hcons/wd'
+      - '/.hcons/.wd'
+  condition: 1 of selection_*
+falsepositives:
+  - Responders who inspect the same files
+level: high
+tags:
+  - attack.persistence
+  - attack.t1543.002
+  - attack.t1053.003
+  - attack.defense-evasion
+  - attack.t1036.004

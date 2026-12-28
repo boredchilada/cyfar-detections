@@ -1,0 +1,135 @@
+rules: hcons-socks-proxy-kit.yar
+cases:
+- name: loader with footer
+  expect:
+  - CYFAR_MALWARE_Hcons_Wincomp_Loader
+  class: malicious
+  provenance: synthetic
+  chunks:
+  - &id001
+    hex: 4d 5a
+  - &id002
+    fill: '00'
+    count: 2048
+  - hex: 2d 00 2d 00 68 00 78 00 2d 00 69 00 6e 00 69 00 74 00
+  - fill: '41'
+    count: 1024
+  - &id003
+    hex: 00 02 00 00 00 00 00 00 48 58 30 31
+- name: footer marker on an unrelated program
+  expect: []
+  class: benign
+  provenance: synthetic
+  chunks:
+  - *id001
+  - *id002
+  - fill: '41'
+    count: 1024
+  - *id003
+- name: loader strings without the footer
+  expect: []
+  class: benign
+  provenance: synthetic
+  chunks:
+  - *id001
+  - *id002
+  - hex: 2d 00 2d 00 68 00 78 00 2d 00 69 00 6e 00 69 00 74 00
+  - fill: '41'
+    count: 1024
+- name: size larger than the file
+  expect: []
+  class: benign
+  provenance: synthetic
+  chunks:
+  - *id001
+  - *id002
+  - hex: 2d 00 2d 00 68 00 78 00 2d 00 69 00 6e 00 69 00 74 00
+  - hex: ff ff ff 7f 00 00 00 00 48 58 30 31
+- name: agent strings in an ELF
+  expect:
+  - CYFAR_MALWARE_Hcons_Agent
+  class: malicious
+  provenance: synthetic
+  chunks:
+  - hex: 7f 45 4c 46
+  - 'X-Hcons-Name: %s'
+  - &id004
+    hex: '00'
+  - 'X-Hcons-Host: %s'
+  - *id004
+  - 'X-Hcons-Domain: %s'
+  - *id004
+  - 'Sec-WebSocket-Key: %s'
+- name: agent strings in a memory dump
+  expect:
+  - CYFAR_MALWARE_Hcons_Agent
+  class: edge
+  provenance: synthetic
+  chunks:
+  - fill: '41'
+    count: 512
+  - 'X-Hcons-Name: %s'
+  - *id004
+  - 'X-Hcons-Host: %s'
+  - *id004
+  - 'X-Hcons-Domain: %s'
+  - *id004
+  - 'Sec-WebSocket-Key: %s'
+- name: two header names only
+  expect: []
+  class: benign
+  provenance: synthetic
+  chunks:
+  - X-Hcons-Name X-Hcons-Host Sec-WebSocket-Key
+- name: installer marker
+  expect:
+  - CYFAR_MALWARE_Hcons_Unix_Installer
+  class: malicious
+  provenance: synthetic
+  content: '#!/bin/sh
+
+    MARKER=''__HCONS_PAYLOAD_BELOW__''
+
+    '
+- name: rc.netscaler block
+  expect:
+  - CYFAR_MALWARE_Hcons_Unix_Installer
+  class: malicious
+  provenance: synthetic
+  content: '# >>> hcons agent >>>
+
+    [ -x /flash/.hcons/.wd ] && /bin/sh /flash/.hcons/.wd >/dev/null 2>&1
+
+    # <<< hcons agent <<<
+
+    '
+- name: Linux cron file
+  expect:
+  - CYFAR_MALWARE_Hcons_Unix_Installer
+  class: malicious
+  provenance: synthetic
+  content: '# hcons agent keepalive
+
+    */5 * * * * root /usr/lib/hcons/wd >/dev/null 2>&1
+
+    '
+- name: ordinary shell block
+  expect: []
+  class: benign
+  provenance: synthetic
+  content: '# >>> conda initialize >>>
+
+    eval "$(conda shell.bash hook)"
+
+    # <<< conda initialize <<<
+
+    '
+- name: ordinary keepalive cron
+  expect: []
+  class: benign
+  provenance: synthetic
+  content: '# agent keepalive
+
+    */5 * * * * root /usr/lib/agent/wd
+
+    '

@@ -1,0 +1,9 @@
+# hcons agent handshake and the PowerShell stager that installs it
+# https://github.com/boredchilada/cyfar-detections/blob/main/actors/hcons-a-socks-proxy-kit-for-windows-linux-and-netscaler.md
+
+# 1000973001 needs TLS inspection: the agent connects over HTTPS on port 443. It also works when the panel address is ws://.
+# An agent set to check the panel's certificate stops before it sends these headers when TLS is inspected.
+alert http any any -> any any (msg:"CYFAR C2 hcons agent handshake headers"; flow:to_server,established; http.header_names; content:"|0d 0a|X-Hcons-Name|0d 0a|"; nocase; fast_pattern; content:"|0d 0a|X-Hcons-OS|0d 0a|"; nocase; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/hcons-a-socks-proxy-kit-for-windows-linux-and-netscaler.md; classtype:trojan-activity; priority:1; sid:1000973001; rev:1; metadata:created_at 2026_12_28, updated_at 2026_12_28;)
+
+# 1000973002 needs no decryption: the stager reports its progress over plain HTTP on port 80.
+alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"CYFAR MALWARE hcons PowerShell stager progress beacon"; flow:to_server,established; http.method; content:"GET"; http.uri; content:"/hit?stage="; startswith; fast_pattern; pcre:"/^\/hit\?stage=(?:exec&u=[^&]*&c=|shell&r=shell_(?:ok|err)|agentdl&s=\d)/"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/hcons-a-socks-proxy-kit-for-windows-linux-and-netscaler.md; classtype:trojan-activity; priority:1; sid:1000973002; rev:1; metadata:created_at 2026_12_28, updated_at 2026_12_28;)
