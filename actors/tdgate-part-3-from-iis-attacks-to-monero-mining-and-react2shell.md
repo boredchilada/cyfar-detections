@@ -1,4 +1,4 @@
-# TDGate Part 3: Infected Servers Mine Monero and Attack Next.js Sites
+# TDGate Part 3: From IIS Attacks to Monero Mining and React2Shell
 
 Report not yet published.
 
@@ -10,12 +10,12 @@ In December the TDGate operator worked from `128.14.230[.]99`. TDGate control se
 
 | File | Type | Rule names or IDs | What it detects |
 |------|------|-------------------|-----------------|
-| [`suricata/tdgate-part3-infected-servers.rules`](../suricata/tdgate-part3-infected-servers.rules) | Suricata | `sid:1000876026` | TLS SNI for any host under the operator's `f1push-eino.workers[.]dev` account |
-| same file | Suricata | `sid:1000876027` | DNS lookup for any host under the same account |
+| [`suricata/tdgate-part3-infected-servers.rules`](../suricata/tdgate-part3-infected-servers.rules) | Suricata | `sid:1000876026` | TLS SNI for any host under the operator's Workers accounts `f1push-eino.workers[.]dev` and `eey2wyoa7i.workers[.]dev` |
+| same file | Suricata | `sid:1000876027` | DNS lookup for any host under the same two accounts |
 | same file | Suricata | `sid:1000876028` | `POST /hit?t=ps` status report from the Windows installer |
 | [`yara/tdgate-part3-infected-servers.yar`](../yara/tdgate-part3-infected-servers.yar) | YARA | `CYFAR_MALWARE_TDGate_Linux_Miner_Loader` | Linux loader that runs the encrypted miner from memory |
 | same file | YARA | `CYFAR_MALWARE_TDGate_PowerShell_Service_Installer` | PowerShell installer for `tdsvc.exe` |
-| [`sigma/tdgate-part3-infected-servers-windows-persistence.yml`](../sigma/tdgate-part3-infected-servers-windows-persistence.yml) | Sigma | `CYFAR MALWARE TDGate Windows agent installed as tdsvc with a two-minute task` | `TdSvcM` task, `tdsvc.cmd` starter and `tdsvc.exe --bypass` |
+| [`sigma/tdgate-part3-infected-servers-windows-persistence.yml`](../sigma/tdgate-part3-infected-servers-windows-persistence.yml) | Sigma | `CYFAR MALWARE TDGate Windows agent persistence and miner launch` | Installer and agent tasks and Run value (`TdSvcM`, `WnPcjtwoe`), `tdsvc.exe --bypass`, and the Windows miners' folders and named pipe |
 | [`host/tdgate-part3-infected-servers.sh`](../host/tdgate-part3-infected-servers.sh) | Host | `tdgate-part3-infected-servers.sh` | Read-only Linux triage: agent, miner and attack tool processes and files, cron entries, NZBGet tasks, Deluge plugin and ZoneMinder filters |
 
 The Part 1 and Part 2 YARA rules match the December agents.

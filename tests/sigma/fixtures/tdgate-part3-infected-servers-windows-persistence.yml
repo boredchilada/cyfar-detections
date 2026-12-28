@@ -40,3 +40,38 @@ cases:
     event:
       Image: C:\Windows\System32\schtasks.exe
       CommandLine: schtasks /Query /TN Backup
+  - name: task the agent creates itself
+    expect: true
+    event:
+      Image: C:\Windows\System32\schtasks.exe
+      CommandLine: schtasks /create /f /tn WnPcjtwoe /tr "\"C:\ProgramData\svc.exe\" --bypass" /sc minute /mo 10
+  - name: Run value the agent creates itself
+    expect: true
+    event:
+      Image: C:\Windows\System32\reg.exe
+      CommandLine: reg add HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Run /v WnPcjtwoe /t REG_SZ /d "\"C:\ProgramData\svc.exe\" --bypass" /f
+  - name: miner installed by the batch script
+    expect: true
+    event:
+      Image: C:\Windows\Temp\.sysd-private-0a1b2c3d\nm-direct.exe
+      CommandLine: nm-direct.exe -c .nm.conf
+  - name: miner host program with its settings in a named pipe
+    expect: true
+    event:
+      Image: C:\Windows\Temp\.encmr-0a1b2c3d\nm-helper.exe
+      CommandLine: C:\Windows\Temp\.encmr-0a1b2c3d\nm-helper.exe -c \\.\pipe\cfgr0a1b2c3d4e5f
+  - name: miner host program moved to another folder
+    expect: true
+    event:
+      Image: C:\Users\Public\helper.exe
+      CommandLine: helper.exe -c \\.\pipe\cfgr0a1b2c3d4e5f
+  - name: another program that uses a named pipe
+    expect: false
+    event:
+      Image: C:\Program Files\Docker\docker.exe
+      CommandLine: docker.exe -H npipe:////./pipe/docker_engine ps
+  - name: another program with a configuration switch
+    expect: false
+    event:
+      Image: C:\Program Files\nginx\nginx.exe
+      CommandLine: nginx.exe -c conf\nginx.conf

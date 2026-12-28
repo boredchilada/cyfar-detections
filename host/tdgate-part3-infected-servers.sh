@@ -1,6 +1,6 @@
 #!/bin/sh
 # CYFAR HUNTING TDGate infected Linux server triage
-# https://github.com/boredchilada/cyfar-detections/blob/main/actors/tdgate-part-3-infected-servers-mine-monero-and-attack-nextjs-sites.md
+# https://github.com/boredchilada/cyfar-detections/blob/main/actors/tdgate-part-3-from-iis-attacks-to-monero-mining-and-react2shell.md
 # Read-only. Run as root on the host. Exit codes: 0 nothing found, 1 findings, 2 a check could not run.
 
 [ "$(id -u)" -eq 0 ] || { echo "Run as root." >&2; exit 2; }

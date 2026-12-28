@@ -5,7 +5,7 @@ rule CYFAR_MALWARE_TDGate_Linux_Miner_Loader {
         category = "malware"
         date = "2026-12-27"
         modified = "2026-12-27"
-        reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/tdgate-part-3-infected-servers-mine-monero-and-attack-nextjs-sites.md"
+        reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/tdgate-part-3-from-iis-attacks-to-monero-mining-and-react2shell.md"
         severity = "critical"
         tlp = "clear"
     strings:
@@ -31,7 +31,7 @@ rule CYFAR_MALWARE_TDGate_PowerShell_Service_Installer {
         category = "malware"
         date = "2026-12-27"
         modified = "2026-12-27"
-        reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/tdgate-part-3-infected-servers-mine-monero-and-attack-nextjs-sites.md"
+        reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/tdgate-part-3-from-iis-attacks-to-monero-mining-and-react2shell.md"
         sha256 = "e754efa92818bf9c0760272cea7d168e6b0ed280edc84081bb65001acc99575c"
         severity = "high"
         tlp = "clear"
