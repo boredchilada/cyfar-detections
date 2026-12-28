@@ -30,12 +30,12 @@ if [ -z "$R" ]; then
 		[ "${p#/proc/}" = "$$" ] && continue
 		cmd=$({ tr '\0' ' ' < "$p/cmdline"; } 2>/dev/null)
 		case $cmd in
-			*/lib/hcons/*|*/.hcons/*|*hagent\ -conf*|*Linux_httpag*|*telemetrys.app*|*telemetrie.live*) hit "process ${p#/proc/}: $cmd" ;;
+			*/lib/hcons/*|*/.hcons/*|*hagent\ -conf*|*Linux_httpag*|*telemetrys.app*|*telemetrie.live*|*windowsping.com*) hit "process ${p#/proc/}: $cmd" ;;
 		esac
 	done
 	if command -v ss >/dev/null 2>&1; then
 		if all=$(ss -tnp 2>/dev/null); then
-			out=$(printf '%s\n' "$all" | grep -E '(^|[[:space:]:[])(143\.246\.211\.95|51\.146\.240\.30|132\.243\.166\.7)\]?:[0-9]')
+			out=$(printf '%s\n' "$all" | grep -E '(^|[[:space:]:[])(143\.246\.211\.95|51\.146\.240\.30|132\.243\.166\.7|64\.204\.80\.111)\]?:[0-9]')
 			[ -z "$out" ] || hit "connection $out"
 		else
 			miss 'network connections: ss failed'

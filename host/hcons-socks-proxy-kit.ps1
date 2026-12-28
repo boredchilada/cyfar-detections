@@ -2,7 +2,7 @@
 # https://github.com/boredchilada/cyfar-detections/blob/main/actors/hcons-a-socks-proxy-kit-for-windows-linux-and-netscaler.md
 # Read-only. Prints FOUND, REVIEW and NOT CHECKED lines. Run it from an elevated PowerShell session.
 # Exit codes: 0 nothing found, 1 findings, 2 nothing found but something could not be checked.
-# hcons 0.7.3 can run only in memory. Run this before a reboot: the network check is what can show it.
+# hcons may exist only in memory. Run this before a restart: the network check can still show it.
 param(
     [string]$Drive = $env:SystemDrive,
     [string]$ServicesKey = 'HKLM:\SYSTEM\CurrentControlSet\Services'
@@ -55,7 +55,7 @@ foreach ($name in 'WdiDiagHost', 'WinDiag') {
 }
 
 # 4. Scheduled tasks and running programs.
-$marker = 'NetFramework\\(Framework\\FrameworkHost|WinDiag)\.exe|WdiDiagHost|--hx-init|\\hx_[0-9a-z]+\.exe|Windows_(http|service)ag|telemetrys\.app|telemetrie\.live'
+$marker = 'NetFramework\\(Framework\\FrameworkHost|WinDiag)\.exe|WdiDiagHost|--hx-init|\\hx_[0-9a-z]+\.exe|Windows_(http|service)ag|telemetrys\.app|telemetrie\.live|windowsping\.com'
 try {
     foreach ($task in @(Get-ScheduledTask -ErrorAction Stop)) {
         foreach ($action in $task.Actions) {
@@ -70,14 +70,14 @@ try {
 } catch { Missed "processes: $($_.Exception.Message)" }
 
 # 5. Live connections and recent lookups. These can show an agent that exists only in memory.
-$addresses = '143.246.211.95', '51.146.240.30', '132.243.166.7'
+$addresses = '143.246.211.95', '51.146.240.30', '132.243.166.7', '64.204.80.111'
 try {
     foreach ($c in @(Get-NetTCPConnection -ErrorAction Stop | Where-Object { $addresses -contains $_.RemoteAddress })) {
         Found "connection to $($c.RemoteAddress):$($c.RemotePort) from process $($c.OwningProcess) $((Get-Process -Id $c.OwningProcess -ErrorAction SilentlyContinue).ProcessName)"
     }
 } catch { Missed "network connections: $($_.Exception.Message)" }
 try {
-    foreach ($d in @(Get-DnsClientCache -ErrorAction Stop | Where-Object { $_.Entry -match '(^|\.)(telemetrys\.app|telemetrie\.live)$' })) { Found "recent lookup of $($d.Entry)" }
+    foreach ($d in @(Get-DnsClientCache -ErrorAction Stop | Where-Object { $_.Entry -match '(^|\.)(telemetrys\.app|telemetrie\.live|windowsping\.com)$' })) { Found "recent lookup of $($d.Entry)" }
 } catch { Missed "DNS cache: $($_.Exception.Message)" }
 
 "RESULT findings=$found not_checked=$missed"
