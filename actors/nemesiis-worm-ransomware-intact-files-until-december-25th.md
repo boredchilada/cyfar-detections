@@ -1,6 +1,6 @@
 # NemesIIS Worm Ransomware: Intact Files Until December 25th
 
-Report: not yet published
+Report: [NemesIIS Worm Ransomware: Intact Files Until December 25th](https://cyfar.ca/engagements/nemesiis-worm-ransomware-intact-files-until-december-25th)
 
 From December 22nd, 2026, the GUNLIB worm, which spreads through NemesIIS (CVE-2026-142748) and mines Monero on IIS servers, also downloads a PowerShell ransomware script, first as `ransom.ps1` and later as `wmvault.ps1`. Versions 1 to 6 fail to encrypt: each non-empty original stays intact beside a 16-byte `<name>.xmr` stub. Version 7, served since December 25th, does encrypt. Every version keeps its AES key in `C:\Windows\Temp\payload\ransom.key`: copy that file before any cleanup, and never run the script's own unlock, because it can empty intact files.
 

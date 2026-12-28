@@ -27,7 +27,7 @@ Each rule traces back to a specific engagement on the blog. The report has the c
 - [NemesIIS Part 3 of 4: Nebula.Implant, a Side-Loaded .NET RAT](./actors/nemesiis-part-3-of-4-nebulaimplant-a-side-loaded-net-rat.md)
 - [NemesIIS Part 4 of 4: StageRunner, a Loader for an IIS Backdoor](./actors/nemesiis-part-4-of-4-stagerunner-a-loader-for-an-iis-backdoor.md)
 - [WordPress Theme Editor Used to Send iPhones to Exploit Kits](./actors/wordpress-iphone-exploit-kit-loader.md) (report not yet published)
-- [NemesIIS Worm Ransomware: Intact Files Until December 25th](./actors/nemesiis-worm-ransomware-intact-files-until-december-25th.md) (report not yet published)
+- [NemesIIS Worm Ransomware: Intact Files Until December 25th](./actors/nemesiis-worm-ransomware-intact-files-until-december-25th.md)
 
 ## What's in here
 
@@ -349,7 +349,7 @@ Actor page: [actors/wordpress-iphone-exploit-kit-loader.md](./actors/wordpress-i
 
 ### NemesIIS worm ransomware
 
-NemesIIS Worm Ransomware: Intact Files Until December 25th (report not yet published)
+[NemesIIS Worm Ransomware: Intact Files Until December 25th](https://cyfar.ca/engagements/nemesiis-worm-ransomware-intact-files-until-december-25th)
 
 Actor page: [actors/nemesiis-worm-ransomware-intact-files-until-december-25th.md](./actors/nemesiis-worm-ransomware-intact-files-until-december-25th.md)
 
