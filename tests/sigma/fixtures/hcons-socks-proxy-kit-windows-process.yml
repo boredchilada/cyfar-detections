@@ -117,3 +117,22 @@ cases:
     CommandLine: C:\Windows\Temp\v.exe
     OriginalFileName: viewer.exe
     Description: Viewer
+- name: agent saved by the loader and started without arguments
+  expect: true
+  class: edge
+  provenance: synthetic
+  targets:
+  - sigma:hcons-socks-proxy-kit-windows-process
+  event:
+    Image: C:\Windows\Temp\hx_1a2b3c4.exe
+    CommandLine: C:\Windows\Temp\hx_1a2b3c4.exe
+- name: other program whose name starts with hx_
+  expect: false
+  class: benign
+  provenance: synthetic
+  targets:
+  - sigma:hcons-socks-proxy-kit-windows-process
+  near_miss: name is not a hex value and the folder is not Temp
+  event:
+    Image: C:\Users\Public\Tools\hx_viewer.exe
+    CommandLine: C:\Users\Public\Tools\hx_viewer.exe
