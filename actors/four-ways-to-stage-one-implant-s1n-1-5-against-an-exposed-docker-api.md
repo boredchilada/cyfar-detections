@@ -1,6 +1,6 @@
 # Four Ways to Stage One Implant: s1n-1.5 Against an Exposed Docker API
 
-Report: not yet published
+Report: [Four Ways to Stage One Implant: s1n-1.5 Against an Exposed Docker API](https://cyfar.ca/engagements/four-ways-to-stage-one-implant-s1n-15-against-an-exposed-docker-api)
 
 On November 7th, 2026, one source used an unauthenticated Docker Engine API to stage the s1n Linux implant four ways: a fetch script, container archive uploads, exec commands that wrote an agent config and downloaded the builds, and an image build. It also tested how much base64 one exec request could carry and requested an XMRig miner container that was never created. The same address served the kit's Python source and its PyInstaller builds. Agents staged through the Docker API connect over TLS without a server name to the address on port 80. Agents set up by the kit's installer run as the `systemd-resolved-helper` service, rename themselves `systemd-resolvd`, and connect over TLS 1.3 to an IP-embedded sslip.io name and to port 41443.
 

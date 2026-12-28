@@ -21,12 +21,12 @@ Each rule traces back to a specific engagement on the blog. The report has the c
 - [Highway to VShell: cPanel Cron Jobs, a Docker Upload, and SNOWLIGHT](./actors/highway-to-vshell-cpanel-cron-jobs-a-docker-upload-and-snowlight.md)
 - [Before the Clipboard: A cogni WordPress Kit Feeding DPRK's Contagious Interview](./actors/cogni-cleaner-wordpress-clickfix-etherhiding.md)
 - ["give me the mcp token": An ARTEX-Linked Operator Hunts Cloud and AI Keys](./actors/ai-agent-credential-hunter.md)
-- [Four Ways to Stage One Implant: s1n-1.5 Against an Exposed Docker API](./actors/four-ways-to-stage-one-implant-s1n-1-5-against-an-exposed-docker-api.md) (report not yet published)
+- [Four Ways to Stage One Implant: s1n-1.5 Against an Exposed Docker API](./actors/four-ways-to-stage-one-implant-s1n-1-5-against-an-exposed-docker-api.md)
 - [NemesIIS Part 1 of 4: Paladin Loader, a Go RAT That Takes Its C2 From a Base Contract](./actors/nemesiis-part-1-of-4-paladin-loader-a-go-rat-that-takes-its-c2-from-a-base-contract.md)
 - [NemesIIS Part 2 of 4: protokol-client, a P2P Bot That Runs XMRig](./actors/nemesiis-part-2-of-4-protokol-client-a-p2p-bot-that-runs-xmrig.md)
 - [NemesIIS Part 3 of 4: Nebula.Implant, a Side-Loaded .NET RAT](./actors/nemesiis-part-3-of-4-nebulaimplant-a-side-loaded-net-rat.md)
 - [NemesIIS Part 4 of 4: StageRunner, a Loader for an IIS Backdoor](./actors/nemesiis-part-4-of-4-stagerunner-a-loader-for-an-iis-backdoor.md)
-- [WordPress Theme Editor Used to Send iPhones to Exploit Kits](./actors/wordpress-iphone-exploit-kit-loader.md) (report not yet published)
+- [WordPress Theme Editor Used to Send iPhones to Exploit Kits](./actors/wordpress-iphone-exploit-kit-loader.md)
 - [NemesIIS Worm Ransomware: Intact Files Until December 25th](./actors/nemesiis-worm-ransomware-intact-files-until-december-25th.md)
 
 ## What's in here
@@ -256,7 +256,7 @@ Actor page: [actors/ai-agent-credential-hunter.md](./actors/ai-agent-credential-
 
 ### s1n Linux implant delivered through the Docker Engine API
 
-Four Ways to Stage One Implant: s1n-1.5 Against an Exposed Docker API (report not yet published)
+[Four Ways to Stage One Implant: s1n-1.5 Against an Exposed Docker API](https://cyfar.ca/engagements/four-ways-to-stage-one-implant-s1n-15-against-an-exposed-docker-api)
 
 Actor page: [actors/four-ways-to-stage-one-implant-s1n-1-5-against-an-exposed-docker-api.md](./actors/four-ways-to-stage-one-implant-s1n-1-5-against-an-exposed-docker-api.md)
 
@@ -336,7 +336,7 @@ Actor page: [actors/nemesiis-part-4-of-4-stagerunner-a-loader-for-an-iis-backdoo
 
 ### WordPress loader that sends iPhones to exploit kits
 
-WordPress Theme Editor Used to Send iPhones to Exploit Kits (report not yet published)
+[WordPress Theme Editor Used to Send iPhones to Exploit Kits](https://cyfar.ca/engagements/wordpress-theme-editor-used-to-send-iphones-to-exploit-kits)
 
 Actor page: [actors/wordpress-iphone-exploit-kit-loader.md](./actors/wordpress-iphone-exploit-kit-loader.md)
 
