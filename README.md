@@ -28,6 +28,7 @@ Each rule traces back to a specific engagement on the blog. The report has the c
 - [NemesIIS Part 4 of 4: StageRunner, a Loader for an IIS Backdoor](./actors/nemesiis-part-4-of-4-stagerunner-a-loader-for-an-iis-backdoor.md)
 - [WordPress Theme Editor Used to Send iPhones to Exploit Kits](./actors/wordpress-iphone-exploit-kit-loader.md) (report not yet published)
 - [NemesIIS Worm Ransomware: Intact Files Until December 25th](./actors/nemesiis-worm-ransomware-intact-files-until-december-25th.md) (report not yet published)
+- [hcons: A SOCKS Proxy Kit for Windows, Linux and NetScaler](./actors/hcons-a-socks-proxy-kit-for-windows-linux-and-netscaler.md) (report not yet published)
 
 ## What's in here
 
@@ -346,6 +347,21 @@ Actor page: [actors/wordpress-iphone-exploit-kit-loader.md](./actors/wordpress-i
 | `yara/wordpress-iphone-exploit-kit-loader.yar` | YARA | 1 (`lp-mount` or `pd-mount` block in theme files and database exports) |
 | `sigma/wordpress-iphone-exploit-kit-loader-theme-editor.yml` | Sigma | 1 (direct `POST` to the theme editor in the web server log) |
 | `sigma/wordpress-iphone-exploit-kit-loader-visitor-requests.yml` | Sigma | 1 (router script and report paths in a proxy log) |
+
+### hcons
+
+hcons: A SOCKS Proxy Kit for Windows, Linux and NetScaler (report not yet published)
+
+Actor page: [actors/hcons-a-socks-proxy-kit-for-windows-linux-and-netscaler.md](./actors/hcons-a-socks-proxy-kit-for-windows-linux-and-netscaler.md)
+
+| File | Type | Rules |
+|------|------|-------|
+| `suricata/hcons-socks-proxy-kit.rules` | Suricata | 2 (agent handshake headers, which need TLS inspection; the PowerShell stager's progress request over plain HTTP) |
+| `yara/hcons-socks-proxy-kit.yar` | YARA | 3 (Windows loader, agent on disk or in memory, Linux and FreeBSD installers and the files they write) |
+| `sigma/hcons-socks-proxy-kit-windows-process.yml` | Sigma | 1 (agent or loader start on Windows) |
+| `sigma/hcons-socks-proxy-kit-linux-process.yml` | Sigma | 1 (agent or watchdog start on Linux) |
+| `host/hcons-socks-proxy-kit.ps1` | Host | 1 read-only Windows triage script |
+| `host/hcons-socks-proxy-kit.sh` | Host | 1 read-only Linux triage script |
 
 ### NemesIIS worm ransomware
 

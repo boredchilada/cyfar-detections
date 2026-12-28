@@ -1,0 +1,168 @@
+name: hcons 1000973001 - agent handshake headers
+rule: alert http any any -> any any (msg:"CYFAR C2 hcons agent handshake headers"; flow:to_server,established; http.header_names; content:"|0d 0a|X-Hcons-Name|0d 0a|"; nocase; fast_pattern; content:"|0d 0a|X-Hcons-OS|0d 0a|"; nocase; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/hcons-a-socks-proxy-kit-for-windows-linux-and-netscaler.md; classtype:trojan-activity; priority:1; sid:1000973001; rev:1; metadata:created_at 2026_12_28, updated_at 2026_12_28;)
+tests:
+- name: Go agent handshake
+  class: malicious
+  provenance: derived
+  expected_sids:
+  - 1000973001
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 198.51.100.20
+    port: 80
+    method: GET
+    uri: /ws
+    host: panel.example.com
+    headers:
+      User-Agent: Go-http-client/1.1
+      Upgrade: websocket
+      Connection: Upgrade
+      Sec-WebSocket-Key: AAAAAAAAAAAAAAAAAAAAAA==
+      Sec-WebSocket-Version: '13'
+      X-Hcons-Name: host01
+      X-Hcons-Host: host01
+      X-Hcons-Domain: local
+      X-Hcons-OS: windows-amd64
+      X-Hcons-Version: 0.7.0
+- name: ARMv5 agent handshake without a version header
+  class: malicious
+  provenance: derived
+  expected_sids:
+  - 1000973001
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 198.51.100.20
+    port: 80
+    method: GET
+    uri: /ws
+    host: panel.example.com
+    headers:
+      User-Agent: hcons-armv5/1.0
+      Upgrade: websocket
+      Connection: Upgrade
+      Sec-WebSocket-Key: AAAAAAAAAAAAAAAAAAAAAA==
+      Sec-WebSocket-Version: '13'
+      X-Hcons-Name: host01
+      X-Hcons-Host: host01
+      X-Hcons-Domain: local
+      X-Hcons-OS: linux-armv5
+- name: lower-case header names behind an HTTP/2 to HTTP/1 proxy
+  class: edge
+  provenance: synthetic
+  expected_sids:
+  - 1000973001
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 198.51.100.20
+    port: 80
+    method: GET
+    uri: /ws
+    host: panel.example.com
+    headers:
+      User-Agent: Go-http-client/1.1
+      Upgrade: websocket
+      Connection: Upgrade
+      Sec-WebSocket-Key: AAAAAAAAAAAAAAAAAAAAAA==
+      Sec-WebSocket-Version: '13'
+      x-hcons-name: host01
+      x-hcons-host: host01
+      x-hcons-domain: local
+      x-hcons-os: windows-amd64
+      x-hcons-version: 0.7.0
+- name: other path, headers in another order
+  class: edge
+  provenance: synthetic
+  expected_sids:
+  - 1000973001
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 198.51.100.20
+    port: 80
+    method: GET
+    uri: /live
+    host: panel.example.com
+    headers:
+      X-Hcons-Version: 0.7.0
+      X-Hcons-OS: windows-amd64
+      X-Hcons-Domain: local
+      X-Hcons-Host: host01
+      X-Hcons-Name: host01
+      User-Agent: Go-http-client/1.1
+      Upgrade: websocket
+      Connection: Upgrade
+      Sec-WebSocket-Key: AAAAAAAAAAAAAAAAAAAAAA==
+      Sec-WebSocket-Version: '13'
+- name: renamed headers
+  class: edge
+  provenance: synthetic
+  out_of_scope: The rule keys on the header names
+  targets:
+  - suricata:1000973001
+  expected_sids: []
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 198.51.100.20
+    port: 80
+    method: GET
+    uri: /ws
+    host: panel.example.com
+    headers:
+      User-Agent: Go-http-client/1.1
+      Upgrade: websocket
+      Connection: Upgrade
+      Sec-WebSocket-Key: AAAAAAAAAAAAAAAAAAAAAA==
+      Sec-WebSocket-Version: '13'
+      X-Agent-Name: host01
+      X-Agent-OS: linux-amd64
+- name: ordinary WebSocket
+  class: benign
+  provenance: synthetic
+  near_miss: WebSocket upgrade on /ws
+  targets:
+  - suricata:1000973001
+  expected_sids: []
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 198.51.100.20
+    port: 80
+    method: GET
+    uri: /ws
+    host: chat.example.com
+    headers:
+      User-Agent: Go-http-client/1.1
+      Upgrade: websocket
+      Connection: Upgrade
+      Sec-WebSocket-Key: AAAAAAAAAAAAAAAAAAAAAA==
+      Sec-WebSocket-Version: '13'
+- name: name only in a header value
+  class: benign
+  provenance: synthetic
+  near_miss: header names inside a value
+  targets:
+  - suricata:1000973001
+  expected_sids: []
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 198.51.100.20
+    port: 80
+    method: GET
+    uri: /search
+    host: docs.example.com
+    headers:
+      X-Query: X-Hcons-Name X-Hcons-OS
+- name: one header only
+  class: benign
+  provenance: synthetic
+  near_miss: one of the two names
+  targets:
+  - suricata:1000973001
+  expected_sids: []
+  request:
+    client_ip: 10.0.0.5
+    server_ip: 198.51.100.20
+    port: 80
+    method: GET
+    uri: /
+    host: docs.example.com
+    headers:
+      X-Hcons-Name: test

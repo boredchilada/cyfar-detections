@@ -1,0 +1,68 @@
+rule: hcons-socks-proxy-kit-linux-process.yml
+cases:
+- name: systemd starts the agent
+  expect: true
+  class: malicious
+  provenance: derived
+  targets:
+  - sigma:hcons-socks-proxy-kit-linux-process
+  event:
+    Image: /usr/local/lib/hcons/hagent
+    CommandLine: /usr/local/lib/hcons/hagent -conf /usr/share/.hcons/d.conf -quiet
+- name: cron starts the watchdog
+  expect: true
+  class: malicious
+  provenance: derived
+  targets:
+  - sigma:hcons-socks-proxy-kit-linux-process
+  event:
+    Image: /bin/sh
+    CommandLine: /bin/sh /usr/lib/hcons/wd
+- name: restore copy run directly
+  expect: true
+  class: edge
+  provenance: synthetic
+  targets:
+  - sigma:hcons-socks-proxy-kit-linux-process
+  event:
+    Image: /usr/share/.hcons/hagent
+    CommandLine: /usr/share/.hcons/hagent -server wss://panel.example.com/
+- name: renamed agent with the hidden configuration
+  expect: true
+  class: edge
+  provenance: synthetic
+  targets:
+  - sigma:hcons-socks-proxy-kit-linux-process
+  event:
+    Image: /usr/bin/journal
+    CommandLine: /usr/bin/journal -conf /usr/share/.hcons/d.conf -quiet
+- name: real journald
+  expect: false
+  class: benign
+  provenance: synthetic
+  targets:
+  - sigma:hcons-socks-proxy-kit-linux-process
+  near_miss: name the unit imitates
+  event:
+    Image: /usr/lib/systemd/systemd-journald
+    CommandLine: /usr/lib/systemd/systemd-journald
+- name: other agent with a conf flag
+  expect: false
+  class: benign
+  provenance: synthetic
+  targets:
+  - sigma:hcons-socks-proxy-kit-linux-process
+  near_miss: same flags
+  event:
+    Image: /opt/agent/agentd
+    CommandLine: /opt/agent/agentd -conf /etc/agent/d.conf -quiet
+- name: other program called hagent
+  expect: false
+  class: benign
+  provenance: synthetic
+  targets:
+  - sigma:hcons-socks-proxy-kit-linux-process
+  near_miss: same program name
+  event:
+    Image: /opt/ha/hagent
+    CommandLine: /opt/ha/hagent --status
