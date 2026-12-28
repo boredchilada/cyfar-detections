@@ -94,3 +94,26 @@ cases:
   event:
     Image: C:\Tools\WinDiag\WinDiag.exe
     CommandLine: C:\Tools\WinDiag\WinDiag.exe
+- name: loader saved as v.exe, version details name wincomp.exe
+  expect: true
+  class: edge
+  provenance: synthetic
+  targets:
+  - sigma:hcons-socks-proxy-kit-windows-process
+  event:
+    Image: C:\Windows\Temp\v.exe
+    CommandLine: C:\Windows\Temp\v.exe
+    OriginalFileName: wincomp.exe
+    Description: Windows Component
+- name: v.exe with other version details
+  expect: false
+  class: benign
+  provenance: synthetic
+  targets:
+  - sigma:hcons-socks-proxy-kit-windows-process
+  near_miss: same file name, other product
+  event:
+    Image: C:\Windows\Temp\v.exe
+    CommandLine: C:\Windows\Temp\v.exe
+    OriginalFileName: viewer.exe
+    Description: Viewer

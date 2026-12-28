@@ -3,7 +3,8 @@ id: 5d1f0b7a-93c4-4e62-8f1b-0a7c2d9e4b61
 status: experimental
 description: >-
   Detects an hcons agent running as the fake Windows service WdiDiagHost, its FrameworkHost.exe copy under ProgramData,
-  the install step the PowerShell stager starts from C:\Windows\Temp, or the loader restarting itself with --hx-init.
+  the install step the PowerShell stager starts from C:\Windows\Temp, the loader restarting itself with --hx-init, or the
+  loader's false version details (wincomp.exe, "Windows Component"), whatever the file is called on disk.
 author: Cyfar
 date: 2026-12-28
 references:
@@ -23,6 +24,9 @@ detection:
     CommandLine|contains: '--install'
   selection_loader:
     CommandLine|contains: '--hx-init'
+  selection_loader_version:
+    OriginalFileName: 'wincomp.exe'
+    Description: 'Windows Component'
   condition: 1 of selection_*
 falsepositives:
   - None known. The Windows Diagnostic services are named WdiServiceHost and WdiSystemHost and run in svchost.exe
