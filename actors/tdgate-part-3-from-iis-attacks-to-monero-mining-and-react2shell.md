@@ -1,6 +1,6 @@
 # TDGate Part 3: From IIS Attacks to Monero Mining and React2Shell
 
-Report not yet published.
+Report: [TDGate Part 3: From IIS Attacks to Monero Mining and React2Shell](https://cyfar.ca/engagements/tdgate-part-3-from-iis-attacks-to-monero-mining-and-react2shell)
 
 Earlier TDGate coverage: [Part 1](./self-deleting-after-c2-check-in-tdgate-delivery-commands-targeting-ivanti.md) and [Part 2](./tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.md).
 

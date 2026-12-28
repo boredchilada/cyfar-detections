@@ -9,7 +9,7 @@ Each rule traces back to a specific engagement on the blog. The report has the c
 - [Ten Operators, One Ivanti Sentry Command-Injection Endpoint](./actors/ten-operators-one-ivanti-sentry-command-injection-endpoint.md)
 - [Self-Deleting After C2 Check-In: TDGate Delivery Commands Targeting Ivanti Sentry CVE-2026-10520](./actors/self-deleting-after-c2-check-in-tdgate-delivery-commands-targeting-ivanti.md)
 - [TDGate's Operator Server, C2 Rotations, and Shared NemesIIS Sources](./actors/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.md)
-- [TDGate Part 3: From IIS Attacks to Monero Mining and React2Shell](./actors/tdgate-part-3-from-iis-attacks-to-monero-mining-and-react2shell.md) (report not yet published)
+- [TDGate Part 3: From IIS Attacks to Monero Mining and React2Shell](./actors/tdgate-part-3-from-iis-attacks-to-monero-mining-and-react2shell.md)
 - [Self-Blocking Docker API Abuse Delivers the VoidLink DDoS-for-Hire Botnet](./actors/self-blocking-docker-api-abuse-delivers-the-voidlink-ddos-for-hire-botnet.md)
 - [Cross-Service Credential Replay: Operator Targets Hypervisor Using Harvested LLM Endpoint Secrets](./actors/cross-service-credential-replay-operator-targets-hypervisor-using-harvested-llm.md)
 - [n4d/NadMesh: C2-Coordinated Propagation System Weaponizes MCP](./actors/n4dnadmesh-c2-coordinated-propagation-system-weaponizes-mcp.md)
@@ -105,7 +105,7 @@ Part 2 also extends these Part 1 artifacts, which stay in the Part 1 files and a
 
 ### TDGate Part 3: infected servers
 
-TDGate Part 3: From IIS Attacks to Monero Mining and React2Shell (report not yet published)
+[TDGate Part 3: From IIS Attacks to Monero Mining and React2Shell](https://cyfar.ca/engagements/tdgate-part-3-from-iis-attacks-to-monero-mining-and-react2shell)
 
 Actor page: [actors/tdgate-part-3-from-iis-attacks-to-monero-mining-and-react2shell.md](./actors/tdgate-part-3-from-iis-attacks-to-monero-mining-and-react2shell.md)
 
