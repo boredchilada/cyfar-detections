@@ -26,7 +26,16 @@ cases:
   - sigma:hcons-socks-proxy-kit-windows-process
   event:
     Image: C:\Windows\Temp\hx_1a2b3c.exe
-    CommandLine: '"C:\Windows\Temp\hx_1a2b3c.exe" --hx-init'
+    CommandLine: '"C:\Windows\Temp\hx_1a2b3c.exe"'
+- name: loader switch that this build accepts but does not use
+  expect: true
+  class: edge
+  provenance: synthetic
+  targets:
+  - sigma:hcons-socks-proxy-kit-windows-process
+  event:
+    Image: C:\Windows\Temp\v.exe
+    CommandLine: '"C:\Windows\Temp\v.exe" --hx-init'
 - name: service started from another folder
   expect: true
   class: edge

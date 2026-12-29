@@ -55,7 +55,7 @@ foreach ($name in 'WdiDiagHost', 'WinDiag') {
 }
 
 # 4. Scheduled tasks and running programs.
-$marker = 'NetFramework\\(Framework\\FrameworkHost|WinDiag)\.exe|WdiDiagHost|--hx-init|\\hx_[0-9a-z]+\.exe|Windows_(http|service)ag|telemetrys\.app|telemetrie\.live|windowsping\.com'
+$marker = 'NetFramework\\(Framework\\FrameworkHost|WinDiag)\.exe|WdiDiagHost|--hx-init|[\\/]hx_[0-9a-z]+\.exe|[\\/]Temp[\\/]v\.exe|Windows_(http|service)ag|telemetrys\.app|telemetrie\.live|windowsping\.com|twtelemetrys\.com'
 try {
     foreach ($task in @(Get-ScheduledTask -ErrorAction Stop)) {
         foreach ($action in $task.Actions) {
@@ -65,19 +65,19 @@ try {
 } catch { Missed "scheduled tasks: $($_.Exception.Message)" }
 try {
     foreach ($p in @(Get-CimInstance Win32_Process -ErrorAction Stop)) {
-        if ($p.ProcessId -ne $PID -and $p.CommandLine -match $marker) { "REVIEW process $($p.ProcessId) $($p.Name): $($p.CommandLine)" }
+        if ($p.ProcessId -ne $PID -and "$($p.ExecutablePath) $($p.CommandLine)" -match $marker) { "REVIEW process $($p.ProcessId) $($p.ExecutablePath): $($p.CommandLine)" }
     }
 } catch { Missed "processes: $($_.Exception.Message)" }
 
 # 5. Live connections and recent lookups. These can show an agent that exists only in memory.
-$addresses = '143.246.211.95', '51.146.240.30', '132.243.166.7', '64.204.80.111'
+$addresses = '143.246.211.95', '51.146.240.30', '132.243.166.7', '64.204.80.111', '37.1.223.155'
 try {
     foreach ($c in @(Get-NetTCPConnection -ErrorAction Stop | Where-Object { $addresses -contains $_.RemoteAddress })) {
         Found "connection to $($c.RemoteAddress):$($c.RemotePort) from process $($c.OwningProcess) $((Get-Process -Id $c.OwningProcess -ErrorAction SilentlyContinue).ProcessName)"
     }
 } catch { Missed "network connections: $($_.Exception.Message)" }
 try {
-    foreach ($d in @(Get-DnsClientCache -ErrorAction Stop | Where-Object { $_.Entry -match '(^|\.)(telemetrys\.app|telemetrie\.live|windowsping\.com)$' })) { Found "recent lookup of $($d.Entry)" }
+    foreach ($d in @(Get-DnsClientCache -ErrorAction Stop | Where-Object { $_.Entry -match '(^|\.)(telemetrys\.app|telemetrie\.live|windowsping\.com|twtelemetrys\.com)$' })) { Found "recent lookup of $($d.Entry)" }
 } catch { Missed "DNS cache: $($_.Exception.Message)" }
 
 "RESULT findings=$found not_checked=$missed"
