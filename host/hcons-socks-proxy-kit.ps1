@@ -70,7 +70,7 @@ try {
 } catch { Missed "processes: $($_.Exception.Message)" }
 
 # 5. Live connections and recent lookups. These can show an agent that exists only in memory.
-$addresses = '143.246.211.95', '51.146.240.30', '132.243.166.7', '64.204.80.111', '37.1.223.155'
+$addresses = '143.246.211.95', '51.146.240.30', '132.243.166.7', '64.204.80.111', '130.94.36.117', '37.1.223.155'
 try {
     foreach ($c in @(Get-NetTCPConnection -ErrorAction Stop | Where-Object { $addresses -contains $_.RemoteAddress })) {
         Found "connection to $($c.RemoteAddress):$($c.RemotePort) from process $($c.OwningProcess) $((Get-Process -Id $c.OwningProcess -ErrorAction SilentlyContinue).ProcessName)"

@@ -35,7 +35,7 @@ if [ -z "$R" ]; then
 	done
 	if command -v ss >/dev/null 2>&1; then
 		if all=$(ss -tnp 2>/dev/null); then
-			out=$(printf '%s\n' "$all" | grep -E '(^|[[:space:]:[])(143\.246\.211\.95|51\.146\.240\.30|132\.243\.166\.7|64\.204\.80\.111|37\.1\.223\.155)\]?:[0-9]')
+			out=$(printf '%s\n' "$all" | grep -E '(^|[[:space:]:[])(143\.246\.211\.95|51\.146\.240\.30|132\.243\.166\.7|64\.204\.80\.111|130\.94\.36\.117|37\.1\.223\.155)\]?:[0-9]')
 			[ -z "$out" ] || hit "connection $out"
 		else
 			miss 'network connections: ss failed'
