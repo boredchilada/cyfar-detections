@@ -24,6 +24,18 @@ cases:
       cs-method: "GET"
       cs-uri-stem: "/admin/filemanagerupload.php"
       cs-uri-query: "folder=images"
+  - name: command sent with GET to the first, plain file manager (recorded shape)
+    expect: true
+    event:
+      cs-method: "GET"
+      cs-uri-stem: "/wp-content/uploads/filemanagerab12cd.php"
+      cs-uri-query: "cmd=id%20-un"
+  - name: cmd parameter on a file with another name
+    expect: false
+    event:
+      cs-method: "GET"
+      cs-uri-stem: "/tools/console.php"
+      cs-uri-query: "cmd=status"
   - name: version check (recorded shape)
     expect: true
     event:

@@ -4,7 +4,7 @@ status: experimental
 description: >-
   Detects requests to the SILASLOIT PHP file manager, and to the smaller file manager served before it, in a
   web server access log: any POST to the file name (filemanager plus six random characters, with r_ in front
-  in the web root), that file name with a ping, version, check, action or numeric cb parameter, or a
+  in the web root), that file name with a ping, version, check, action, command or numeric cb parameter, or a
   SILASLOIT command sent with GET to any file. The GET form puts the whole command in the log. A POST body is
   not in an access log, so a renamed file manager used only with POST is missed. The patterns also match a
   field that holds the whole URL.
@@ -18,7 +18,7 @@ detection:
   selection_name:
     cs-uri-stem|re: '/(r_)?filemanager[a-z0-9]{6}\.php($|\?)'
   selection_param:
-    cs-uri-query|re: '(^|[?&])(ping=1|v=1|r=1|cb=[0-9]+|a=(cmd|ls|read|info|search|save|newfile|mkdir|upload|ren|copy|del|chmod|zip|unzip|wpadmin))(&|$)'
+    cs-uri-query|re: '(^|[?&])(ping=1|v=1|r=1|cb=[0-9]+|cmd=[^&]*|a=(cmd|ls|read|info|search|save|newfile|mkdir|upload|ren|copy|del|chmod|zip|unzip|wpadmin))(&|$)'
   selection_post:
     cs-method: 'POST'
   selection_command:
