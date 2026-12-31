@@ -1,4 +1,5 @@
 name: "Outbound TLS from server subnet to dynamic-DNS zones (C2 callback behavior)"
+unpublished: "this rule is not in suricata/*.rules; the fixture keeps its behavior tests until it is published or retired"
 
 # Behavioral rule: servers don't resolve or connect to dyndns hostnames.
 # A TLS handshake from a server subnet to a dyndns parent zone is a

@@ -1,7 +1,10 @@
 #!/bin/sh
 # Plants s1n artifacts in a throwaway ROOT and checks host/s1n-docker-api-implant.sh against it.
 # Usage: sh tests/host/test_s1n_host.sh [path/to/s1n-docker-api-implant.sh]
-# Needs only POSIX sh, mktemp, find and grep. Runs without root because ROOT points at a temp tree.
+# Needs only POSIX sh, mktemp, find and grep. The script under test exits 2 unless uid is 0, so run this as root.
+# To run it in a container as root with all capabilities dropped, no network and a read-only repository:
+#   docker run --rm --cap-drop ALL --security-opt no-new-privileges --network none --read-only --tmpfs /tmp \
+#     -v "$PWD:/repo:ro" debian:stable-slim sh /repo/tests/host/test_s1n_host.sh
 
 script="${1:-$(dirname "$0")/../../host/s1n-docker-api-implant.sh}"
 pass=0

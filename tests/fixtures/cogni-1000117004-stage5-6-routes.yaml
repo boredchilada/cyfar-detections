@@ -3,6 +3,7 @@ rule: >-
   alert http $HOME_NET any -> $EXTERNAL_NET any (msg:"CYFAR MALWARE cogni-cleaner Stage 6 module HTTP download request"; flow:established,to_server; http.method; content:"GET"; http.uri; content:"/download-"; startswith; nocase; fast_pattern; pcre:"/^\/download-(?:abe-payload|collector|nsm|cam-grab|cam-list|win-key|mac-key|linux-key|mac-clipwatcher)\/?(?:$|\?)/i"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/cogni-cleaner-wordpress-clickfix-etherhiding.md; classtype:trojan-activity; priority:1; sid:1000117004; rev:2; metadata:created_at 2026_11_24, updated_at 2026_12_12, deployment Egress;)
 tests:
   - name: "positive-download-collector-5000"
+    provenance: derived
     expected_sids: [1000117004]
     request:
       method: GET
@@ -14,6 +15,7 @@ tests:
       headers:
         User-Agent: Node.js Client
   - name: "positive-win-key-5056"
+    provenance: derived
     expected_sids: [1000117004]
     request:
       method: GET
@@ -61,6 +63,7 @@ tests:
       server_ip: 198.51.100.60
   # Expected design collision: exact /download-collector slug on an unrelated external host alerts across any port
   - name: "collision-unrelated-vendor-download-collector"
+    class: "suspicious"
     expected_sids: [1000117004]
     request:
       method: GET
@@ -72,6 +75,7 @@ tests:
       headers:
         User-Agent: VendorUpdater/2.1
   - name: "positive-mixed-case-path-with-trailing-slash-and-query"
+    class: "edge"
     expected_sids: [1000117004]
     request:
       method: GET
@@ -83,6 +87,7 @@ tests:
       headers:
         User-Agent: axios/1.13.2
   - name: "positive-upper-case-path"
+    class: "edge"
     expected_sids: [1000117004]
     request:
       method: GET
@@ -103,6 +108,7 @@ tests:
       headers:
         User-Agent: Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0
   - name: "negative-download-collector-longer-name"
+    near_miss: "download route whose last segment extends the collector name"
     expected_sids: []
     request:
       method: GET

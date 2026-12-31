@@ -51,7 +51,9 @@ tests/
   validate.py      Test runner: builds pcaps, replays through Suricata, checks SIDs
   benign_check.py  FP checker: runs all rules against the benign corpus
   craft_pcap.py    Generates pcaps from YAML specs
-  Dockerfile       Suricata 7.0 container for the runner
+  eve.py           Reads eve.json and decides whether the traffic was parsed (INVALID check)
+  suricata_config.py  The suricata.yaml shared by validate.py and benign_check.py
+  Dockerfile       Suricata 8.0.x container for the runner (pinned by digest)
 ```
 
 ## Current rules
@@ -440,7 +442,7 @@ Running `docker compose run --rm naming-check` from `tests/` enforces this stand
 
 The test runner validates every Suricata rule in two passes. First it runs `suricata -T` to confirm the rule parses without syntax errors. Then it generates a synthetic pcap from the fixture's HTTP request spec, replays it through Suricata, and checks `eve.json` for the expected alert SIDs. Positive tests confirm the rule fires on traffic that matches the detection. Negative tests send similar but benign traffic and confirm the rule stays quiet.
 
-Requires Docker. Builds a Suricata 7.0 container with scapy for pcap generation.
+Requires Docker. Builds a Suricata 8.0.8 container (pinned by image digest in `tests/Dockerfile`) with scapy for pcap generation. The validator's `suricata.yaml` sets the stock 100 KiB libhtp request-body limit and defines the standard address groups such as `$HTTP_SERVERS`. A case that never produces an app-layer event for its protocol is reported `INVALID` and fails the run, because a quiet result on unparsed traffic proves nothing.
 
 ```bash
 cd tests
@@ -479,6 +481,8 @@ tests:
 ```
 
 Fixtures for protocols other than HTTP replace the request fields with raw client bytes: `raw` for text and `raw_hex` for binary payloads. The NetScaler DNS and TLS fixtures use `raw_hex` to send a DNS query over TCP and a TLS ClientHello. `dialog_hex` is a list of `client` and `server` payloads in hex, for rules that read the server's bytes. An optional `parsed` entry in a test case names an `http` or `tls` event and the field values it must have, which proves that Suricata parsed the traffic of a silent case.
+
+Request bodies can be padded without storing the padding. `body_pad: {byte: "41", count: 40000}` appends 40,000 `0x41` bytes to the body (`where: start` puts them before it), and the crafter splits every request into 1,400-byte TCP segments. A case that deliberately has no HTTP event (an encrypted stream sent to a rule that inspects HTTP) names the protocol it does produce with `app_proto: tls`, or `app_proto: none`, and must give an `app_proto_reason`. For TLS, a ClientHello counts as parsed only when the TLS parser accepted it: the validator adds a canary rule (SID 1999000100) and removes its alert from the results. A TLS app-layer anomaly (for example `INVALID_SNI_LENGTH`) also makes a case `INVALID` unless the case lists it in `tls_anomalies` with a non-blank `tls_anomalies_reason`.
 
 If you write your own Suricata rules, you can add a fixture and run the same validator to test them.
 
@@ -533,9 +537,11 @@ cases:
 `tests/yara/yara_validate.py` compiles the rule files named by each fixture and matches them against small byte strings that it builds in memory. Each fixture file in `tests/yara/fixtures/*.yml` names its rule files with `rules:` (a glob under `yara/`; without it, `yara/tdgate*.yar`). Each case lists the rule names that must match; an empty list means no rule in those files may match. The cases cover loaders, webshells, plugins and persistence files in their plain and wrapped forms, synthetic binary headers, and benign files that must stay quiet. Nothing is executed and no sample is needed.
 
 ```bash
-pip install yara-python pyyaml
-python3 tests/yara/yara_validate.py    # from the repository root; exits 1 if any case fails
+docker compose build yara-validator   # python:3.12-slim by digest, yara-python 4.5.4, PyYAML 6.0.4
+docker compose run --rm yara-validator # from tests/; exits 1 if any case fails
 ```
+
+Without Docker: `pip install yara-python==4.5.4 pyyaml` and `python3 tests/yara/yara_validate.py` from the repository root.
 
 Set `RULES_ROOT` to point the runner at another checkout of the rules.
 
@@ -570,6 +576,39 @@ Optional case fields: `encoding: utf-16le` (saves the text as UTF-16LE with a by
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests\host\tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.Tests.ps1
 ```
+
+## Test matrix
+
+<!-- matrix-definition -->
+
+The matrix shows what each rule does on four kinds of input. Every rule gets cases in all four classes.
+
+| Class | Input | What the rule does |
+|---|---|---|
+| `malicious` | Traffic, files or events the rule exists to catch. | Fires. |
+| `suspicious` | Look-alike activity the rule can also hit. | Follows the engagement manifest: fires, stays quiet, or none is known. |
+| `benign` | Near-miss normal activity. | Stays quiet. |
+| `edge` | Evasion and boundary variants of malicious input. | Fires. A quiet edge case needs an `out_of_scope` reason and does not count. |
+
+Labels go on the cases in the existing fixture files: `class`, `provenance`, `targets` (the rules a case counts for), `near_miss`, `out_of_scope`, `covered_by`. A case with no `class` gets a default from its expectation. A targeted case that fires is `malicious`, and one that stays quiet is `benign`. The rule-level facts (what the rule does on look-alikes, and a public `validation_note`) sit in `tests/matrix/<engagement>.yml`. `tests/matrix/TEMPLATE.yml` and `tests/matrix/README.md` give the fields and an example.
+
+The pass bar depends on the rule category in the rule's message, name or title.
+
+- `EXPLOIT`, `MALWARE`, `C2`, `ATTACK`: every malicious case and every in-scope edge case fires, every benign case stays quiet, and each class has at least one targeted case, including an edge case that fires.
+- `POLICY`, `HUNTING`: documented benign activity may fire. Each such case is `suspicious`. At least one `near_miss` benign case must stay quiet.
+- Sigma: one `suspicious` case for each entry in `falsepositives:` that says more than "None expected".
+
+A cell is `PASS`, `FAIL`, `INVALID` (the engine never parsed the traffic, so a quiet result proves nothing), `MISSING` (a required class has no targeted case), or `UNVERIFIED` (the input was not available). A YARA rule's `malicious` cell is `UNVERIFIED` until a run against the real sample exists. Synthetic YARA cases are `edge` cases and never replace it.
+
+```
+bash tests/run_matrix.sh --post <engagement-slug>      # one engagement, fails on anything missing
+bash tests/run_matrix.sh --ci --changed origin/main..HEAD
+bash tests/run_matrix.sh --release --post <slug>       # also fails on UNVERIFIED; needs a clean tree and a captured or derived malicious case per rule
+```
+
+The runner needs Docker and Python 3 with PyYAML. It builds the Suricata, YARA and Sigma test images from the pinned bases, runs the host scripts in two lanes (Lane A: a container with no network and no capabilities, against a planted text tree; Lane B: a Kata container on the analysis host, against benign stand-in processes, for the checks that need live processes or the script's own paths; set `MATRIX_REMNUX_SSH` and `MATRIX_REMNUX_WORK`, otherwise Lane B cases show `UNVERIFIED`), prints a rule-by-class table per format, and writes `tests/output/<run-id>/matrix-receipt.json` with the commit, the SHA-256 of each rule file and the engine versions. A repository lint runs with it: no executable files, no stray hashes, no private strings, no oversize fixtures. `bash tests/matrix/install-hooks.sh` installs a pre-push hook that runs the matrix for the engagements a push touches.
+
+A pass means the rule behaves as labelled on these inputs and these engine versions. It does not measure coverage in the wild. Sigma rules run on SQLite semantics, so a rule that passes can still behave differently in a vendor backend.
 
 ## Provenance
 

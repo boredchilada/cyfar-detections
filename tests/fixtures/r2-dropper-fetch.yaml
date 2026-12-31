@@ -1,4 +1,5 @@
 name: "Cloudflare R2 dropper fetch - DNS and TLS detection"
+unpublished: "these rules are not in suricata/*.rules; the fixture keeps their behavior tests until they are published or retired"
 
 # Two rules:
 # 1. IOC-specific: exact R2 bucket from this engagement

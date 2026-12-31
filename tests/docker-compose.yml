@@ -10,6 +10,11 @@ services:
     volumes:
       - ./benign-corpus:/validator/benign-corpus:ro
       - ../suricata:/validator/suricata:ro
+  yara-validator:
+    build: ./yara
+    image: cyfar-detections-yara
+    volumes:
+      - ..:/repo:ro
   sigma-validator:
     build: ./sigma
     image: cyfar-detections-sigma

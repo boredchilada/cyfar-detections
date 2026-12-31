@@ -870,8 +870,10 @@ tests:
   # known limit: TLS on 2376 is opaque without decryption
   - name: limit-tls-2376
     expected_sids: []
+    app_proto: tls
+    app_proto_reason: "TLS to port 2376 is opaque to the HTTP rule; the ClientHello must parse as TLS"
     request:
-      raw_hex: 16030100310100002d03030000000000000000000000000000000000000000000000000000000000000000000002002f01000002ff01
+      raw_hex: 160301002f0100002b03030000000000000000000000000000000000000000000000000000000000000000000002002f01000000
       port: 2376
       client_ip: 203.0.113.7
 

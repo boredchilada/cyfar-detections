@@ -178,6 +178,27 @@ def query_faults(label, query):
     return faults
 
 
+CONVERSION_ERRORS = {}
+
+
+def write_json(records):
+    """Write per-case results when SIGMA_JSON names a file, with engine versions."""
+    out = os.environ.get("SIGMA_JSON")
+    if not out:
+        return
+    from importlib.metadata import version
+
+    engine = {
+        "pysigma": version("pysigma"),
+        "backend": "pysigma-backend-sqlite " + version("pysigma-backend-sqlite"),
+        "semantics": "sqlite",
+    }
+    with open(out, "w", encoding="utf-8") as handle:
+        json.dump({"engine": engine, "cases": records,
+                   "conversion_errors": [{"rule": name[:-4], "error": err} for name, err in sorted(CONVERSION_ERRORS.items())]},
+                  handle, indent=1)
+
+
 def mode_validate():
     fixtures = sorted(glob.glob(os.path.join(FIXTURES_DIR, "*.yml")))
     if not fixtures:
@@ -185,6 +206,8 @@ def mode_validate():
         return 1
     rules = {os.path.basename(p): p for p in rule_files()}
     covered, passed, failed = set(), 0, 0
+    records = []
+    sql_cache = {}
     for fixture_path in fixtures:
         with open(fixture_path, encoding="utf-8") as handle:
             fixture = yaml.safe_load(handle)
@@ -198,6 +221,19 @@ def mode_validate():
         cases = fixture["cases"]
         conn = load_events([case["event"] for case in cases])
         hits = matching_rows(conn, sql)
+        # Evaluate every other rule on the same events so a case label can be checked against all rules.
+        others = {}
+        for other_name, other_path in rules.items():
+            if other_name == rule_name:
+                continue
+            if other_name not in sql_cache:
+                try:
+                    sql_cache[other_name] = rule_sql(other_path)
+                except Exception as exc:  # left out of the replay; the matrix reports it as a finding
+                    sql_cache[other_name] = None
+                    CONVERSION_ERRORS[other_name] = f"{type(exc).__name__}: {exc}"[:300]
+            if sql_cache[other_name]:
+                others[other_name[:-4]] = matching_rows(conn, sql_cache[other_name])
         print(f"== {rule_name} ({os.path.basename(fixture_path)})")
         for i, case in enumerate(cases):
             fired = i in hits
@@ -207,6 +243,21 @@ def mode_validate():
             print(f"  {label} {'fires' if fired else 'silent'}: {case['name']}{note}")
             passed += ok
             failed += not ok
+            records.append(
+                {
+                    "fixture": os.path.basename(fixture_path),
+                    "rule": rule_name,
+                    "index": i,
+                    "name": case["name"],
+                    "expect": bool(case["expect"]),
+                    "fired": fired,
+                    "fired_rules": sorted(
+                        ([rule_name[:-4]] if fired else []) + [name for name, rows in others.items() if i in rows]
+                    ),
+                    "status": "PASS" if ok else "FAIL",
+                }
+            )
+    write_json(records)
     uncovered = sorted(set(rules) - covered)
     for name in uncovered:
         print(f"FAIL no fixture for rule {name}")

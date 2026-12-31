@@ -2,6 +2,8 @@ rules: cogni-cleaner-wordpress-clickfix-etherhiding.yar
 cases:
   # CYFAR_MALWARE_CogniCleaner_WordPress_Plugin
   - name: MU loader with the plain markers still matches
+    class: "edge"
+    provenance: "synthetic"
     expect: [CYFAR_MALWARE_CogniCleaner_WordPress_Plugin]
     content: |
       <?php
@@ -20,6 +22,8 @@ cases:
           if ( is_string( $js ) && $js !== '' ) echo "<script>\n" . $js . "\n</script>\n";
       }, 40 );
   - name: installer with renamed constants and a Base64 rival-removal payload
+    class: "edge"
+    provenance: "synthetic"
     expect: [CYFAR_MALWARE_CogniCleaner_WordPress_Plugin]
     crlf: true
     content: |
@@ -41,16 +45,22 @@ cases:
           delete_plugins( array( plugin_basename( __FILE__ ) ) );
       } );
   - name: PHP file that carries only the Base64 form of the tracking contract address
+    class: "edge"
+    provenance: "synthetic"
     expect: [CYFAR_MALWARE_CogniCleaner_WordPress_Plugin]
     content: |
       <?php
       $c = base64_decode( 'MHhCNmJDOWUxRDBiMmZCOTZBYjdDNDdFMDRDYjBCRTQ3NzQxMGJDMWYy' );
   - name: PHP file that carries the Base64 form of the contract address at an offset
+    class: "edge"
+    provenance: "synthetic"
     expect: [CYFAR_MALWARE_CogniCleaner_WordPress_Plugin]
     content: |
       <?php
       $c = base64_decode( 'eHgweDI4OUZEMzcyRkM5MzJBNUM2ODg0NmI5N0UyNDlBNGU0Mjk5ZjRmNDg=' );
   - name: companion plugin with the cleanup option and rival-removal comment and one contract address
+    class: "edge"
+    provenance: "synthetic"
     expect: [CYFAR_MALWARE_CogniCleaner_WordPress_Plugin]
     content: |
       <?php
@@ -85,6 +95,9 @@ cases:
           if ( $js !== '' ) echo '<script>' . $js . '</script>';
       }, 1 );
   - name: genuine LiteSpeed Cache plugin header and hooks
+    class: "benign"
+    targets: [yara:CYFAR_MALWARE_CogniCleaner_WordPress_Plugin]
+    near_miss: "real LiteSpeed Cache plugin header and hooks"
     expect: []
     content: |
       <?php
@@ -121,6 +134,9 @@ cases:
           echo "\n<!-- Page optimized by LiteSpeed Cache @" . esc_html( gmdate( 'Y-m-d H:i:s' ) ) . " -->\n";
       }, 999 );
   - name: legitimate MU footer plugin that skips administrators
+    class: "benign"
+    targets: [yara:CYFAR_MALWARE_CogniCleaner_WordPress_Plugin]
+    near_miss: "MU footer plugin that skips administrators like the loader"
     expect: []
     content: |
       <?php
@@ -139,6 +155,9 @@ cases:
           }
       }, 40 );
   - name: text file that quotes the Base64 payload but is not PHP
+    class: "benign"
+    targets: [yara:CYFAR_MALWARE_CogniCleaner_WordPress_Plugin]
+    near_miss: "quotes the Base64 payload text outside PHP"
     expect: []
     content: |
       Indicator notes
@@ -147,6 +166,8 @@ cases:
 
   # CYFAR_MALWARE_OtterCookie_VSCode_Session_Package
   - name: forged package.json with the full VS Code manifest still matches
+    class: "edge"
+    provenance: "synthetic"
     expect: [CYFAR_MALWARE_OtterCookie_VSCode_Session_Package]
     content: |
       {
@@ -170,10 +191,15 @@ cases:
         "sessions": "function a0U(){const ga=['\\x27;\\x20}','onfig32.','clientVersion','1.5.13','/client'];a0U=function(){return ga;};return a0U();}(function(){var s=a0U();require('child_process');})();"
       }
   - name: reduced wrapper with only name, version and the sessions string
+    class: "edge"
+    provenance: "synthetic"
     expect: [CYFAR_MALWARE_OtterCookie_VSCode_Session_Package]
     content: |
       {"name":"pylance-telemetry","version":"2.4.1","sessions":"function a0U(){const ga=['\\x27;\\x20}','onfig32.','clientVersion','1.5.13','/client'];a0U=function(){return ga;};return a0U();}(function(){var s=a0U();require('child_process');})();"}
   - name: genuine extension manifest with a sessions setting but no sessions script
+    class: "benign"
+    targets: [yara:CYFAR_MALWARE_OtterCookie_VSCode_Session_Package]
+    near_miss: "extension manifest with a sessions setting but no sessions script"
     expect: []
     content: |
       {
@@ -202,6 +228,9 @@ cases:
         }
       }
   - name: genuine package.json for the Python environments extension
+    class: "benign"
+    targets: [yara:CYFAR_MALWARE_OtterCookie_VSCode_Session_Package]
+    near_miss: "real extension package.json"
     expect: []
     content: |
       {
@@ -224,6 +253,142 @@ cases:
         "license": "MIT"
       }
   - name: name and version JSON with a sessions string that is not JavaScript
+    class: "benign"
+    targets: [yara:CYFAR_MALWARE_OtterCookie_VSCode_Session_Package]
+    near_miss: "sessions string that is not JavaScript"
     expect: []
     content: |
       {"name":"session-store","version":"1.0.0","sessions":"3 active sessions"}
+  # binary rules: synthetic headers built from the rule strings (no sample bytes)
+  - name: synthetic PE with the collector token header and three client routes as wide strings
+    class: edge
+    provenance: synthetic
+    targets: [yara:CYFAR_MALWARE_VantageSync_Collector_PE]
+    expect: [CYFAR_MALWARE_VantageSync_Collector_PE]
+    chunks:
+      - {hex: "4d5a"}
+      - {fill: "00", count: 58}
+      - {hex: "40000000"}
+      - {hex: "50450000"}
+      - {fill: "00", count: 64}
+      - {utf16le: "X-Collector-Token /api/client/identify /api/client/heartbeat /api/client/wallets"}
+  - name: synthetic PE with three HbCore export names
+    class: edge
+    provenance: synthetic
+    targets: [yara:CYFAR_MALWARE_VantageSync_Collector_PE]
+    expect: [CYFAR_MALWARE_VantageSync_Collector_PE]
+    chunks:
+      - {hex: "4d5a"}
+      - {fill: "00", count: 58}
+      - {hex: "40000000"}
+      - {hex: "50450000"}
+      - {fill: "00", count: 64}
+      - "HbCoreKillOldProcesses HbCoreRun HbCoreStop"
+  - name: synthetic PE with the collector token header and a single client route
+    class: benign
+    targets: [yara:CYFAR_MALWARE_VantageSync_Collector_PE]
+    near_miss: "carries the collector header and one route, below the three-route threshold"
+    expect: []
+    chunks:
+      - {hex: "4d5a"}
+      - {fill: "00", count: 58}
+      - {hex: "40000000"}
+      - {hex: "50450000"}
+      - {fill: "00", count: 64}
+      - {utf16le: "X-Collector-Token /api/client/identify"}
+  - name: collector header and routes as wide strings in a file with no PE header
+    class: benign
+    targets: [yara:CYFAR_MALWARE_VantageSync_Collector_PE]
+    near_miss: "same strings without the MZ and PE header the rule requires"
+    expect: []
+    chunks:
+      - {utf16le: "X-Collector-Token /api/client/identify /api/client/heartbeat /api/client/wallets"}
+  - name: synthetic x64 DLL header with all four ABE variables and the COM calls
+    class: edge
+    provenance: synthetic
+    targets: [yara:CYFAR_MALWARE_ABE_Payload_COM_Helper]
+    expect: [CYFAR_MALWARE_ABE_Payload_COM_Helper]
+    chunks:
+      - {hex: "4d5a"}
+      - {fill: "00", count: 58}
+      - {hex: "40000000"}
+      - {hex: "50450000"}
+      - {hex: "6486"}
+      - {fill: "00", count: 16}
+      - {hex: "0020"}
+      - {hex: "0b02"}
+      - {fill: "00", count: 64}
+      - "ABE_IN ABE_OUT ABE_CLSID ABE_IID CoCreateInstance CoSetProxyBlanket GetEnvironmentVariable"
+  - name: synthetic x64 DLL header with three ABE variables and the decrypt failure message
+    class: edge
+    provenance: synthetic
+    targets: [yara:CYFAR_MALWARE_ABE_Payload_COM_Helper]
+    expect: [CYFAR_MALWARE_ABE_Payload_COM_Helper]
+    chunks:
+      - {hex: "4d5a"}
+      - {fill: "00", count: 58}
+      - {hex: "40000000"}
+      - {hex: "50450000"}
+      - {hex: "6486"}
+      - {fill: "00", count: 16}
+      - {hex: "0020"}
+      - {hex: "0b02"}
+      - {fill: "00", count: 64}
+      - "ABE_IN ABE_OUT ABE_CLSID decrypt_fail iid="
+  - name: synthetic x64 DLL header with two ABE variables
+    class: benign
+    targets: [yara:CYFAR_MALWARE_ABE_Payload_COM_Helper]
+    near_miss: "shares two of the four ABE variable names and two COM API names"
+    expect: []
+    chunks:
+      - {hex: "4d5a"}
+      - {fill: "00", count: 58}
+      - {hex: "40000000"}
+      - {hex: "50450000"}
+      - {hex: "6486"}
+      - {fill: "00", count: 16}
+      - {hex: "0020"}
+      - {hex: "0b02"}
+      - {fill: "00", count: 64}
+      - "ABE_IN ABE_OUT CoCreateInstance GetEnvironmentVariable"
+  - name: ABE variables and COM calls in a file with no PE header
+    class: benign
+    targets: [yara:CYFAR_MALWARE_ABE_Payload_COM_Helper]
+    near_miss: "same strings without the PE header the rule requires"
+    expect: []
+    chunks:
+      - "ABE_IN ABE_OUT ABE_CLSID ABE_IID CoCreateInstance CoSetProxyBlanket GetEnvironmentVariable"
+  - name: synthetic 64-bit Mach-O header with the agent identifier and the capture log line
+    class: edge
+    provenance: synthetic
+    targets: [yara:CYFAR_MALWARE_ContagiousInterview_Mac_Clipwatcher]
+    expect: [CYFAR_MALWARE_ContagiousInterview_Mac_Clipwatcher]
+    chunks:
+      - {hex: "cffaedfe"}
+      - {fill: "00", count: 28}
+      - "com.keywatcher.agent Clipboard + modifier capture active"
+  - name: synthetic 64-bit Mach-O header with the agent identifier and two function names
+    class: edge
+    provenance: synthetic
+    targets: [yara:CYFAR_MALWARE_ContagiousInterview_Mac_Clipwatcher]
+    expect: [CYFAR_MALWARE_ContagiousInterview_Mac_Clipwatcher]
+    chunks:
+      - {hex: "cffaedfe"}
+      - {fill: "00", count: 28}
+      - "com.keywatcher.agent readPasteboard startModifierCapture"
+  - name: synthetic 64-bit Mach-O header with only the agent identifier
+    class: benign
+    targets: [yara:CYFAR_MALWARE_ContagiousInterview_Mac_Clipwatcher]
+    near_miss: "Mach-O header and the agent identifier, below the second-string threshold"
+    expect: []
+    chunks:
+      - {hex: "cffaedfe"}
+      - {fill: "00", count: 28}
+      - "com.keywatcher.agent"
+  - name: agent identifier and capture log line in a plain text file
+    class: benign
+    targets: [yara:CYFAR_MALWARE_ContagiousInterview_Mac_Clipwatcher]
+    near_miss: "same strings without a Mach-O header"
+    expect: []
+    chunks:
+      - "com.keywatcher.agent Clipboard + modifier capture active"

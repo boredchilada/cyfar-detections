@@ -11,4 +11,6 @@ CLAUDE.md
 .claude/
 
 # Windows triage test fixtures are created and removed at test time
-tests/host/_work-*/
+
+# Operator notes for the test matrix (approvals, internal references); never commit
+tests/matrix/internal.local.yml

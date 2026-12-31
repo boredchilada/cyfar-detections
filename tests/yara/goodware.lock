@@ -1,0 +1,93 @@
+{
+ "version": 1,
+ "sources": [
+  {
+   "id": "wp-litespeed-cache-6.5.2",
+   "format": "php",
+   "name": "LiteSpeed Cache (WordPress plugin)",
+   "version": "6.5.2",
+   "url": "https://downloads.wordpress.org/plugin/litespeed-cache.6.5.2.zip",
+   "archive_sha256": "64509d0a13072f8aea30efd83681b516ba70c05b4e187fa99533b8904cc9cd3f",
+   "tree_sha256": "0aabb0cfa3782c66350fccca836b569cd6779c3b3ad0d7ed70973269cd5f3a0c",
+   "files": 305,
+   "bytes": 3202671
+  },
+  {
+   "id": "wp-akismet-5.3.7",
+   "format": "php",
+   "name": "Akismet (WordPress plugin)",
+   "version": "5.3.7",
+   "url": "https://downloads.wordpress.org/plugin/akismet.5.3.7.zip",
+   "archive_sha256": "56173d4282dbb58265f54c721306ff6098c1816bed73e8a0441c32f985dda8b0",
+   "tree_sha256": "99ce1e6fb30118f5c401443b0cdfbab429fb2d41635e5089858a89201b3846aa",
+   "files": 38,
+   "bytes": 347310
+  },
+  {
+   "id": "wp-classic-editor-1.6.7",
+   "format": "php",
+   "name": "Classic Editor (WordPress plugin)",
+   "version": "1.6.7",
+   "url": "https://downloads.wordpress.org/plugin/classic-editor.1.6.7.zip",
+   "archive_sha256": "4b2b45b19c61f627ff8730222692a691023dea3435b35b8db95a2418b45ece65",
+   "tree_sha256": "0f0a2a26313cde2957645edc231f03df1234b6dd0caa8d4196c8fbff53c3bc7f",
+   "files": 6,
+   "bytes": 124414
+  },
+  {
+   "id": "npm-ethers-6.13.4",
+   "format": "js",
+   "name": "ethers (npm)",
+   "version": "6.13.4",
+   "url": "https://registry.npmjs.org/ethers/-/ethers-6.13.4.tgz",
+   "archive_sha256": "32aad3770eafe954d29bbb9fb44d16bddf1bb2c2d5c3b575a3ec5ca5b4fd8a1a",
+   "tree_sha256": "c8c3bd406329be01794c0cc8400299f6adfa169e91a699dffdd15ba8ad5bc3c6",
+   "files": 1274,
+   "bytes": 12624402
+  },
+  {
+   "id": "npm-lodash-4.17.21",
+   "format": "js",
+   "name": "lodash (npm)",
+   "version": "4.17.21",
+   "url": "https://registry.npmjs.org/lodash/-/lodash-4.17.21.tgz",
+   "archive_sha256": "6a087ac9e5702a0c9d60fbcd48696012646ec8df1491dea472b150e79fcaf804",
+   "tree_sha256": "64a185a6f87bbd584b9ae1444fe52b9afad2aa30f85e31ab58e9ab625f7f068f",
+   "files": 1054,
+   "bytes": 1412415
+  },
+  {
+   "id": "npm-express-4.21.2",
+   "format": "js",
+   "name": "express (npm)",
+   "version": "4.21.2",
+   "url": "https://registry.npmjs.org/express/-/express-4.21.2.tgz",
+   "archive_sha256": "fc43a91e7dc7affb53c6ad7123a4f35485ed3c45226ae7a3847b7738e783e008",
+   "tree_sha256": "ca9f662313fe3e9a66a4b64ae3e246e71c529c7f59203e60a4a30f9c1a116d2c",
+   "files": 16,
+   "bytes": 221226
+  },
+  {
+   "id": "python-embed-3.12.8-win64",
+   "format": "pe",
+   "name": "Python embeddable package for Windows (x64)",
+   "version": "3.12.8",
+   "url": "https://www.python.org/ftp/python/3.12.8/python-3.12.8-embed-amd64.zip",
+   "archive_sha256": "8d3f33be9eb810f23c102f08475af2854e50484b8e4e06275e937be61ce3d2fb",
+   "tree_sha256": "7955ecf6a1b333382848ec18a6329486e2cca9cadd196bfd3f3aa2b6f16447c3",
+   "files": 35,
+   "bytes": 22420574
+  },
+  {
+   "id": "go-1.23.4-darwin-arm64",
+   "format": "macho",
+   "name": "Go toolchain for macOS (arm64)",
+   "version": "1.23.4",
+   "url": "https://dl.google.com/go/go1.23.4.darwin-arm64.tar.gz",
+   "archive_sha256": "87d2bb0ad4fe24d2a0685a55df321e0efe4296419a9b3de03369dbe60b8acd3a",
+   "tree_sha256": "729fd4e73fdf8b2b85476d6b7a9438a461042d300295a61503bdebd6cced881d",
+   "files": 13261,
+   "bytes": 236088848
+  }
+ ]
+}

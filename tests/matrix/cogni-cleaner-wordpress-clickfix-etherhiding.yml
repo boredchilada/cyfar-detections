@@ -1,0 +1,75 @@
+# Rule-level facts for the cogni-cleaner engagement. Case-level labels live on the cases themselves.
+# suspicious.scope: fire = the rule fires on look-alike input and the suspicious cases show it;
+#                   quiet = look-alikes exist and the rule stays quiet on them;
+#                   none-known = no look-alike input is known; reason says what was checked.
+engagement: cogni-cleaner-wordpress-clickfix-etherhiding
+rules:
+  "suricata:1000117001":
+    suspicious:
+      scope: none-known
+      reason: No look-alike input is recorded. The rule keys on the kit's three AJAX action names.
+  "suricata:1000117002":
+    suspicious:
+      scope: none-known
+      reason: No look-alike input is recorded. The rule keys on the kit's contract addresses in an eth_call request.
+  "suricata:1000117003":
+    suspicious:
+      scope: none-known
+      reason: No look-alike input is recorded. The rule keys on the collector token header on a check-in route.
+  "suricata:1000117004":
+    suspicious:
+      scope: fire
+      reason: The download routes are short and generic, so unrelated software that serves a route with the same name also fires.
+  "suricata:1000117005":
+    suspicious:
+      scope: fire
+      reason: The wallet routes are short and generic, so unrelated software with a route of the same shape also fires.
+  "suricata:1000117006":
+    suspicious:
+      scope: none-known
+      reason: No look-alike input is recorded. The rule keys on the private endpoint names; public provider names are benign cases.
+  "suricata:1000117007":
+    suspicious:
+      scope: none-known
+      reason: No look-alike input is recorded. The rule keys on the kit's AJAX action names in the query string.
+  "yara:CYFAR_MALWARE_CogniCleaner_WordPress_Plugin":
+    goodware_formats: [php]
+    suspicious:
+      scope: none-known
+      reason: No look-alike input is recorded. Genuine LiteSpeed Cache and MU plugin text are benign cases.
+  "yara:CYFAR_MALWARE_VantageSync_Collector_PE":
+    goodware_formats: [pe]
+    suspicious:
+      scope: none-known
+      reason: No look-alike input is recorded. The rule keys on the collector header with routes, or the collector export names.
+  "yara:CYFAR_MALWARE_ABE_Payload_COM_Helper":
+    goodware_formats: [pe]
+    suspicious:
+      scope: none-known
+      reason: No look-alike input is recorded. The rule keys on the ABE environment variable names with the COM calls or the failure message.
+  "yara:CYFAR_MALWARE_ContagiousInterview_Mac_Clipwatcher":
+    goodware_formats: [macho]
+    suspicious:
+      scope: none-known
+      reason: No look-alike input is recorded. The rule keys on the agent identifier with the capture log line or function names.
+  "yara:CYFAR_MALWARE_OtterCookie_VSCode_Session_Package":
+    goodware_formats: [js]
+    suspicious:
+      scope: none-known
+      reason: No look-alike input is recorded. Genuine extension manifests are benign cases.
+  "sigma:cogni-cleaner-wordpress-clickfix-etherhiding-linux-autostart":
+    suspicious:
+      scope: fire
+      reason: A Node.js desktop tool that registers its own autostart entry fires the Node.js autostart selection.
+  "sigma:cogni-cleaner-wordpress-clickfix-etherhiding-node-rt":
+    suspicious:
+      scope: fire
+      reason: Administrative scripts in an unrelated folder named rt, and management tooling that starts node.exe through WMI with a --source= argument, also fire.
+  "sigma:cogni-cleaner-wordpress-clickfix-etherhiding-vantagesync-run":
+    suspicious:
+      scope: none-known
+      reason: No look-alike input is recorded. The rule's own false positive list says none are expected.
+  "host:cogni-cleaner-wordpress-clickfix-etherhiding.sh":
+    suspicious:
+      scope: fire
+      reason: The script also reports the ErrTraffic and LenAI overlay marker, which belongs to a different malware family on the same WordPress hosts.

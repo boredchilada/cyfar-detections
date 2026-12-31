@@ -1,4 +1,4 @@
-FROM python:3.12-slim
+FROM python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
 
 # Pinned so a rule tested here converts and evaluates the same way on every run.
 # pySigma stays on 1.x until the Elastic and Kusto backends support pySigma 2
