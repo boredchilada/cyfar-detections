@@ -1,0 +1,16 @@
+# WP Rocket request built to plant a PHP file manager, and the file manager's own traffic
+# https://github.com/boredchilada/cyfar-detections/blob/main/actors/wp-rocket-dirty-wrap-copy-fail.md
+
+# All three rules need decrypted HTTP: place the sensor behind the TLS endpoint (reverse proxy, load balancer or WAF).
+
+# 1000312001: the WP Rocket beacon request names a font URL whose real host comes first and whose path starts with
+# //fonts.googleapis.com. On a vulnerable site, WP Rocket fetches that URL and saves the answer as a PHP file.
+alert http any any -> $HOME_NET any (msg:"CYFAR EXPLOIT WP Rocket beacon with font URL on a foreign host"; flow:established,to_server; http.method; content:"POST"; http.uri; content:"/admin-ajax.php"; http.request_body; content:"rocket_beacon"; content:"preload_fonts"; content:"fonts.googleapis.com"; nocase; fast_pattern; pcre:"/(?:%3A%2F%2F|:\/\/)[^%\/\x22&]{4,}(?:%2F%2F|\/\/)fonts\.googleapis\.com/i"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/wp-rocket-dirty-wrap-copy-fail.md; classtype:web-application-attack; priority:1; sid:1000312001; rev:1; metadata:created_at 2026_12_30, updated_at 2026_12_30;)
+
+# 1000312002: a command sent to the file manager in a POST body. The file name does not matter, so a renamed copy still matches.
+# The same command sent with GET is in the web server's access log; the Sigma rule covers it.
+alert http any any -> $HOME_NET any (msg:"CYFAR ATTACK SILASLOIT file manager command in POST body"; flow:established,to_server; http.method; content:"POST"; http.uri; content:".php"; http.request_body; content:"a=cmd&d="; startswith; fast_pattern; content:"&cmd="; distance:0; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/wp-rocket-dirty-wrap-copy-fail.md; classtype:web-application-attack; priority:1; sid:1000312002; rev:1; metadata:created_at 2026_12_30, updated_at 2026_12_30;)
+
+# 1000312003: the file manager answers ?ping=1 with a marker, RLFM_ and eight hexadecimal characters, and nothing else.
+# This one fires on the server's answer, so it shows that the file manager is installed and working.
+alert http $HOME_NET any -> any any (msg:"CYFAR MALWARE SILASLOIT file manager ping marker in response"; flow:established,to_client; http.response_body; bsize:<20; content:"RLFM_"; startswith; pcre:"/^RLFM_[0-9a-f]{8}\s*$/"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/wp-rocket-dirty-wrap-copy-fail.md; classtype:trojan-activity; priority:1; sid:1000312003; rev:1; metadata:created_at 2026_12_30, updated_at 2026_12_30;)

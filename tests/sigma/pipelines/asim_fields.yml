@@ -1,11 +1,12 @@
 name: Field fixes for the Sentinel ASIM tables
 priority: 1
 transformations:
-  # The web server log path is in the web session table's Url field.
+  # The web server log path and query string are both in the web session table's Url field.
   - id: asim_webserver_path
     type: field_name_mapping
     mapping:
       cs-uri-stem: c-uri
+      cs-uri-query: c-uri
     rule_conditions:
       - type: logsource
         category: webserver

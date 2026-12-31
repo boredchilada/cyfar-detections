@@ -1,0 +1,69 @@
+name: WP Rocket 1000312001 - beacon with a font URL on a foreign host
+rule: alert http any any -> $HOME_NET any (msg:"CYFAR EXPLOIT WP Rocket beacon with font URL on a foreign host"; flow:established,to_server; http.method; content:"POST"; http.uri; content:"/admin-ajax.php"; http.request_body; content:"rocket_beacon"; content:"preload_fonts"; content:"fonts.googleapis.com"; nocase; fast_pattern; pcre:"/(?:%3A%2F%2F|:\/\/)[^%\/\x22&]{4,}(?:%2F%2F|\/\/)fonts\.googleapis\.com/i"; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/wp-rocket-dirty-wrap-copy-fail.md; classtype:web-application-attack; priority:1; sid:1000312001; rev:1; metadata:created_at 2026_12_30, updated_at 2026_12_30;)
+tests:
+- name: positive-recorded-shape-host-then-double-slash
+  expected_sids:
+  - 1000312001
+  request:
+    method: POST
+    uri: /wp-admin/admin-ajax.php
+    host: example.com
+    client_ip: 198.51.100.10
+    server_ip: 10.0.0.2
+    headers:
+      Content-Type: application/x-www-form-urlencoded
+    body: action=rocket_beacon&rocket_beacon_nonce=0000000000&url=https%3A%2F%2Fexample.com&is_mobile=false&status=success&results=%7B%22preload_fonts%22%3A+%5B%22https%3A%2F%2Ffiles.example.net%2F%2Ffonts.googleapis.com%2Fcss2%2Fd3AtY29udGVudC91cGxvYWRzL2ZpbGVtYW5hZ2VyYWIxMmNkLnBocA.woff2%22%5D%7D
+- name: positive-subfolder-site
+  expected_sids:
+  - 1000312001
+  request:
+    method: POST
+    uri: /blog/wp-admin/admin-ajax.php
+    host: example.com
+    client_ip: 198.51.100.10
+    server_ip: 10.0.0.2
+    headers:
+      Content-Type: application/x-www-form-urlencoded
+    body: action=rocket_beacon&rocket_beacon_nonce=0000000000&url=https%3A%2F%2Fexample.com&is_mobile=false&status=success&results=%7B%22preload_fonts%22%3A+%5B%22https%3A%2F%2F203.0.113.9%2F%2Ffonts.googleapis.com%2Fcss2%2Fd3AtY29udGVudC91cGxvYWRzL2ZpbGVtYW5hZ2VyYWIxMmNkLnBocA.woff2%22%5D%7D
+- name: positive-json-not-url-encoded
+  expected_sids:
+  - 1000312001
+  request:
+    method: POST
+    uri: /wp-admin/admin-ajax.php
+    host: example.com
+    client_ip: 198.51.100.10
+    server_ip: 10.0.0.2
+    headers:
+      Content-Type: application/x-www-form-urlencoded
+    body: action=rocket_beacon&status=success&results={"preload_fonts":["https://files.example.net//fonts.googleapis.com/css2/abc.woff2"]}
+- name: negative-real-google-font
+  expected_sids: []
+  request:
+    method: POST
+    uri: /wp-admin/admin-ajax.php
+    host: example.com
+    client_ip: 198.51.100.10
+    server_ip: 10.0.0.2
+    headers:
+      Content-Type: application/x-www-form-urlencoded
+    body: action=rocket_beacon&rocket_beacon_nonce=0000000000&url=https%3A%2F%2Fexample.com&is_mobile=false&status=success&results=%7B%22preload_fonts%22%3A+%5B%22https%3A%2F%2Ffonts.googleapis.com%2Fcss2%2Ffamily.woff2%22%2C+%22https%3A%2F%2Ffonts.gstatic.com%2Fs%2Finter%2Fv13%2Fa.woff2%22%5D%7D
+- name: negative-foreign-font-host-without-the-google-path
+  expected_sids: []
+  request:
+    method: POST
+    uri: /wp-admin/admin-ajax.php
+    host: example.com
+    client_ip: 198.51.100.10
+    server_ip: 10.0.0.2
+    headers:
+      Content-Type: application/x-www-form-urlencoded
+    body: action=rocket_beacon&rocket_beacon_nonce=0000000000&url=https%3A%2F%2Fexample.com&is_mobile=false&status=success&results=%7B%22preload_fonts%22%3A+%5B%22https%3A%2F%2Fcdn.example.net%2Ffonts%2Fd3AtY29udGVudC91cGxvYWRzL2ZpbGVtYW5hZ2VyYWIxMmNkLnBocA.woff2%22%5D%7D
+- name: negative-get-request
+  expected_sids: []
+  request:
+    method: GET
+    uri: /wp-admin/admin-ajax.php?action=rocket_beacon
+    host: example.com
+    client_ip: 198.51.100.10
+    server_ip: 10.0.0.2

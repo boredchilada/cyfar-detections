@@ -1,0 +1,98 @@
+rule: wp-rocket-dirty-wrap-copy-fail-linux-process.yml
+cases:
+  - name: staging folder made in uploads (recorded)
+    expect: true
+    event:
+      Image: /usr/bin/dash
+      CommandLine: "sh -c mkdir -p '/var/www/html/wp-content/uploads/.lpe' && : > '/var/www/html/wp-content/uploads/.lpe/cf'.b64 2>&1"
+  - name: program rebuilt from pieces in /dev/shm (recorded)
+    expect: true
+    event:
+      Image: /usr/bin/dash
+      CommandLine: "sh -c cd '/dev/shm/.lpe' && base64 -d 'cf'.b64 | gzip -d > 'cf' && chmod 755 'cf' && rm -f 'cf'.b64 && ls -l 'cf' 2>&1"
+  - name: same rebuild in a folder with another name
+    expect: true
+    event:
+      Image: /usr/bin/dash
+      CommandLine: "sh -c cd /var/tmp/.cache && base64 -d 'x'.b64 | gzip -d > 'x' && chmod 755 'x' && rm -f 'x'.b64"
+  - name: exploit started with its test option (process seen by its path)
+    expect: true
+    event:
+      Image: /var/tmp/.lpe/cf
+      CommandLine: "./cf --check"
+  - name: kernel TLS module test (recorded)
+    expect: true
+    event:
+      Image: /usr/bin/dash
+      CommandLine: "sh -c ls /sys/module/tls >/dev/null 2>&1 && echo TLS=YES || echo TLS=NO; uname -r; ls -l /bin/su /usr/bin/su 2>&1 | head -2 2>&1"
+  - name: setuid copy of bash made by the exploit
+    expect: true
+    event:
+      Image: /usr/bin/dash
+      CommandLine: "sh -c cp /bin/bash ./.rb"
+  - name: setuid copy started with -p (recorded)
+    expect: true
+    event:
+      Image: /var/www/html/wp-content/uploads/.lpe/.rb
+      CommandLine: "./.rb -p -c id; uname -r"
+  - name: setuid copy started by full path from another folder
+    expect: true
+    event:
+      Image: /usr/bin/dash
+      CommandLine: "sh -c '/srv/site/uploads/x/.rb' -p -c 'id'"
+  - name: setuid copy made by the Dirty Wrap script
+    expect: true
+    event:
+      Image: /usr/bin/cp
+      CommandLine: "/bin/cp /bin/bash /tmp/.slrb"
+  - name: Dirty Wrap script's copy started with -p
+    expect: true
+    event:
+      Image: /tmp/.slrb
+      CommandLine: "/tmp/.slrb -p -c id -u"
+  - name: setuid copy made by the Dirty Wrap helper script
+    expect: true
+    event:
+      Image: /usr/bin/cp
+      CommandLine: "cp /bin/bash /var/www/html/wp-content/uploads/rb"
+  - name: backup of an uploads folder whose name starts with rb
+    expect: false
+    event:
+      Image: /usr/bin/tar
+      CommandLine: "tar -czf /backup/rbac.tgz /var/www/html/wp-content/uploads/rbac-export"
+  - name: backup job run through /bin/bash on an uploads folder whose name starts with rb
+    expect: false
+    event:
+      Image: /usr/bin/bash
+      CommandLine: "/bin/bash -c tar -czf /backup/rbac.tgz /var/www/html/wp-content/uploads/rbac-export"
+  - name: ordinary Base64 decode to a file
+    expect: false
+    event:
+      Image: /usr/bin/base64
+      CommandLine: "base64 -d backup.b64"
+  - name: installer that unpacks a gzip archive and marks a script executable
+    expect: false
+    event:
+      Image: /usr/bin/dash
+      CommandLine: "sh -c gzip -d agent.gz && chmod 755 agent && ./agent --version"
+  - name: admin lists the kernel TLS module
+    expect: false
+    event:
+      Image: /usr/bin/ls
+      CommandLine: "ls /sys/module/tls"
+  - name: Ruby script run
+    expect: false
+    event:
+      Image: /usr/bin/ruby3.1
+      CommandLine: "ruby /opt/app/tasks/cleanup.rb -p -c config.yml"
+  - name: bash started with -p by a package script
+    expect: false
+    event:
+      Image: /usr/bin/bash
+      CommandLine: "bash -p -c 'id'"
+  - name: Dirty Wrap build run from uploads under its own name
+    expect: false
+    note: blind spot; the Dirty Wrap builds ran from the uploads folder with no fixed command text, so the YARA rules and the host script cover them
+    event:
+      Image: /var/www/html/wp-content/uploads/chrisdw2
+      CommandLine: "./chrisdw2"

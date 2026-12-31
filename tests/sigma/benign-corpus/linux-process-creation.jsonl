@@ -45,3 +45,7 @@
 {"Image": "/usr/bin/curl", "CommandLine": "curl -fsL https://pub-0123456789abcdef0123456789abcdef.r2.dev/release.tar.gz -o release.tar.gz"}
 {"Image": "/usr/bin/npm", "CommandLine": "npm install --bypass-cache"}
 {"Image": "/usr/bin/fluentd", "CommandLine": "/opt/td-agent/embedded/bin/ruby /usr/sbin/td-agent --log /var/log/td-agent/td-agent.log"}
+{"Image": "/usr/bin/dash", "CommandLine": "sh -c gzip -d /var/backups/site.sql.gz && chmod 640 /var/backups/site.sql"}
+{"Image": "/usr/bin/base64", "CommandLine": "base64 -d /etc/ssl/private/cert.b64"}
+{"Image": "/usr/bin/ruby3.1", "CommandLine": "ruby -p -c /srv/app/lib/tasks.rb"}
+{"Image": "/usr/bin/ls", "CommandLine": "ls /sys/module/tls/parameters"}

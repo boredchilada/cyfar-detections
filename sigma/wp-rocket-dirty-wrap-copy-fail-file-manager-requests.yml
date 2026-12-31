@@ -1,0 +1,35 @@
+title: CYFAR ATTACK SILASLOIT file manager requests in the web server log
+id: 3b9f2c4e-7a1d-4e58-9c06-5d2f8a1e6b47
+status: experimental
+description: >-
+  Detects requests to the SILASLOIT PHP file manager, and to the smaller file manager served before it, in a
+  web server access log: any POST to the file name (filemanager plus six random characters, with r_ in front
+  in the web root), that file name with a ping, version, check, action or numeric cb parameter, or a
+  SILASLOIT command sent with GET to any file. The GET form puts the whole command in the log. A POST body is
+  not in an access log, so a renamed file manager used only with POST is missed. The patterns also match a
+  field that holds the whole URL.
+author: Cyfar
+date: 2026-12-30
+references:
+  - https://github.com/boredchilada/cyfar-detections/blob/main/actors/wp-rocket-dirty-wrap-copy-fail.md
+logsource:
+  category: webserver
+detection:
+  selection_name:
+    cs-uri-stem|re: '/(r_)?filemanager[a-z0-9]{6}\.php($|\?)'
+  selection_param:
+    cs-uri-query|re: '(^|[?&])(ping=1|v=1|r=1|cb=[0-9]+|a=(cmd|ls|read|info|search|save|newfile|mkdir|upload|ren|copy|del|chmod|zip|unzip|wpadmin))(&|$)'
+  selection_post:
+    cs-method: 'POST'
+  selection_command:
+    cs-uri-query|re: '(^|[?&])a=cmd&d=[^&]*&cmd='
+  condition: (selection_name and (selection_param or selection_post)) or selection_command
+falsepositives:
+  - Another PHP tool that takes the same a=cmd, d and cmd parameters, which is also a command runner
+  - A legitimate PHP file named filemanager plus exactly six lowercase letters or digits that takes a POST or one of these parameters
+level: high
+tags:
+  - attack.persistence
+  - attack.t1505.003
+  - attack.execution
+  - attack.t1059.004

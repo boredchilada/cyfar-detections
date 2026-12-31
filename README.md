@@ -376,6 +376,20 @@ Actor page: [actors/nemesiis-worm-ransomware-intact-files-until-december-25th.md
 | `sigma/nemesiis-worm-r5-ransomware-windows-launch.yml` | Sigma | 1 (script launch, scheduled tasks, `Run` value and Defender exclusions) |
 | `host/nemesiis-worm-r5-ransomware.ps1` | Host | 1 read-only Windows triage script (processes, tasks, persistence, key file, `.xmr` stubs and files to keep) |
 
+### WP Rocket file manager with Dirty Wrap and Copy Fail
+
+WP Rocket Attack Delivers Dirty Wrap and Copy Fail Root Exploits (report not yet published)
+
+Actor page: [actors/wp-rocket-dirty-wrap-copy-fail.md](./actors/wp-rocket-dirty-wrap-copy-fail.md)
+
+| File | Type | Rules |
+|------|------|-------|
+| `suricata/wp-rocket-dirty-wrap-copy-fail.rules` | Suricata | 3 (WP Rocket beacon with a font URL on a foreign host; file manager command in a `POST` body; the file manager's ping marker in a response; all need decrypted traffic) |
+| `yara/wp-rocket-dirty-wrap-copy-fail.yar` | YARA | 3 (the two file managers and the plugin that hides an administrator; the Copy Fail ELF build; the Dirty Wrap ELF builds and Python version) |
+| `sigma/wp-rocket-dirty-wrap-copy-fail-file-manager-requests.yml` | Sigma | 1 (file manager requests in the web server log) |
+| `sigma/wp-rocket-dirty-wrap-copy-fail-linux-process.yml` | Sigma | 1 (exploit staging in a `.lpe` folder and the setuid `bash` copies `.rb`, `.slrb` and `uploads/rb`) |
+| `host/wp-rocket-dirty-wrap-copy-fail.sh` | Host | 1 read-only Linux triage script; run it before a reboot |
+
 ### WordPress samples (no engagement report)
 
 Rules for WordPress malware and exploit requests that no report covers. Context for each rule is in [yara/misc/README.md](./yara/misc/README.md) and [semgrep/misc/README.md](./semgrep/misc/README.md).

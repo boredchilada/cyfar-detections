@@ -1,0 +1,55 @@
+title: CYFAR EXPLOIT Root exploit staged and run from a .lpe folder
+id: a4c17e92-0d3b-4f6a-8e25-91b7c3d05f18
+status: experimental
+description: >-
+  Detects the commands this operator sent through a PHP file manager to stage and run Linux root exploits:
+  work in a hidden .lpe folder, a program rebuilt from Base64 and gzip pieces and marked executable, the test
+  for the kernel TLS module, and the setuid copies of bash that the exploits are told to make: .rb (Copy Fail
+  build), .slrb (Dirty Wrap script) and uploads/rb (Dirty Wrap builds).
+author: Cyfar
+date: 2026-12-30
+references:
+  - https://github.com/boredchilada/cyfar-detections/blob/main/actors/wp-rocket-dirty-wrap-copy-fail.md
+logsource:
+  product: linux
+  category: process_creation
+detection:
+  selection_folder_command:
+    CommandLine|contains: '/.lpe'
+  selection_folder_image:
+    Image|contains: '/.lpe/'
+  selection_rebuild:
+    CommandLine|contains|all:
+      - 'base64 -d'
+      - '.b64'
+      - 'gzip -d'
+      - 'chmod 755'
+  selection_tls_test:
+    CommandLine|contains|all:
+      - '/sys/module/tls'
+      - 'TLS=YES'
+  selection_setuid_copy:
+    CommandLine|contains:
+      - 'cp /bin/bash ./.rb'
+      - 'chmod 4755 ./.rb'
+  selection_setuid_copy_slrb:
+    CommandLine|contains: '/.slrb'
+  selection_setuid_copy_uploads:
+    CommandLine|re: 'cp\s+/bin/bash\s+\S*/uploads/rb(\s|;|$)'
+  selection_setuid_run_image:
+    Image|endswith: '/.rb'
+  selection_setuid_run_command:
+    CommandLine|contains|all:
+      - '/.rb'
+      - ' -p -c '
+  condition: 1 of selection_*
+falsepositives:
+  - A deployment script that rebuilds a program from Base64 and gzip in one command and marks it executable
+  - Ruby tooling that keeps a file or folder named .rb
+level: high
+tags:
+  - attack.privilege-escalation
+  - attack.t1068
+  - attack.t1548.001
+  - attack.defense-evasion
+  - attack.t1140

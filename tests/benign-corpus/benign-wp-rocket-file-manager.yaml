@@ -1,0 +1,53 @@
+name: 'WP Rocket and file manager look-alikes: real beacons, plugin file managers, forms with a cmd field'
+requests:
+- name: wp-rocket-beacon-with-google-fonts
+  method: POST
+  uri: /wp-admin/admin-ajax.php
+  host: example.com
+  client_ip: 198.51.100.10
+  server_ip: 10.0.0.2
+  headers:
+    Content-Type: application/x-www-form-urlencoded
+  body: action=rocket_beacon&rocket_beacon_nonce=0000000000&url=https%3A%2F%2Fexample.com%2F&is_mobile=true&status=success&results=%7B%22preload_fonts%22%3A+%5B%22https%3A%2F%2Ffonts.gstatic.com%2Fs%2Froboto%2Fv30%2Fa.woff2%22%2C+%22https%3A%2F%2Ffonts.googleapis.com%2Fcss2%3Ffamily%3DRoboto%22%5D%7D
+- name: wp-rocket-beacon-with-site-fonts
+  method: POST
+  uri: /wp-admin/admin-ajax.php
+  host: example.com
+  client_ip: 198.51.100.10
+  server_ip: 10.0.0.2
+  headers:
+    Content-Type: application/x-www-form-urlencoded
+  body: action=rocket_beacon&status=success&results=%7B%22preload_fonts%22%3A+%5B%22https%3A%2F%2Fexample.com%2Fwp-content%2Fthemes%2Fa%2Ffonts%2Fb.woff2%22%5D%2C+%22lcp%22%3A+%5B%5D%7D
+- name: elfinder-connector-open
+  method: POST
+  uri: /wp-content/plugins/wp-file-manager/lib/php/connector.minimal.php
+  host: example.com
+  client_ip: 198.51.100.10
+  server_ip: 10.0.0.2
+  headers:
+    Content-Type: application/x-www-form-urlencoded
+  body: cmd=open&target=l1_Lw&init=1&tree=1
+- name: form-with-a-cmd-field
+  method: POST
+  uri: /app/console.php
+  host: example.com
+  client_ip: 198.51.100.10
+  server_ip: 10.0.0.2
+  headers:
+    Content-Type: application/x-www-form-urlencoded
+  body: cmd=status&a=cmd&d=.
+- name: heartbeat
+  method: POST
+  uri: /wp-admin/admin-ajax.php
+  host: example.com
+  client_ip: 198.51.100.10
+  server_ip: 10.0.0.2
+  headers:
+    Content-Type: application/x-www-form-urlencoded
+  body: action=heartbeat&_nonce=0000000000&interval=60&has_focus=true
+- name: static-php-get
+  method: GET
+  uri: /wp-content/uploads/filemanager-settings.php?v=1
+  host: example.com
+  client_ip: 198.51.100.10
+  server_ip: 10.0.0.2

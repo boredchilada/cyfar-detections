@@ -1,0 +1,99 @@
+rule: wp-rocket-dirty-wrap-copy-fail-file-manager-requests.yml
+cases:
+  - name: ping with a cache-buster (recorded shape)
+    expect: true
+    event:
+      cs-method: "GET"
+      cs-uri-stem: "/wp-content/uploads/filemanagerab12cd.php"
+      cs-uri-query: "ping=1&cb=123456789"
+  - name: upload form sent with POST and no parameter in the URL (recorded shape)
+    expect: true
+    event:
+      cs-method: "POST"
+      cs-uri-stem: "/wp-content/uploads/filemanagerab12cd.php"
+      cs-uri-query: ""
+  - name: the tool's own check page (recorded shape)
+    expect: true
+    event:
+      cs-method: "GET"
+      cs-uri-stem: "/wp-content/uploads/filemanagerab12cd.php"
+      cs-uri-query: "r=1&e=1"
+  - name: plain page view of a file with a similar name
+    expect: false
+    event:
+      cs-method: "GET"
+      cs-uri-stem: "/admin/filemanagerupload.php"
+      cs-uri-query: "folder=images"
+  - name: version check (recorded shape)
+    expect: true
+    event:
+      cs-method: "GET"
+      cs-uri-stem: "/wp-content/uploads/filemanagerab12cd.php"
+      cs-uri-query: "v=1"
+  - name: folder listing after a cache-buster (recorded shape)
+    expect: true
+    event:
+      cs-method: "GET"
+      cs-uri-stem: "/wp-content/filemanagerzz90qq.php"
+      cs-uri-query: "cb=234567890&a=ls&d=."
+  - name: ping to the copy in the web root, which has r_ in front
+    expect: true
+    event:
+      cs-method: "GET"
+      cs-uri-stem: "/r_filemanagerab12cd.php"
+      cs-uri-query: "ping=1"
+  - name: command with GET (recorded shape)
+    expect: true
+    event:
+      cs-method: "GET"
+      cs-uri-stem: "/wp-content/uploads/filemanagerab12cd.php"
+      cs-uri-query: "a=cmd&d=.&cmd=echo+__OK__;+id;+uname+-a&cb=345678901"
+  - name: command with GET to a renamed copy
+    expect: true
+    event:
+      cs-method: "GET"
+      cs-uri-stem: "/wp-includes/class-wp-cache.php"
+      cs-uri-query: "cb=1700000000000&a=cmd&d=.&cmd=id"
+  - name: POST command to the file name with only a numeric cb parameter in the log (recorded shape)
+    expect: true
+    event:
+      cs-method: "POST"
+      cs-uri-stem: "/wp-content/uploads/filemanagerab12cd.php"
+      cs-uri-query: "cb=456789012"
+  - name: page view of the file name with no parameter at all
+    expect: false
+    note: blind spot; a plain GET of the file manager page carries nothing but the file name
+    event:
+      cs-method: "GET"
+      cs-uri-stem: "/wp-content/uploads/filemanagerab12cd.php"
+      cs-uri-query: ""
+  - name: numeric cb parameter on another PHP file
+    expect: false
+    event:
+      cs-method: "GET"
+      cs-uri-stem: "/wp-content/themes/a/style.php"
+      cs-uri-query: "cb=456789012"
+  - name: a plugin's own file manager page
+    expect: false
+    event:
+      cs-method: "GET"
+      cs-uri-stem: "/wp-content/plugins/wp-file-manager/lib/php/connector.minimal.php"
+      cs-uri-query: "cmd=open&target=l1_Lw&init=1"
+  - name: longer file name that only starts the same way
+    expect: false
+    event:
+      cs-method: "GET"
+      cs-uri-stem: "/wp-content/plugins/tools/filemanager-settings.php"
+      cs-uri-query: "v=1"
+  - name: ordinary page with a rev=1 parameter
+    expect: false
+    event:
+      cs-method: "GET"
+      cs-uri-stem: "/wp-admin/post.php"
+      cs-uri-query: "post=12&action=edit&rev=1"
+  - name: admin-ajax with an action named cmd
+    expect: false
+    event:
+      cs-method: "GET"
+      cs-uri-stem: "/wp-admin/admin-ajax.php"
+      cs-uri-query: "action=cmd&d=1"
