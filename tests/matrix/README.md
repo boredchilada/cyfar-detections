@@ -44,7 +44,7 @@ Put these keys on a case. All are optional; a case with no `class` gets a defaul
 |---|---|
 | `class` | `malicious`, `suspicious`, `benign` or `edge`. |
 | `targets` | Rule ids the case counts for, such as `suricata:1000117001`, `yara:CYFAR_MALWARE_Name`, `sigma:<file stem>`, `host:<script>`. Each must be a rule the runner evaluated on the case: the SIDs in the Suricata fixture's `rule`, the Sigma fixture's `rule`, a rule in the YARA file, the host script. Default: the rules the case expects to fire. A quiet case on a single-rule Suricata fixture defaults to that rule. A quiet YARA case needs `targets`. |
-| `provenance` | `captured`, `derived`, `synthetic` or `unrecorded`. |
+| `provenance` | `captured`: the recorded bytes, unchanged. `derived`: built from a recorded request, a captured file or that file's own output, with identifiers replaced or content shortened. `synthetic`: written by the analyst. `unrecorded`: not known. |
 | `near_miss` | On a benign case: what it shares with the rule. |
 | `out_of_scope` | On a quiet edge or suspicious case: why the rule should not fire. A quiet case with this label does not count toward the class. |
 | `covered_by` | On malicious input another rule owns: that rule's id. That rule must fire on the case in the engagement-wide run. A `covered_by` case never counts toward the malicious minimum. |
@@ -78,7 +78,7 @@ cases:
 
 Exit 1 means the script found a marker and counts as firing. Exit 0 is quiet. Exit 2 is an error or a coverage gap; use it on an `edge` case with `out_of_scope`. Set `wp_base: true` to start from the shared clean WordPress tree in the file header.
 
-Scripts that need a real host (running processes, host namespaces, a container engine, systemd) are not run in this lane. `capabilities.yml` records why. A branch no lane reaches is reported `UNVERIFIED` with a reason.
+Scripts that need a real host (running processes, host namespaces, a container engine, systemd) are not run in this lane. `capabilities.yml` records why. A branch no lane reaches is reported `UNVERIFIED` with a reason, and `--release` fails on it. The operator can accept a script's listed branches once per revision, the same way as a YARA sample: an entry `{rule: "host:<script>", rule_sha256, approver, date}` under `unverified_accepted` in the git-ignored `internal.local.yml`, and a `validation_note` for the script in the manifest. The report then shows those branches as `UNVERIFIED-ACCEPTED`, and the receipt lists them with the script hash and the note, never the approver.
 
 ## Host scripts: Lane A and Lane B
 

@@ -64,7 +64,7 @@ def expected_protocols(request_spec, rule_text=None, override=None, reason=None)
     non-raw request is HTTP, and a raw request takes the protocol named in the
     rule header (`alert tls ...`); a plain `tcp` rule on raw bytes needs none.
     With no rule text (the benign corpus runs every rule), a raw request takes the
-    protocol of its port: 443 TLS, 53 DNS, 21 or 2121 FTP.
+    protocol of its port: 443 TLS, 53 DNS, 21 or 2121 FTP, 80, 8000, 8080 or 8888 HTTP.
     """
     if override is not None:
         if not (isinstance(reason, str) and reason.strip()):
@@ -72,13 +72,14 @@ def expected_protocols(request_spec, rule_text=None, override=None, reason=None)
         names = [override] if isinstance(override, str) else list(override)
         return set() if names == ["none"] else set(names)
     raw_mode = any(
-        key in request_spec for key in ("raw", "raw_segments", "raw_hex", "raw_hex_segments")
+        key in request_spec for key in ("raw", "raw_segments", "raw_hex", "raw_hex_segments", "dialog_hex")
     )
     if not raw_mode:
         return {"http"}
     if rule_text is None:
         port = request_spec.get("port", 21)
-        mapped = {443: "tls", 50031: "tls", 53: "dns", 21: "ftp", 2121: "ftp"}.get(port)
+        mapped = {443: "tls", 50031: "tls", 53: "dns", 21: "ftp", 2121: "ftp",
+                  80: "http", 8000: "http", 8080: "http", 8888: "http"}.get(port)
         return {mapped} if mapped else set()
     return {p for p in _RULE_HEADER.findall(rule_text) if p in PARSED_PROTOCOLS}
 

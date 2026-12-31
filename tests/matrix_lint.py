@@ -7,8 +7,8 @@ What it checks, and what it does not:
   3. Sample paths. A `sample` or `sample_path` field may only point into the sample root (default /corpus/;
      set MATRIX_SAMPLE_ROOT where the corpus lives). The path is normalised first, so `..` cannot escape.
   4. 64-hex strings. In tests/matrix/ and tests/host/cases/ every 64-character hex string must also be a
-     `sha256` value in a rule's meta. A line that assigns a sha256 value anywhere must match a rule's meta or be
-     a pinned image digest. In every other file a 64-character hex string must be a rule meta sha256, a
+     `sha256` value in a rule's meta. A line that assigns a sha256 value anywhere must match a rule's meta, be
+     a pinned image digest or, outside those two folders, be listed in the baseline. In every other file a 64-character hex string must be a rule meta sha256, a
      `sha256:` image digest, or listed in tests/matrix/hex-baseline.txt, which holds the strings already in the
      repository (container IDs, ABI data, rule strings). A new one fails. Regenerate the baseline on purpose with
      `python tests/matrix_lint.py --write-hex-baseline` and review the diff.
@@ -294,7 +294,7 @@ def run(repo):
                               f"not in {HEX_BASELINE})")
         for match in ASSIGNED_SHA.finditer(text):
             digest = match.group(1).lower()
-            if digest not in known and not rel.startswith("yara/"):
+            if digest not in known and digest not in hex_baseline and not rel.startswith("yara/"):
                 errors.append(f"{rel}: sha256 value {digest[:16]}... is not in any rule meta")
         if rel.startswith(PRIVATE_SCOPE):
             for number, line in enumerate(text.splitlines(), 1):

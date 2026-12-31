@@ -613,6 +613,22 @@ def accepted_rules(eng):
     return out
 
 
+def accepted_unreached(eng):
+    """Unreached host branches the operator accepted for the current revision of the script.
+
+    Needs the same two things as an accepted YARA sample: an entry in the internal file with the script's hash,
+    and a public validation_note for the script in the manifest."""
+    accepted = accepted_rules(eng)
+    manifest = eng["manifest"] or {}
+    return [item for item in eng["unreached"]
+            if item["rule"] in accepted and (manifest.get(item["rule"]) or {}).get("validation_note")]
+
+
+def open_unreached(eng):
+    done = accepted_unreached(eng)
+    return [item for item in eng["unreached"] if item not in done]
+
+
 def label_errors_fail(eng, mode):
     """Label errors fail --check and --release always. Under --ci they fail only once the engagement has a manifest."""
     return mode != "ci" or eng["manifest"] is not None
@@ -659,8 +675,9 @@ def render(slug, eng, judged, results, extra_findings, mode):
                     unverified.append((status, rule["id"], cls, note))
             lines.append(row)
         lines.append("")
+    signed = accepted_unreached(eng)
     for item in eng["unreached"]:
-        unverified.append(("UNVERIFIED", item["rule"], "branch", item["reason"]))
+        unverified.append(("UNVERIFIED-ACCEPTED" if item in signed else "UNVERIFIED", item["rule"], "branch", item["reason"]))
     if unverified:
         lines.append("Not PASS:")
         for status, rid, cls, note in unverified:
@@ -685,7 +702,7 @@ def exit_code(eng, judged, extra_findings, mode):
     bad = failing_statuses(mode)
     if mode == "ci" and eng["manifest"] is not None:
         bad = bad + ("MISSING", "UNTESTED")
-    if eng["unreached"] and "UNVERIFIED" in bad:
+    if open_unreached(eng) and "UNVERIFIED" in bad:
         return 1
     for cells in judged["cells"].values():
         for status, _ in cells.values():
@@ -751,8 +768,12 @@ def build_receipt(repo, run_id, mode, engagements, results, lint_summary, lane_s
                 {"rule": rid, "rule_sha256": item["rule_sha256"],
                  "validation_note": (manifest.get(rid) or {}).get("validation_note")}
                 for rid, item in sorted(accepted_rules(eng).items())
-                if judged["cells"][rid]["malicious"][0] == "UNVERIFIED-ACCEPTED"],
-            "unreached_branches": eng["unreached"],
+                if judged["cells"][rid]["malicious"][0] == "UNVERIFIED-ACCEPTED"] + [
+                {"rule": rid, "rule_sha256": accepted_rules(eng)[rid]["rule_sha256"],
+                 "validation_note": (manifest.get(rid) or {}).get("validation_note"),
+                 "branches": [i["reason"] for i in accepted_unreached(eng) if i["rule"] == rid]}
+                for rid in sorted({i["rule"] for i in accepted_unreached(eng)})],
+            "unreached_branches": open_unreached(eng),
             "findings": judged["errors"] + judged["label_errors"] + extra,
             "benign_corpus": results.get("benign", {}).get(slug),
         }

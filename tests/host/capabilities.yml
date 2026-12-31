@@ -17,6 +17,7 @@
 #   B        Kata container on the analysis host (own kernel, no network, every capability dropped, script from a read-only mount),
 #            benign stand-in processes and absolute-path plants (tests/host_lane_b.py; needs MATRIX_REMNUX_SSH and MATRIX_REMNUX_WORK)
 #   Pester   Pester 5 on powershell.exe, work folder in a temp directory
+#   PowerShell test script   a plain PowerShell script under tests/host/ that plants files in a temp folder and checks the output
 scripts:
   - script: ai-agent-credential-hunter.sh
     platform: linux
@@ -38,6 +39,16 @@ scripts:
     needs: [root, host-namespaces, fixed-paths, container-engine, systemd]
     lane: B
     status: no harness yet (a case file is part of the engagement backfill)
+  - script: hcons-socks-proxy-kit.ps1
+    platform: windows
+    needs: [windows]
+    lane: Pester
+    status: no harness yet (a test file is part of the engagement backfill)
+  - script: hcons-socks-proxy-kit.sh
+    platform: linux
+    needs: [path-argument, root, running-processes, network-tools]
+    lane: B
+    status: no harness yet (a case file is part of the engagement backfill)
   - script: ivanti-sentry-cve-2026-10520.sh
     platform: linux
     needs: [root, fixed-paths, systemd]
@@ -48,16 +59,36 @@ scripts:
     needs: [fixed-paths, running-processes]
     lane: B
     status: no harness yet (a case file is part of the engagement backfill)
+  - script: nebula-implant-nemesiis.ps1
+    platform: windows
+    needs: [windows]
+    lane: PowerShell test script
+    status: tests/host/nebula-implant-nemesiis.Tests.ps1
+  - script: nemesiis-worm-r5-ransomware.ps1
+    platform: windows
+    needs: [windows]
+    lane: Pester
+    status: no harness yet (a test file is part of the engagement backfill)
   - script: netscaler-cve-2026-88771.sh
     platform: linux
     needs: [fixed-paths]
     lane: B
     status: no harness yet (a case file is part of the engagement backfill)
+  - script: paladin-loader-nemesiis.ps1
+    platform: windows
+    needs: [windows]
+    lane: PowerShell test script
+    status: tests/host/paladin-loader-nemesiis.Tests.ps1
+  - script: protokol-client-nemesiis.ps1
+    platform: windows
+    needs: [windows]
+    lane: PowerShell test script
+    status: tests/host/protokol-client-nemesiis.Tests.ps1
   - script: s1n-docker-api-implant.sh
     platform: linux
     needs: [path-argument, root, running-processes]
     lane: A and B
-    status: "tests/host/cases/s1n-docker-api-implant.yml (Lane A: 10 cases on a ROOT= tree; Lane B: 4 cases with stand-in processes and a planted /tmp folder); the container-CLI branches stay UNVERIFIED"
+    status: "tests/host/cases/s1n-docker-api-implant.yml (Lane A: 12 cases on a ROOT= tree; Lane B: 4 cases with stand-in processes and a planted /tmp folder); the container-CLI branches stay UNVERIFIED"
   - script: safenet-multi-exploit-worm.sh
     platform: linux
     needs: [fixed-paths, running-processes, network-tools, root]
@@ -68,16 +99,31 @@ scripts:
     needs: [running-processes, host-namespaces, fixed-paths]
     lane: B
     status: no harness yet (a case file is part of the engagement backfill)
+  - script: stagerunner-nemesiis.ps1
+    platform: windows
+    needs: [windows]
+    lane: PowerShell test script
+    status: tests/host/stagerunner-nemesiis.Tests.ps1
   - script: tdgate-ivanti-sentry-rust-agent.sh
     platform: linux
     needs: [root, host-namespaces, running-processes, fixed-paths, network-tools]
     lane: A and B
-    status: "tests/host/cases/tdgate-ivanti-sentry-rust-agent.yml (Lane A: the refusal branch; Lane B: 9 cases in a Kata container with /.dockerenv removed and a stand-in named kthreadd as PID 2); the real host PID namespace is not reached and stays UNVERIFIED"
+    status: "tests/host/cases/tdgate-ivanti-sentry-rust-agent.yml (Lane A: the refusal branch; Lane B: 11 cases in a Kata container with /.dockerenv removed and a stand-in named kthreadd as PID 2); the real host PID namespace is not reached and stays UNVERIFIED"
+  - script: tdgate-part3-infected-servers.sh
+    platform: linux
+    needs: [root, running-processes, fixed-paths]
+    lane: B
+    status: no harness yet (a case file is part of the engagement backfill)
   - script: tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.ps1
     platform: windows
     needs: [windows]
     lane: Pester
     status: tests/host/tdgates-operator-server-c2-rotations-and-shared-nemesiis-sources.Tests.ps1
+  - script: wp-rocket-dirty-wrap-copy-fail.sh
+    platform: linux
+    needs: [path-argument, root, fixed-paths]
+    lane: A and B
+    status: "tests/host/cases/wp-rocket-dirty-wrap-copy-fail.yml (Lane A: 15 cases on a ROOT= tree; Lane B: 2 live cases in a Kata container, where the memory comparison runs on unchanged programs); a changed program in memory and the could-not-run errors stay UNVERIFIED"
   - script: voidlink-ddos-botnet-docker-abuse.sh
     platform: linux
     needs: [root, systemd, fixed-paths]

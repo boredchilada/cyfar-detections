@@ -148,6 +148,8 @@ tests:
     port: 443
     raw_hex: 16030100580100005403030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20000002c02f01000029000000170015000012636c6f7564666c6172652d6563682e636f6dfe0d000a00000000000000000000
 - name: ClientHello cut off inside the server name
+  app_proto: none
+  app_proto_reason: "the ClientHello is cut off inside the server name on purpose, so the TLS parser logs no event"
   expected_sids: []
   class: edge
   provenance: synthetic
@@ -160,6 +162,8 @@ tests:
     port: 443
     raw_hex: 16030100450100004103030102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20000002c02f0100001600000012001000000d6f6e6574696d65
 - name: HTTP on port 443 that names the domain
+  app_proto: http
+  app_proto_reason: "plain HTTP on port 443 that names the domain; the TLS rule must stay quiet on parsed HTTP"
   expected_sids: []
   class: edge
   provenance: synthetic

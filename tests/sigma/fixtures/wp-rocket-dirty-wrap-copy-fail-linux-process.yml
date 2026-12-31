@@ -1,6 +1,8 @@
 rule: wp-rocket-dirty-wrap-copy-fail-linux-process.yml
 cases:
   - name: staging folder made in uploads (recorded)
+    class: malicious
+    provenance: derived
     expect: true
     event:
       Image: /usr/bin/dash
@@ -11,6 +13,8 @@ cases:
       Image: /usr/bin/dash
       CommandLine: "sh -c cd '/dev/shm/.lpe' && base64 -d 'cf'.b64 | gzip -d > 'cf' && chmod 755 'cf' && rm -f 'cf'.b64 && ls -l 'cf' 2>&1"
   - name: same rebuild in a folder with another name
+    class: edge
+    provenance: synthetic
     expect: true
     event:
       Image: /usr/bin/dash
@@ -55,6 +59,20 @@ cases:
     event:
       Image: /usr/bin/cp
       CommandLine: "cp /bin/bash /var/www/html/wp-content/uploads/rb"
+  - name: deployment script that rebuilds a program from Base64 and gzip
+    class: suspicious
+    provenance: synthetic
+    expect: true
+    event:
+      Image: /usr/bin/dash
+      CommandLine: "sh -c base64 -d app.b64 | gzip -d > app && chmod 755 app && ./app --version"
+  - name: tool run from a file named .rb in a project folder
+    class: suspicious
+    provenance: synthetic
+    expect: true
+    event:
+      Image: /home/dev/project/.rb
+      CommandLine: "/home/dev/project/.rb install"
   - name: backup of an uploads folder whose name starts with rb
     expect: false
     event:
@@ -86,11 +104,17 @@ cases:
       Image: /usr/bin/ruby3.1
       CommandLine: "ruby /opt/app/tasks/cleanup.rb -p -c config.yml"
   - name: bash started with -p by a package script
+    class: benign
+    provenance: synthetic
+    near_miss: a shell started with -p and -c, under its own name
     expect: false
     event:
       Image: /usr/bin/bash
       CommandLine: "bash -p -c 'id'"
   - name: Dirty Wrap build run from uploads under its own name
+    class: edge
+    provenance: synthetic
+    out_of_scope: the Dirty Wrap builds ran with no fixed command text; the YARA rules and the host script cover them
     expect: false
     note: blind spot; the Dirty Wrap builds ran from the uploads folder with no fixed command text, so the YARA rules and the host script cover them
     event:

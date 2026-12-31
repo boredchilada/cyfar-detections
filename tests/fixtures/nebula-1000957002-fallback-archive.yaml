@@ -77,6 +77,8 @@ tests:
 
       '
 - name: HTTPS download from the first server
+  app_proto: tls
+  app_proto_reason: "the download runs inside TLS, which the HTTP rule cannot read; the ClientHello must parse as TLS"
   class: edge
   provenance: synthetic
   expected_sids: []

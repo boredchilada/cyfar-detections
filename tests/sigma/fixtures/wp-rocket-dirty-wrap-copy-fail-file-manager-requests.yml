@@ -1,6 +1,8 @@
 rule: wp-rocket-dirty-wrap-copy-fail-file-manager-requests.yml
 cases:
   - name: ping with a cache-buster (recorded shape)
+    class: malicious
+    provenance: derived
     expect: true
     event:
       cs-method: "GET"
@@ -61,6 +63,8 @@ cases:
       cs-uri-stem: "/wp-content/uploads/filemanagerab12cd.php"
       cs-uri-query: "a=cmd&d=.&cmd=echo+__OK__;+id;+uname+-a&cb=345678901"
   - name: command with GET to a renamed copy
+    class: edge
+    provenance: synthetic
     expect: true
     event:
       cs-method: "GET"
@@ -72,7 +76,26 @@ cases:
       cs-method: "POST"
       cs-uri-stem: "/wp-content/uploads/filemanagerab12cd.php"
       cs-uri-query: "cb=456789012"
+  - name: another PHP command runner with the same parameters
+    class: suspicious
+    provenance: synthetic
+    expect: true
+    event:
+      cs-method: "GET"
+      cs-uri-stem: "/tools/console.php"
+      cs-uri-query: "a=cmd&d=.&cmd=uptime"
+  - name: legitimate PHP file named filemanager plus six letters that takes a POST
+    class: suspicious
+    provenance: synthetic
+    expect: true
+    event:
+      cs-method: "POST"
+      cs-uri-stem: "/admin/filemanagerconfig.php"
+      cs-uri-query: ""
   - name: page view of the file name with no parameter at all
+    class: edge
+    provenance: synthetic
+    out_of_scope: a plain GET of the file manager page carries nothing but the file name, so the rule stays quiet by design
     expect: false
     note: blind spot; a plain GET of the file manager page carries nothing but the file name
     event:
@@ -92,6 +115,9 @@ cases:
       cs-uri-stem: "/wp-content/plugins/wp-file-manager/lib/php/connector.minimal.php"
       cs-uri-query: "cmd=open&target=l1_Lw&init=1"
   - name: longer file name that only starts the same way
+    class: benign
+    provenance: synthetic
+    near_miss: a PHP file whose name starts with filemanager, with a v=1 parameter
     expect: false
     event:
       cs-method: "GET"

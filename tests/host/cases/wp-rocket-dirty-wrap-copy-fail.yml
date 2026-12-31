@@ -1,0 +1,166 @@
+# Cases for host/wp-rocket-dirty-wrap-copy-fail.sh. Lane A plants a tree under ROOT and checks the file and setuid
+# branches. Lane B runs the script live as root in a Kata container, so the memory comparison runs on the image's own
+# setuid programs. Planted content is text markers, empty files and names; nothing planted is run.
+# Fields: see tests/host_lane_a.py and tests/host_lane_b.py. Exit 1 = a finding, 2 = a check could not run.
+script: wp-rocket-dirty-wrap-copy-fail.sh
+unverified:
+  - "a setuid program that differs in memory from disk (step 1, the FOUND line): the matrix runs no exploit, so no program is changed. Tested apart from the matrix on a lab system where a Dirty Wrap build had changed su."
+  - "memory check could not run (step 1: no setuid program, direct reads refused, ZFS or btrfs, a failed comparison): the Lane B image has setuid programs on a filesystem where direct reads work."
+  - "unreadable folder or setuid program (the walked and unreadable-program errors): the lanes run as root on files they planted, so nothing is unreadable."
+cases:
+  # ---- Lane B: live system
+  - name: live clean system compares its setuid programs and exits 0
+    lane: B
+    class: benign
+    provenance: synthetic
+    near_miss: a live system with unchanged setuid programs and an empty web folder
+    abs_dirs: [/var/www/html]
+    expect: {exit: 0, stdout: ["setuid programs in memory and on disk", "web folder searched: /var/www"]}
+  - name: live system with a file manager in the web folder
+    lane: B
+    class: malicious
+    provenance: synthetic
+    abs_files: {/var/www/html/tools.php: "<?php $RLFM_MARK='RLFM_00000000';\n"}
+    expect: {exit: 1, stdout: ["file manager code", "setuid programs in memory and on disk"]}
+  # ---- Lane A: file and setuid branches under ROOT
+  - name: clean root with ordinary PHP and a system setuid program exits 0
+    exits: [190]
+    class: benign
+    provenance: synthetic
+    near_miss: ordinary PHP that inflates a cached page, and a setuid su in a system folder
+    files: &clean
+      var/www/html/wp-content/cache.php: "<?php echo gzinflate(base64_decode($packed)); // ordinary use\n"
+      usr/bin/bash: "shell-binary-stand-in\n"
+      usr/bin/su: "su-stand-in\n"
+    modes: &suid {usr/bin/su: "4755"}
+    dirs: [tmp, var/tmp]
+    env: {ROOT: "{root}"}
+    expect: {exit: 0, stdout: ["web folder searched"]}
+  - name: wrapped file manager under any name
+    exits: [188]
+    class: malicious
+    provenance: derived
+    files:
+      <<: *clean
+      var/www/html/wp-content/uploads/menu.php: "<?php $a='base'.'64_decode';$b='gzin'.'flate';$c='=cR/e8Mc';@eval($b($a(strrev($c))));\n"
+    modes: *suid
+    env: {ROOT: "{root}"}
+    expect: {exit: 1, stdout: ["wrapped PHP file"]}
+  - name: plain file manager with the marker
+    class: malicious
+    provenance: synthetic
+    files:
+      <<: *clean
+      var/www/html/wp-content/uploads/tools.php: "<?php $RLFM_MARK='RLFM_00000000'; if(isset($_GET['ping'])){echo $RLFM_MARK;exit;}\n"
+    modes: *suid
+    env: {ROOT: "{root}"}
+    expect: {exit: 1, stdout: ["file manager code"]}
+  - name: hidden administrator plugin
+    class: malicious
+    provenance: synthetic
+    files:
+      <<: *clean
+      var/www/html/wp-content/mu-plugins/sl-hidden-admin.php: "<?php // meta_key='_sl_hidden_admin'\n"
+    modes: *suid
+    env: {ROOT: "{root}"}
+    expect: {exit: 1, stdout: ["hides a WordPress administrator"]}
+  - name: domain check file in the web root
+    class: malicious
+    provenance: synthetic
+    files:
+      <<: *clean
+      var/www/html/verify.txt: "NOX-DOMAIN-VERIFY-OK\nexample.com\n"
+    modes: *suid
+    env: {ROOT: "{root}"}
+    expect: {exit: 1, stdout: ["NOX-DOMAIN-VERIFY-OK"]}
+  - name: .lpe folder in /var/tmp
+    class: malicious
+    provenance: synthetic
+    files: *clean
+    modes: *suid
+    dirs: [var/tmp/.lpe]
+    env: {ROOT: "{root}"}
+    expect: {exit: 1, stdout: ["exploit staging folder"]}
+  - name: setuid file in the uploads folder
+    class: malicious
+    provenance: synthetic
+    files:
+      <<: *clean
+      var/www/html/wp-content/uploads/.lpe/.rb: "x"
+    modes: {usr/bin/su: "4755", var/www/html/wp-content/uploads/.lpe/.rb: "4755"}
+    env: {ROOT: "{root}"}
+    expect: {exit: 1, stdout: ["setuid file in a web or temporary folder"]}
+  - name: setuid copy of bash in a system folder
+    class: malicious
+    provenance: synthetic
+    files:
+      <<: *clean
+      usr/bin/helper: "shell-binary-stand-in\n"
+    modes: {usr/bin/su: "4755", usr/bin/helper: "4755"}
+    env: {ROOT: "{root}"}
+    expect: {exit: 1, stdout: ["setuid copy of a shell"]}
+  - name: harmless PHP file named like the delivered file manager is a REVIEW
+    class: suspicious
+    provenance: synthetic
+    files:
+      <<: *clean
+      var/www/html/wp-content/uploads/filemanagerab12cd.php: "<?php // empty\n"
+    modes: *suid
+    env: {ROOT: "{root}"}
+    expect: {exit: 1, stdout: ["REVIEW PHP file named like"]}
+  - name: longer file manager name is not flagged
+    class: benign
+    provenance: synthetic
+    near_miss: a PHP file whose name starts with filemanager and is longer than the delivered name
+    files:
+      <<: *clean
+      var/www/html/wp-content/uploads/filemanager-settings.php: "<?php // plugin file\n"
+    modes: *suid
+    env: {ROOT: "{root}"}
+    expect: {exit: 0}
+  - name: ordinary verify.txt is not flagged
+    class: benign
+    provenance: synthetic
+    near_miss: a verify.txt in the web root without the check text
+    files:
+      <<: *clean
+      var/www/html/verify.txt: "google-site-verification: abc\n"
+    modes: *suid
+    env: {ROOT: "{root}"}
+    expect: {exit: 0}
+  - name: exploit output file name in /tmp is a REVIEW
+    class: suspicious
+    provenance: synthetic
+    files:
+      <<: *clean
+      tmp/.cfo: "x"
+    modes: *suid
+    env: {ROOT: "{root}"}
+    expect: {exit: 1, stdout: ["REVIEW file name used in this attack"]}
+  - name: live run as a non-root user reports that files may be unreadable
+    class: edge
+    provenance: synthetic
+    out_of_scope: exit-path case, an incomplete check with no finding
+    user: "65534:65534"
+    files: {var/www/html/index.php: "<?php // empty\n"}
+    expect: {exit: 2, stderr: ["not running as root"]}
+  - name: a finding and a missing WEBROOTS folder, the finding wins
+    class: edge
+    provenance: synthetic
+    files:
+      <<: *clean
+      var/www/html/wp-content/uploads/tools.php: "<?php $RLFM_MARK='RLFM_00000000';\n"
+    modes: *suid
+    env: {ROOT: "{root}", WEBROOTS: "/no/such"}
+    expect: {exit: 1, stdout: ["file manager code"], stderr: ["WEBROOTS folder not found"]}
+  - name: no web folder in the default list exits 2, not clean
+    exits: [189]
+    class: edge
+    provenance: synthetic
+    out_of_scope: exit-path case, the script reports that the web file checks did not run
+    files:
+      usr/bin/bash: "shell-binary-stand-in\n"
+      data/site/x.php: "<?php $RLFM_MARK='RLFM_00000000';\n"
+    dirs: [tmp]
+    env: {ROOT: "{root}"}
+    expect: {exit: 2, stderr: ["no web folder found"]}

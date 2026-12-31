@@ -1,0 +1,44 @@
+# Rule-level facts for the wp-rocket-dirty-wrap-copy-fail engagement. Case-level labels live on the cases themselves.
+engagement: wp-rocket-dirty-wrap-copy-fail
+rules:
+  "suricata:1000312001":
+    suspicious:
+      scope: none-known
+      reason: No look-alike input is recorded. The rule keys on a Google Fonts path that follows a foreign host name inside a WP Rocket beacon.
+  "suricata:1000312002":
+    suspicious:
+      scope: fire
+      reason: Another PHP command runner that takes the same three form fields in the same order also fires.
+  "suricata:1000312003":
+    suspicious:
+      scope: none-known
+      reason: No look-alike input is recorded. The rule keys on a response body of under 20 bytes that starts with the marker prefix.
+  "yara:CYFAR_MALWARE_Silasloit_File_Manager":
+    goodware_formats: [php]
+    suspicious:
+      scope: fire
+      reason: A text file that quotes the file manager's code, such as analysis notes or a detection rule, also fires.
+    validation_note: The rule matches its own rule file and test files. Exclude them from a scan.
+  "yara:CYFAR_EXPLOIT_CopyFail_Setuid_Patcher":
+    goodware_formats: [elf]
+    suspicious:
+      scope: none-known
+      reason: No look-alike input is recorded. The rule needs an ELF header with the build's message strings.
+  "yara:CYFAR_EXPLOIT_DirtyWrap_Su_Page_Cache":
+    goodware_formats: [elf]
+    suspicious:
+      scope: none-known
+      reason: No look-alike input is recorded. Ordinary kernel TLS code in Python and in an ELF file are benign cases.
+  "sigma:wp-rocket-dirty-wrap-copy-fail-file-manager-requests":
+    suspicious:
+      scope: fire
+      reason: Another PHP command runner with the same parameters, and a legitimate PHP file named filemanager plus six characters, also fire.
+  "sigma:wp-rocket-dirty-wrap-copy-fail-linux-process":
+    suspicious:
+      scope: fire
+      reason: A deployment script that rebuilds a program from Base64 and gzip, and a tool run from a file named .rb, also fire.
+  "host:wp-rocket-dirty-wrap-copy-fail.sh":
+    suspicious:
+      scope: fire
+      reason: The script prints a REVIEW line for any PHP file named like the delivered file manager, whatever it contains.
+    validation_note: The matrix runs the memory comparison only on unchanged programs. The finding for a changed program was tested apart from the matrix, on a lab system where a Dirty Wrap build had changed su. The errors for a check that could not run are not tested.

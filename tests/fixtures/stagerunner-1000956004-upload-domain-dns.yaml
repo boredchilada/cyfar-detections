@@ -122,6 +122,8 @@ tests:
     port: 53
     raw_hex: 00231234010000010000000000000c3636363131317379747572730473686f7000001c0001
 - name: query cut off inside the name
+  app_proto: none
+  app_proto_reason: "the query is cut off inside the name on purpose, so the DNS parser logs no event"
   expected_sids: []
   class: edge
   provenance: synthetic

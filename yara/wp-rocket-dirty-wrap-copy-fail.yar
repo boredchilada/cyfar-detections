@@ -1,6 +1,7 @@
 rule CYFAR_MALWARE_Silasloit_File_Manager
 {
     meta:
+        sha256 = "8156856e72d1e0074fa8dc7bc5cd9122807bafefb5fd66dab18d5f00c9643b26"
         description = "PHP file managers delivered through WP Rocket: the wrapped SILASLOIT FM file (reversed Base64 and gzinflate behind split function names), its plain code, the smaller plain file manager that shares its RLFM_ marker, or the plugin SILASLOIT FM writes to hide an administrator"
         author = "Cyfar"
         category = "malware"
@@ -39,6 +40,7 @@ rule CYFAR_MALWARE_Silasloit_File_Manager
 rule CYFAR_EXPLOIT_CopyFail_Setuid_Patcher
 {
     meta:
+        sha256 = "0e304dfa02da17f0789fd143f0a27a657ac3ad0325468dff680b6ecbab00006a"
         description = "Linux ELF build of a Copy Fail exploit that tests a setuid program with --check, patches it in memory and leaves a setuid copy of bash named .rb"
         author = "Cyfar"
         category = "exploit"
@@ -62,6 +64,7 @@ rule CYFAR_EXPLOIT_CopyFail_Setuid_Patcher
 rule CYFAR_EXPLOIT_DirtyWrap_Su_Page_Cache
 {
     meta:
+        sha256 = "38a6dda56a38f2476599330e8c6222dbcd39c97956b8c0d037a4438813c98080"
         description = "Dirty Wrap exploit that changes the in-memory copy of su through a kernel TLS socket: the ELF builds that print their steps, or the Python version"
         author = "Cyfar"
         category = "exploit"

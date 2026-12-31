@@ -88,6 +88,17 @@
    "tree_sha256": "729fd4e73fdf8b2b85476d6b7a9438a461042d300295a61503bdebd6cced881d",
    "files": 13261,
    "bytes": 236088848
+  },
+  {
+   "id": "go-1.23.4-linux-amd64",
+   "format": "elf",
+   "name": "Go toolchain for Linux (x64)",
+   "version": "1.23.4",
+   "url": "https://dl.google.com/go/go1.23.4.linux-amd64.tar.gz",
+   "archive_sha256": "6924efde5de86fe277676e929dc9917d466efa02fb934197bc2eba35d5680971",
+   "tree_sha256": "91441dc0e6b59ed95d7f84f094b7e8b24fb3c836d6e32f99796998d14372d5a2",
+   "files": 13261,
+   "bytes": 237218483
   }
  ]
 }

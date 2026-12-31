@@ -4,14 +4,14 @@
 # Fields: see tests/host_lane_a.py and tests/host_lane_b.py. Exit 1 = a finding, 2 = a check could not run.
 script: s1n-docker-api-implant.sh
 unverified:
-  - "container and image checks (step 7, lines 173 to 192): the Lane B image has no docker or podman CLI, so the branches that inspect containers and images, and their `ps failed`, `inspect failed` and `images failed` errors, are not reached."
-  - "timeout(1) missing (line 173): the image ships timeout, so the `timeout(1) missing` error is not reached."
-  - "/proc not available (line 161): a container always has /proc, so the error is not reached."
+  - "container and image checks (step 7, lines 179 to 208): the Lane B image has no docker or podman CLI, so the branches that inspect containers and images, and their `ps failed`, `inspect failed` and `images failed` errors, are not reached."
+  - "timeout(1) missing (line 179): the image ships timeout, so the `timeout(1) missing` error is not reached."
+  - "/proc not available (line 167): a container always has /proc, so the error is not reached."
   - "unreadable process records (step 6): the Lane B container has one user, so another user's /proc entry cannot be made unreadable."
 cases:
   # ---- Lane A: file branches under ROOT
   - name: clean root exits 0
-    exits: [206]
+    exits: [213]
     class: benign
     provenance: synthetic
     files: {etc/passwd: "root:x:0:0:root:/root:/bin/sh\n"}
@@ -19,7 +19,7 @@ cases:
     env: {ROOT: "{root}"}
     expect: {exit: 0}
   - name: keeper under the staging folder /tmp/.rr
-    exits: [204]
+    exits: [211]
     class: malicious
     provenance: synthetic
     files:
@@ -85,7 +85,7 @@ cases:
     env: {ROOT: "{root}"}
     expect: {exit: 1, stdout: ["s1n keeper script"]}
   - name: unreadable account list and no finding exits 2
-    exits: [205]
+    exits: [212]
     class: edge
     out_of_scope: exit-path case, the script reports an incomplete check and no finding
     provenance: synthetic
@@ -96,7 +96,7 @@ cases:
     class: edge
     out_of_scope: exit-path case, an incomplete check with no finding
     provenance: synthetic
-    exits: [205]
+    exits: [212]
     user: "65534:65534"
     files: {etc/passwd: "root:x:0:0:root:/root:/bin/sh\n"}
     dirs: [tmp]
