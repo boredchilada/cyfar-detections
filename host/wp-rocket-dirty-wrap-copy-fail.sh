@@ -5,9 +5,12 @@
 #
 # Read-only. Run as root, and run it BEFORE a reboot: Dirty Wrap changes a program only in memory,
 # and a reboot erases that change.
-# Prints FOUND (sign of this attack), REVIEW (needs a human look) and INFO (context) lines.
-# Exit 0: clean. Exit 1: at least one FOUND or REVIEW line. Exit 2: a check could not run and
-# nothing was found (findings are still printed; a scan error never hides a match).
+# Prints FOUND (sign of this attack), REVIEW (needs a human look), INFO (context) and ERROR (a check
+# could not run) lines.
+# Exit 0: nothing matched in the folders it lists. Exit 1: at least one FOUND or REVIEW line. Exit 2:
+# a check could not run and nothing was found (findings are still printed; an error never hides a match).
+# A clean result does not clear a server: a reboot or memory pressure erases the memory change, and an
+# attacker with root can delete the files this script looks for.
 # ROOT=/path checks a mounted image instead of the live system (the memory and module checks are skipped).
 # WEBROOTS="/data/sites /opt/app/public" adds web folders to the default list.
 
@@ -26,21 +29,8 @@ info()   { say "INFO  " "$*"; }
 err()    { say "ERROR " "$*" >&2; errs=1; }
 
 if [ -z "$R" ] && [ "$(id -u)" != 0 ]; then
-  err "not running as root; other users' files may be unreadable and the memory check cannot run"
+  err "not running as root; other users' files and some setuid programs may be unreadable"
 fi
-
-# Web folders and world-writable folders that exist.
-roots=""
-for d in "$R"/var/www "$R"/srv "$R"/usr/share/nginx "$R"/www/wwwroot "$R"/opt/lampp/htdocs \
-         "$R"/home/*/public_html "$R"/home/*/www "$R"/home/*/htdocs "$R"/home/*/domains; do
-  [ -d "$d" ] && roots="$roots$nl$d"
-done
-for d in ${WEBROOTS:-}; do
-  if [ -d "$R$d" ]; then roots="$roots$nl$R$d"; else err "WEBROOTS folder not found: $d"; fi
-done
-tmps=""
-for d in "$R"/tmp "$R"/var/tmp "$R"/dev/shm; do [ -d "$d" ] && tmps="$tmps$nl$d"; done
-[ -n "$roots" ] || info "no web folder found in the default list; set WEBROOTS to check yours"
 
 # each LABEL KIND LIST: print one line per path in a newline-separated list.
 each() {
@@ -51,12 +41,13 @@ each() {
 }
 
 # search FOLDERS find-arguments...: run find over a newline-separated folder list; report a failed walk.
+# -H follows a start folder that is a symbolic link, such as a web root that points to another disk.
 search() {
   folders=$1; shift
   [ -n "$folders" ] || return 0
   oldifs=$IFS; IFS=$nl; set -f
   # shellcheck disable=SC2086
-  find $folders "$@" 2>/dev/null
+  find -H $folders "$@" 2>/dev/null
   rc=$?
   set +f; IFS=$oldifs
   return $rc
@@ -70,54 +61,9 @@ grepfiles() {
 }
 # A find that hits an unreadable folder exits non-zero; that is a coverage gap, so say so.
 walked() { [ "$1" = 0 ] || err "could not read every folder while checking: $2"; }
-
-# 1. The file manager: plain code, wrapped code, and the planted file name.
-out=$(grepfiles "$roots" -E 'RLFM_(MARK|ISO|ROOT_FORCED)|silas@fm:' -type f -name '*.php' -size -4096k)
-walked $? "file manager code"
-each "file manager code (RLFM_ marker or silas@fm prompt)" found "$out"
-
-out=$(grepfiles "$roots" -F "\$a='base'.'64_decode';\$b='gzin'.'flate';" -type f -name '*.php' -size -4096k)
-walked $? "wrapped file manager"
-each "wrapped PHP file (reversed Base64 and gzinflate behind split function names)" found "$out"
-
-out=$(search "$roots" -type f \( -name 'filemanager??????.php' -o -name 'r_filemanager??????.php' \))
-walked $? "file manager name"
-each "PHP file named like the delivered file manager" review "$out"
-
-# The file manager can create a WordPress administrator and hide it from the Users page with this plugin.
-out=$(grepfiles "$roots" -F '_sl_hidden_admin' -type f -name '*.php' -size -4096k)
-walked $? "hidden administrator plugin"
-each "plugin that hides a WordPress administrator (check wp_usermeta for the key _sl_hidden_admin)" found "$out"
-
-# 2. The domain check file the operator sent for the web root.
-out=$(grepfiles "$roots" -F 'NOX-DOMAIN-VERIFY-OK' -maxdepth 6 -type f \( -name '*.php' -o -name '*.txt' \) -size -16k)
-walked $? "domain check file"
-each "domain check file (NOX-DOMAIN-VERIFY-OK)" found "$out"
-
-# 3. Exploit staging: .lpe folders and the file names used in the commands.
-out=$(search "$roots$tmps" -type d -name '.lpe')
-walked $? ".lpe folders"
-each "exploit staging folder" found "$out"
-
-out=$(search "$roots$tmps" -type f \( -name '.slrb' -o -name '.cfo' -o -name '.sl_dw.py' -o -name 'zz_cdw.txt' \
-  -o -name 'cdw.out' -o -name 'zzdw.sh' -o -name 'zzdw2.sh' -o -name 'zzunp.php' -o -name 'zzcp.php' \
-  -o -name 'cdws.b64' -o -name 'cdw.b64' -o -name 'cdwsraw.b64' \
-  -o -name 'chrisdw' -o -name 'chrisdw2' -o -name 'chrisdws' \))
-walked $? "exploit file names"
-each "file name used in this attack" review "$out"
-
-# 4. Setuid files where none belong, and setuid copies of a shell anywhere in the system folders.
-out=$(search "$roots$tmps" -type f -perm -4000)
-walked $? "setuid files in web and temporary folders"
-each "setuid file in a web or temporary folder" found "$out"
-
 sum() { { sha256sum < "$1"; } 2>/dev/null | cut -d' ' -f1; }
-shells=""
-for s in bash dash sh; do
-  for d in "$R"/bin "$R"/usr/bin; do
-    [ -f "$d/$s" ] && h=$(sum "$d/$s") && [ -n "$h" ] && shells="$shells $h"
-  done
-done
+
+# The setuid programs in the system folders. Steps 1 and 5 use this list.
 sysdirs=""
 for d in "$R"/usr/bin "$R"/usr/sbin "$R"/usr/local/bin "$R"/usr/local/sbin "$R"/usr/lib "$R"/usr/libexec "$R"/opt; do
   [ -d "$d" ] && sysdirs="$sysdirs$nl$d"
@@ -126,20 +72,13 @@ done
 [ -L "$R/sbin" ] || { [ -d "$R/sbin" ] && sysdirs="$sysdirs$nl$R/sbin"; }
 setuid=$(search "$sysdirs" -xdev -type f -perm -4000)
 walked $? "setuid programs"
-oldifs=$IFS; IFS=$nl; set -f
-for f in $setuid; do
-  [ -n "$f" ] || continue
-  h=$(sum "$f")
-  [ -n "$h" ] || { err "unreadable setuid program: $f"; continue; }
-  case " $shells " in *" $h "*) found "setuid copy of a shell: $f" ;; esac
-done
-set +f; IFS=$oldifs
 
-# 5. Live system only: compare each setuid program in memory with its copy on disk.
+# 1. Live system only, and first: compare each setuid program in memory with its copy on disk.
 # A normal read returns the kernel's cached copy. A direct read (O_DIRECT) goes to the disk.
-# Dirty Wrap changes only the cached copy of su. A reboot, a cache flush or memory pressure can erase the change.
-# Tested on ext4. On ZFS or compressed btrfs a direct read can still come from memory; there, compare
-# against the package's hash or another known-good hash.
+# Dirty Wrap changes only the cached copy. A reboot, a cache flush or memory pressure can erase the change,
+# and the file searches below read many files, so this check runs before them.
+# Tested on ext4. On ZFS and btrfs a direct read can still come from memory, so the script does not
+# trust it there: compare against the package's hash or another known-good hash.
 if [ -z "$R" ]; then
   probe=""
   oldifs=$IFS; IFS=$nl; set -f
@@ -154,6 +93,9 @@ if [ -z "$R" ]; then
     oldifs=$IFS; IFS=$nl; set -f
     for f in $setuid; do
       [ -n "$f" ] || continue
+      case "$(stat -f -c %T "$f" 2>/dev/null)" in
+        zfs|btrfs) err "ZFS or btrfs: a direct read can come from memory; compare with the package hash: $f"; continue ;;
+      esac
       a=$(sum "$f")
       # A direct read that fails gives the hash of nothing, which must not count as a difference.
       b=""
@@ -173,6 +115,75 @@ if [ -z "$R" ]; then
     [ -d "/sys/module/$m" ] && info "kernel module loaded: $m"
   done
 fi
+
+# Web folders and world-writable folders that exist.
+roots=""
+for d in "$R"/var/www "$R"/srv "$R"/usr/share/nginx "$R"/www/wwwroot "$R"/opt/lampp/htdocs \
+         "$R"/home/*/public_html "$R"/home/*/www "$R"/home/*/htdocs "$R"/home/*/domains; do
+  [ -d "$d" ] && roots="$roots$nl$d"
+done
+for d in ${WEBROOTS:-}; do
+  if [ -d "$R$d" ]; then roots="$roots$nl$R$d"; else err "WEBROOTS folder not found: $d"; fi
+done
+tmps=""
+for d in "$R"/tmp "$R"/var/tmp "$R"/dev/shm; do [ -d "$d" ] && tmps="$tmps$nl$d"; done
+if [ -n "$roots" ]; then each "web folder searched" info "$roots"
+else err "no web folder found in the default list; the web file checks did not run. Set WEBROOTS and run again"; fi
+
+# 2. The file manager: plain code, wrapped code, and the planted file name.
+out=$(grepfiles "$roots" -E 'RLFM_(MARK|ISO|ROOT_FORCED)|silas@fm:' -type f -name '*.php' -size -4096k)
+walked $? "file manager code"
+each "file manager code (RLFM_ marker or silas@fm prompt)" found "$out"
+
+out=$(grepfiles "$roots" -F "\$a='base'.'64_decode';\$b='gzin'.'flate';" -type f -name '*.php' -size -4096k)
+walked $? "wrapped file manager"
+each "wrapped PHP file (reversed Base64 and gzinflate behind split function names)" found "$out"
+
+out=$(search "$roots" -type f \( -name 'filemanager??????.php' -o -name 'r_filemanager??????.php' -o -name 'up_?????.php' \))
+walked $? "file manager name"
+each "PHP file named like the delivered file manager or the later upload page" review "$out"
+
+# The file manager can create a WordPress administrator and hide it from the Users page with this plugin.
+out=$(grepfiles "$roots" -F '_sl_hidden_admin' -type f -name '*.php' -size -4096k)
+walked $? "hidden administrator plugin"
+each "plugin that hides a WordPress administrator (check wp_usermeta for the key _sl_hidden_admin)" found "$out"
+
+# 3. The domain check file the operator sent for the web root.
+out=$(grepfiles "$roots" -F 'NOX-DOMAIN-VERIFY-OK' -maxdepth 6 -type f \( -name '*.php' -o -name '*.txt' \) -size -16k)
+walked $? "domain check file"
+each "domain check file (NOX-DOMAIN-VERIFY-OK)" found "$out"
+
+# 4. Exploit staging: .lpe folders and the file names used in the commands.
+out=$(search "$roots$tmps" -type d -name '.lpe')
+walked $? ".lpe folders"
+each "exploit staging folder" found "$out"
+
+out=$(search "$roots$tmps" -type f \( -name '.slrb' -o -name '.cfo' -o -name '.sl_dw.py' -o -name 'zz_cdw.txt' \
+  -o -name 'cdw.out' -o -name 'zzdw.sh' -o -name 'zzdw2.sh' -o -name 'zzunp.php' -o -name 'zzcp.php' \
+  -o -name 'cdws.b64' -o -name 'cdw.b64' -o -name 'cdwsraw.b64' \
+  -o -name 'chrisdw' -o -name 'chrisdw2' -o -name 'chrisdws' \))
+walked $? "exploit file names"
+each "file name used in this attack" review "$out"
+
+# 5. Setuid files where none belong, and setuid copies of a shell anywhere in the system folders.
+out=$(search "$roots$tmps" -type f -perm -4000)
+walked $? "setuid files in web and temporary folders"
+each "setuid file in a web or temporary folder" found "$out"
+
+shells=""
+for s in bash dash sh; do
+  for d in "$R"/bin "$R"/usr/bin; do
+    [ -f "$d/$s" ] && h=$(sum "$d/$s") && [ -n "$h" ] && shells="$shells $h"
+  done
+done
+oldifs=$IFS; IFS=$nl; set -f
+for f in $setuid; do
+  [ -n "$f" ] || continue
+  h=$(sum "$f")
+  [ -n "$h" ] || { err "unreadable setuid program: $f"; continue; }
+  case " $shells " in *" $h "*) found "setuid copy of a shell: $f" ;; esac
+done
+set +f; IFS=$oldifs
 
 [ "$hits" = 1 ] && exit 1
 [ "$errs" = 1 ] && exit 2

@@ -48,6 +48,11 @@ run_case "copy in the web root with r_ in front is a REVIEW" 1 "REVIEW PHP file 
   "printf '<?php // empty\n' > var/www/html/r_filemanagerab12cd.php"
 run_case "hidden administrator plugin" 1 "hides a WordPress administrator" \
   "mkdir -p var/www/html/wp-content/mu-plugins && printf '%s' \"<?php // meta_key='_sl_hidden_admin'\" > var/www/html/wp-content/mu-plugins/sl-hidden-admin.php"
+run_case "upload page name from a later user is a REVIEW" 1 "REVIEW PHP file named like" \
+  "printf '<?php // empty\n' > $up/up_ab12c.php"
+run_case "clean run lists the web folder it searched" 0 "INFO   web folder searched" ':'
+run_case "web root that is a symbolic link is still searched" 1 "file manager code" \
+  "mkdir -p data/site && cp '$tmp/plain.php' data/site/tools.php && rm -rf var/www && ln -s ../data/site var/www"
 run_case "longer file manager name is not flagged" 0 - \
   "printf '<?php // plugin file\n' > $up/filemanager-settings.php"
 run_case "domain check file in the web root" 1 "NOX-DOMAIN-VERIFY-OK" \
@@ -65,8 +70,8 @@ run_case "setuid copy of bash in a system folder" 1 "setuid copy of a shell" \
 root="$tmp/webroots"; mkdir -p "$root/data/site" "$root/tmp"
 cp "$tmp/plain.php" "$root/data/site/x.php"
 out=$(ROOT="$root" sh "$script" 2>&1); got=$?
-if [ "$got" = 0 ]; then pass=$((pass + 1)); echo "PASS folder outside the default list is not searched"
-else fail=$((fail + 1)); echo "FAIL folder outside the default list is not searched (exit $got)"; fi
+if [ "$got" = 2 ] && printf '%s' "$out" | grep -Fq "no web folder found"; then pass=$((pass + 1)); echo "PASS no web folder in the default list is an ERROR and exit 2, not a clean result"
+else fail=$((fail + 1)); echo "FAIL no web folder in the default list is an ERROR and exit 2 (exit $got)"; printf '%s\n' "$out" | sed 's/^/    /'; fi
 out=$(ROOT="$root" WEBROOTS="/data/site" sh "$script" 2>&1); got=$?
 if [ "$got" = 1 ] && printf '%s' "$out" | grep -Fq "file manager code"; then pass=$((pass + 1)); echo "PASS WEBROOTS folder is searched"
 else fail=$((fail + 1)); echo "FAIL WEBROOTS folder is searched (exit $got)"; printf '%s\n' "$out" | sed 's/^/    /'; fi
