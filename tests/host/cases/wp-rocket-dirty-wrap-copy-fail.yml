@@ -4,7 +4,7 @@
 # Fields: see tests/host_lane_a.py and tests/host_lane_b.py. Exit 1 = a finding, 2 = a check could not run.
 script: wp-rocket-dirty-wrap-copy-fail.sh
 unverified:
-  - "a setuid program that differs in memory from disk (step 1, the FOUND line): the matrix runs no exploit, so no program is changed. Tested apart from the matrix on a lab system where a Dirty Wrap build had changed su."
+  - "exit@126: the early stop after a setuid program differs in memory from disk (step 1, the FOUND line and FULL=1). The matrix runs no exploit, so no program is changed. Tested apart from the matrix on a lab system where a Dirty Wrap build had changed su."
   - "memory check could not run (step 1: no setuid program, direct reads refused, ZFS or btrfs, a failed comparison): the Lane B image has setuid programs on a filesystem where direct reads work."
   - "unreadable folder or setuid program (the walked and unreadable-program errors): the lanes run as root on files they planted, so nothing is unreadable."
 cases:
@@ -13,8 +13,8 @@ cases:
     lane: B
     class: benign
     provenance: synthetic
-    near_miss: a live system with unchanged setuid programs and an empty web folder
-    abs_dirs: [/var/www/html]
+    near_miss: a live system with unchanged setuid programs and one ordinary PHP file in the web folder
+    abs_files: {/var/www/html/index.php: "<?php // empty\n"}
     expect: {exit: 0, stdout: ["setuid programs in memory and on disk", "web folder searched: /var/www"]}
   - name: live system with a file manager in the web folder
     lane: B
@@ -24,7 +24,7 @@ cases:
     expect: {exit: 1, stdout: ["file manager code", "setuid programs in memory and on disk"]}
   # ---- Lane A: file and setuid branches under ROOT
   - name: clean root with ordinary PHP and a system setuid program exits 0
-    exits: [190]
+    exits: [205]
     class: benign
     provenance: synthetic
     near_miss: ordinary PHP that inflates a cached page, and a setuid su in a system folder
@@ -37,7 +37,7 @@ cases:
     env: {ROOT: "{root}"}
     expect: {exit: 0, stdout: ["web folder searched"]}
   - name: wrapped file manager under any name
-    exits: [188]
+    exits: [203]
     class: malicious
     provenance: derived
     files:
@@ -144,6 +144,17 @@ cases:
     user: "65534:65534"
     files: {var/www/html/index.php: "<?php // empty\n"}
     expect: {exit: 2, stderr: ["not running as root"]}
+  - name: web folder with no PHP file exits 2, not clean
+    class: edge
+    provenance: synthetic
+    out_of_scope: exit-path case, the script reports that it found no site to search
+    files:
+      usr/bin/bash: "shell-binary-stand-in\n"
+      usr/bin/su: "su-stand-in\n"
+    modes: *suid
+    dirs: [var/www/html, tmp]
+    env: {ROOT: "{root}"}
+    expect: {exit: 2, stderr: ["no PHP file in the web folders searched"]}
   - name: a finding and a missing WEBROOTS folder, the finding wins
     class: edge
     provenance: synthetic
@@ -154,7 +165,7 @@ cases:
     env: {ROOT: "{root}", WEBROOTS: "/no/such"}
     expect: {exit: 1, stdout: ["file manager code"], stderr: ["WEBROOTS folder not found"]}
   - name: no web folder in the default list exits 2, not clean
-    exits: [189]
+    exits: [204]
     class: edge
     provenance: synthetic
     out_of_scope: exit-path case, the script reports that the web file checks did not run

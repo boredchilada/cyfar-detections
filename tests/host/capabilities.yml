@@ -123,7 +123,7 @@ scripts:
     platform: linux
     needs: [path-argument, root, fixed-paths]
     lane: A and B
-    status: "tests/host/cases/wp-rocket-dirty-wrap-copy-fail.yml (Lane A: 15 cases on a ROOT= tree; Lane B: 2 live cases in a Kata container, where the memory comparison runs on unchanged programs); a changed program in memory and the could-not-run errors stay UNVERIFIED"
+    status: "tests/host/cases/wp-rocket-dirty-wrap-copy-fail.yml (Lane A: 16 cases on a ROOT= tree; Lane B: 2 live cases in a Kata container, where the memory comparison runs on unchanged programs); a changed program in memory and the could-not-run errors stay UNVERIFIED"
   - script: voidlink-ddos-botnet-docker-abuse.sh
     platform: linux
     needs: [root, systemd, fixed-paths]

@@ -53,6 +53,8 @@ run_case "upload page name from a later user is a REVIEW" 1 "REVIEW PHP file nam
 run_case "clean run lists the web folder it searched" 0 "INFO   web folder searched" ':'
 run_case "web root that is a symbolic link is still searched" 1 "file manager code" \
   "mkdir -p data/site && cp '$tmp/plain.php' data/site/tools.php && rm -rf var/www && ln -s ../data/site var/www"
+run_case "web folder with no PHP file is an ERROR and exit 2, not a clean result" 2 "no PHP file in the web folders searched" \
+  "rm -f var/www/html/wp-content/cache.php"
 run_case "longer file manager name is not flagged" 0 - \
   "printf '<?php // plugin file\n' > $up/filemanager-settings.php"
 run_case "domain check file in the web root" 1 "NOX-DOMAIN-VERIFY-OK" \

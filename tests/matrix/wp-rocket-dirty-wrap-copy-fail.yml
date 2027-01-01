@@ -41,4 +41,4 @@ rules:
     suspicious:
       scope: fire
       reason: The script prints a REVIEW line for any PHP file named like the delivered file manager, whatever it contains.
-    validation_note: The matrix runs the memory comparison only on unchanged programs. The finding for a changed program was tested apart from the matrix, on a lab system where a Dirty Wrap build had changed su. The errors for a check that could not run are not tested.
+    validation_note: The matrix runs the memory comparison only on unchanged programs. The finding for a changed program, and the early stop that follows it, were tested apart from the matrix, on a lab system where a Dirty Wrap build had changed su. The errors for a check that could not run are not tested.

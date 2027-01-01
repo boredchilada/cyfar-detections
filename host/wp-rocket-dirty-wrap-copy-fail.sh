@@ -11,6 +11,9 @@
 # a check could not run and nothing was found (findings are still printed; an error never hides a match).
 # A clean result does not clear a server: a reboot or memory pressure erases the memory change, and an
 # attacker with root can delete the files this script looks for.
+# When a program differs in memory from disk, the script stops there, because the file searches read many
+# files and can push the changed copy out of memory. Save evidence, then run it again with FULL=1.
+# The memory check covers setuid programs in the system folders only.
 # ROOT=/path checks a mounted image instead of the live system (the memory and module checks are skipped).
 # WEBROOTS="/data/sites /opt/app/public" adds web folders to the default list.
 
@@ -90,6 +93,7 @@ if [ -z "$R" ]; then
     err "direct reads do not work on this filesystem or dd; the memory check did not run"
   else
     n=0
+    memdiff=0
     oldifs=$IFS; IFS=$nl; set -f
     for f in $setuid; do
       [ -n "$f" ] || continue
@@ -97,14 +101,17 @@ if [ -z "$R" ]; then
         zfs|btrfs) err "ZFS or btrfs: a direct read can come from memory; compare with the package hash: $f"; continue ;;
       esac
       a=$(sum "$f")
-      # A direct read that fails gives the hash of nothing, which must not count as a difference.
+      # One direct read gives both the hash and dd's exit status, so a read that fails, even part way,
+      # is an error and never counts as a difference.
+      r=$( { { dd if="$f" iflag=direct bs=1M 2>/dev/null; echo "rc=$?" >&3; } | sha256sum | cut -d' ' -f1; } 3>&1 )
       b=""
-      if dd if="$f" of=/dev/null iflag=direct bs=1M 2>/dev/null; then
-        b=$(dd if="$f" iflag=direct bs=1M 2>/dev/null | sha256sum | cut -d' ' -f1)
-      fi
+      case "$r" in *"rc=0"*) b=$(printf '%s\n' "$r" | grep -v '^rc=') ;; esac
       if [ -z "$a" ] || [ -z "$b" ]; then err "could not compare: $f"; continue; fi
       n=$((n + 1))
-      [ "$a" = "$b" ] || found "in memory this program differs from its copy on disk (save evidence before a reboot): $f"
+      if [ "$a" != "$b" ]; then
+        memdiff=1
+        found "in memory this program differs from its copy on disk (save evidence before a reboot): $f"
+      fi
     done
     set +f; IFS=$oldifs
     info "compared $n setuid programs in memory and on disk"
@@ -114,6 +121,10 @@ if [ -z "$R" ]; then
   for m in tls bonding af_alg algif_aead authencesn; do
     [ -d "/sys/module/$m" ] && info "kernel module loaded: $m"
   done
+  if [ "${memdiff:-0}" = 1 ] && [ -z "${FULL:-}" ]; then
+    info "stopped before the file searches, which read many files and can push the changed copy out of memory; save evidence, then run again with FULL=1"
+    exit 1
+  fi
 fi
 
 # Web folders and world-writable folders that exist.
@@ -127,7 +138,11 @@ for d in ${WEBROOTS:-}; do
 done
 tmps=""
 for d in "$R"/tmp "$R"/var/tmp "$R"/dev/shm; do [ -d "$d" ] && tmps="$tmps$nl$d"; done
-if [ -n "$roots" ]; then each "web folder searched" info "$roots"
+if [ -n "$roots" ]; then
+  each "web folder searched" info "$roots"
+  # A default folder that exists but holds no site must not look like a clean result.
+  out=$(search "$roots" -type f -name '*.php' -print -quit)
+  [ -n "$out" ] || err "no PHP file in the web folders searched; if your sites are elsewhere, set WEBROOTS and run again"
 else err "no web folder found in the default list; the web file checks did not run. Set WEBROOTS and run again"; fi
 
 # 2. The file manager: plain code, wrapped code, and the planted file name.
