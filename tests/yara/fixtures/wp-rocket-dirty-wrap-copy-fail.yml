@@ -79,6 +79,77 @@ cases:
     expect: []
     content: |
       <?php $k=strrev('edoced_46esab'); eval(gzinflate($k('y0nNyVEoSy0qzszPAwA=')));
+  - name: ANTID00T web shell with its comment header removed and its key changed
+    class: edge
+    provenance: derived
+    expect: [CYFAR_MALWARE_ANTID00T_PHP_Web_Shell]
+    content: |
+      <?php
+      if (isset($_GET['k']) && $_GET['k'] == 'other') {
+          if (isset($g['p'])) { ob_start(); $f = 'ev' . 'al'; $f($c); echo $enc(ob_get_clean()); exit; }
+          $t = dirname(__FILE__) . '/.d0.out';
+          @putenv('D00TCMD=' . $c . ' > ' . $t . ' 2>&1');
+      }
+  - name: ANTID00T file manager with the brand and contact link removed
+    class: edge
+    provenance: derived
+    expect: [CYFAR_MALWARE_ANTID00T_PHP_Web_Shell]
+    content: |
+      <?php
+      $K = '7c3a9e1f2b';
+      function uh($h) { return pack('H*', (string)$h); }
+      function uq($h) { return str_replace(chr(0), '', uh($h)); }
+  - name: ANTID00T loader with renamed variables and an upper-case marker
+    class: edge
+    provenance: derived
+    expect: [CYFAR_MALWARE_ANTID00T_PHP_Web_Shell]
+    content: |
+      <?php $mk=pack("H*","4E4F582D444F4D41494E2D5645524946592D4F4B");
+      function root($p){return is_file($p."/wp-load.php")||is_file($p."/wp-blog-header.php");}
+      $vf=$rt."/verify.txt"; @$w($vf,$mk);
+      if($sc===false)out("NOSRC",$rt);
+  - name: analysis notes that quote the ANTID00T web shell
+    class: suspicious
+    provenance: synthetic
+    expect: [CYFAR_MALWARE_ANTID00T_PHP_Web_Shell]
+    content: |
+      Notes: the shell puts its command in D00TCMD= and reads the result from /.d0.out in its own folder.
+  - name: ordinary PHP that decodes a hex path with pack
+    class: benign
+    provenance: synthetic
+    targets: ["yara:CYFAR_MALWARE_ANTID00T_PHP_Web_Shell"]
+    near_miss: hex decoding and null byte removal in a helper, without the file manager's key or exact code
+    expect: []
+    content: |
+      <?php
+      $K = 'a1b2c3d4e5';
+      function unhex($h) { return pack('H*', (string)$h); }
+      function clean($h) { return str_replace(chr(0), '', unhex($h)); }
+  - name: ordinary plugin that writes a domain verification file
+    class: benign
+    provenance: synthetic
+    targets: ["yara:CYFAR_MALWARE_ANTID00T_PHP_Web_Shell"]
+    near_miss: writes verify.txt beside wp-blog-header.php, without the check text in hex
+    expect: []
+    content: |
+      <?php
+      if (is_file($root."/wp-blog-header.php")) { file_put_contents($root."/verify.txt", $token); }
+  - name: page that names the brand once
+    class: benign
+    provenance: synthetic
+    targets: ["yara:CYFAR_MALWARE_ANTID00T_PHP_Web_Shell"]
+    near_miss: a link to the contact page without any of the code
+    expect: []
+    content: |
+      <p>The ANTID00T file manager links to <a href="https://t.me/antidxt">a Telegram page</a>.</p>
+  - name: PHP library that calls popen through FFI
+    class: benign
+    provenance: synthetic
+    targets: ["yara:CYFAR_MALWARE_ANTID00T_PHP_Web_Shell"]
+    near_miss: the same popen declaration in ordinary FFI code
+    expect: []
+    content: |
+      <?php $libc = FFI::cdef("typedef struct _IO_FILE FILE; FILE *popen(const char *, const char *);", "libc.so.6");
   - name: Copy Fail build (ELF header and its message strings)
     class: edge
     provenance: synthetic

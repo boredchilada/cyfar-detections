@@ -401,7 +401,7 @@ Actor page: [actors/wp-rocket-dirty-wrap-copy-fail.md](./actors/wp-rocket-dirty-
 | File | Type | Rules |
 |------|------|-------|
 | `suricata/wp-rocket-dirty-wrap-copy-fail.rules` | Suricata | 3 (WP Rocket beacon with a font URL on a foreign host; file manager command in a `POST` body; the file manager's ping marker in a response; all need decrypted traffic) |
-| `yara/wp-rocket-dirty-wrap-copy-fail.yar` | YARA | 3 (the two file managers and the plugin that hides an administrator; the Copy Fail ELF build; the Dirty Wrap ELF builds and Python version) |
+| `yara/wp-rocket-dirty-wrap-copy-fail.yar` | YARA | 4 (the two file managers and the plugin that hides an administrator; the ANTID00T web shell, file manager and loader; the Copy Fail ELF build; the Dirty Wrap ELF builds and Python version) |
 | `sigma/wp-rocket-dirty-wrap-copy-fail-file-manager-requests.yml` | Sigma | 1 (file manager requests in the web server log) |
 | `sigma/wp-rocket-dirty-wrap-copy-fail-linux-process.yml` | Sigma | 1 (exploit staging in a `.lpe` folder and the setuid `bash` copies `.rb`, `.slrb` and `uploads/rb`) |
 | `host/wp-rocket-dirty-wrap-copy-fail.sh` | Host | 1 read-only Linux triage script; run it before a reboot |
@@ -415,7 +415,7 @@ Rules for WordPress malware and exploit requests that no report covers. Context 
 | `yara/misc/wordpress-php-backdoors.yar` | YARA | 6 (`wt_*` WordPress backdoor with its base64 dropper plugin and database dumper, fake Sucuri hidden-administrator plugin, Easypost SEO implant, User-Agent and cookie gated PHP backdoor, `pearcmd.php` `config-create` request body, CSS `@font-face` traversal that drops a PHP file) |
 | `semgrep/misc/wordpress-php.yml` | Semgrep | 8 (request input reaching code or command execution, backdated file times, decoded payload written into `mu-plugins` or a drop-in, hiding a fixed account from administrators, administrator created in code, off-screen SEO link block, function names split into string pieces, and `disable_functions` probing as context) |
 
-**Totals:** 113 Suricata rules, 69 YARA rules, 8 Semgrep rules, 38 Sigma rules, 29 host hunt commands. More rules land as new engagement reports publish.
+**Totals:** 113 Suricata rules, 70 YARA rules, 8 Semgrep rules, 38 Sigma rules, 29 host hunt commands. More rules land as new engagement reports publish.
 
 ## Rule naming
 

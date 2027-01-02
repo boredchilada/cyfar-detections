@@ -19,6 +19,12 @@ rules:
       scope: fire
       reason: A text file that quotes the file manager's code, such as analysis notes or a detection rule, also fires.
     validation_note: The rule matches its own rule file and test files. Exclude them from a scan.
+  "yara:CYFAR_MALWARE_ANTID00T_PHP_Web_Shell":
+    goodware_formats: [php]
+    suspicious:
+      scope: fire
+      reason: A text file that quotes two of the tools' strings, such as analysis notes or a detection rule, also fires.
+    validation_note: The rule matches its own rule file and test files. Exclude them from a scan.
   "yara:CYFAR_EXPLOIT_CopyFail_Setuid_Patcher":
     goodware_formats: [elf]
     suspicious:

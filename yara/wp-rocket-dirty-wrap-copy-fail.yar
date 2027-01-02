@@ -37,6 +37,44 @@ rule CYFAR_MALWARE_Silasloit_File_Manager
         )
 }
 
+rule CYFAR_MALWARE_ANTID00T_PHP_Web_Shell
+{
+    meta:
+        sha256 = "6333b74385835b1771e8615a5cd2510e09aefb5c8bd963e24a1cb1e1e7660d12"
+        description = "ANTID00T PHP tools sent through a planted file manager: the web shell that runs commands from the URL, the file manager, or the loader that writes a domain check file and copies the file manager into the site"
+        author = "Cyfar"
+        category = "malware"
+        date = "2027-01-01"
+        reference = "https://github.com/boredchilada/cyfar-detections/blob/main/actors/wp-rocket-dirty-wrap-copy-fail.md"
+        severity = "high"
+        tlp = "clear"
+
+    strings:
+        $sh_key = "$_GET['k'] == 'antid00t'" ascii
+        $sh_env = "D00TCMD=" ascii
+        $sh_out = "/.d0.out" ascii
+        $sh_eval = "$f = 'ev' . 'al';" ascii
+        $sh_ffi = "FILE *popen(const char *, const char *);" ascii
+        $fm_key = "$K = '7c3a9e1f2b';" ascii
+        $fm_path = "function uq($h) { return str_replace(chr(0), '', uh($h)); }" ascii
+        $fm_brand = "title=\"ANTID00T\"" ascii
+        $fm_contact = "https://t.me/antidxt" ascii
+        $fm_menu = "N3w F1le|Cre4te F1le|N3w D1r" ascii
+        $ld_marker = "4e4f582d444f4d41494e2d5645524946592d4f4b" ascii nocase
+        $ld_nosrc = "\"NOSRC\"" ascii
+        $ld_badsrc = "\"BADSRC\"" ascii
+        $ld_root = "\"/wp-blog-header.php\"" ascii
+        $ld_check = "\"/verify.txt\"" ascii
+
+    condition:
+        filesize < 1MB and
+        (
+            2 of ($sh_*) or
+            2 of ($fm_*) or
+            ($ld_marker and 2 of ($ld_nosrc, $ld_badsrc, $ld_root, $ld_check))
+        )
+}
+
 rule CYFAR_EXPLOIT_CopyFail_Setuid_Patcher
 {
     meta:
