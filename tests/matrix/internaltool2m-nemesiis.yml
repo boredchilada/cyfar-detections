@@ -1,0 +1,36 @@
+engagement: internaltool2m-nemesiis
+rules:
+  suricata:1000974001:
+    suspicious:
+      scope: fire
+      reason: Researchers and defenders can send the same check from their own scanners.
+  suricata:1000974003:
+    suspicious:
+      scope: fire
+      reason: Researchers and defenders can send the same check from their own scanners.
+  suricata:1000974002:
+    suspicious:
+      scope: none-known
+      reason: No look-alike input is known. The rule needs the line separator of the exploit in the URL and a control header of this toolkit.
+  sigma:internaltool2m-nemesiis-loader-start:
+    suspicious:
+      scope: fire
+      reason: A web application can start its own helper program from C:\Windows\Temp under a name that fits the pattern.
+  yara:CYFAR_MALWARE_InternalTool2M_Loader:
+    suspicious:
+      scope: none-known
+      reason: No look-alike input is known. The status messages come from this loader.
+    goodware_formats:
+    - pe
+  yara:CYFAR_MALWARE_InternalTool2M_Modified_Potato:
+    suspicious:
+      scope: none-known
+      reason: No look-alike input is known. The public versions of the three tools do not have the two log messages.
+    goodware_formats:
+    - pe
+  yara:CYFAR_MALWARE_InternalTool2M_Memory_Tools:
+    suspicious:
+      scope: none-known
+      reason: No look-alike input is known. The reply texts come from this toolkit.
+    goodware_formats:
+    - pe

@@ -1,0 +1,237 @@
+rules: internaltool2m-nemesiis.yar
+cases:
+- name: loader with renamed messages except two
+  expect:
+  - CYFAR_MALWARE_InternalTool2M_Loader
+  class: edge
+  provenance: synthetic
+  targets:
+  - yara:CYFAR_MALWARE_InternalTool2M_Loader
+  chunks:
+  - hex: 4d 5a 90 00
+  - hex: 00 00
+  - BSJB
+  - hex: 00 00
+  - encdat
+  - hex: 00 00
+  - hex: 6e 00 6f 00 70 00 61 00 75 00 73 00 65 00
+  - hex: 00 00
+  - hex: 5b 00 53 00 54 00 55 00 42 00 5f 00 53 00 54 00 41 00 52 00 54 00 5d 00 20 00 6f 00 73 00 36 00 34 00 3d 00
+  - hex: 00 00
+  - hex: 5b 00 53 00 54 00 55 00 42 00 5f 00 4c 00 4f 00 41 00 44 00 45 00 44 00 5d 00 20 00 69 00 6e 00 76 00 6f 00 6b 00 69 00 6e 00 67 00 20 00 6e 00 6f 00 70 00 61 00 75 00 73 00 65 00 2e 00 2e 00 2e 00
+  - hex: 00 00
+- name: loader whose resource name is only a UTF-16 string
+  expect:
+  - CYFAR_MALWARE_InternalTool2M_Loader
+  class: edge
+  provenance: synthetic
+  targets:
+  - yara:CYFAR_MALWARE_InternalTool2M_Loader
+  chunks:
+  - hex: 4d 5a 90 00
+  - hex: 00 00
+  - BSJB
+  - hex: 00 00
+  - hex: 65 00 6e 00 63 00 64 00 61 00 74 00
+  - hex: 00 00
+  - hex: 6e 00 6f 00 70 00 61 00 75 00 73 00 65 00
+  - hex: 00 00
+  - hex: 5b 00 41 00 4d 00 53 00 49 00 5f 00 50 00 41 00 54 00 43 00 48 00 5f 00 4f 00 4b 00 5d 00
+  - hex: 00 00
+  - hex: 5b 00 53 00 54 00 55 00 42 00 5f 00 44 00 45 00 43 00 52 00 59 00 50 00 54 00 45 00 44 00 5d 00 20 00 6c 00 65 00 6e 00 3d 00
+  - hex: 00 00
+- name: potato messages in a memory dump without a PE header
+  expect:
+  - CYFAR_MALWARE_InternalTool2M_Modified_Potato
+  class: edge
+  provenance: synthetic
+  targets:
+  - yara:CYFAR_MALWARE_InternalTool2M_Modified_Potato
+  chunks:
+  - fill: '41'
+    count: 4096
+  - hex: 00 00
+  - hex: 5b 00 50 00 52 00 49 00 56 00 45 00 53 00 43 00 5d 00 5b 00 4f 00 4b 00 5d 00 20 00 53 00 59 00 53 00 54 00 45 00 4d 00 20 00 74 00 6f 00 6b 00 65 00 6e 00 20 00 63 00 61 00 70 00 74 00 75 00 72 00 65 00 64 00 3a 00 20 00 75 00 73 00 65 00 72 00 3d 00
+  - hex: 00 00
+  - hex: 5b 00 49 00 4e 00 4a 00 45 00 43 00 54 00 5d 00 5b 00 4f 00 4b 00 5d 00 20 00 73 00 68 00 65 00 6c 00 6c 00 63 00 6f 00 64 00 65 00 20 00 69 00 6e 00 6a 00 65 00 63 00 74 00 69 00 6f 00 6e 00 20 00 63 00 6f 00 6d 00 70 00 6c 00 65 00 74 00 65 00 64 00
+  - hex: 00 00
+  - hex: 53 00 68 00 65 00 6c 00 6c 00 63 00 6f 00 64 00 65 00 20 00 57 00 69 00 6e 00 64 00 6f 00 77 00 73 00 36 00 34 00 2e 00 62 00 69 00 6e 00 20 00 69 00 73 00 20 00 45 00 4d 00 42 00 45 00 44 00 44 00 45 00 44 00 20 00 69 00 6e 00 20 00 74 00 68 00 69 00 73 00 20 00 65 00 78 00 65 00
+  - hex: 00 00
+  - hex: 6e 00 6f 00 70 00 61 00 75 00 73 00 65 00
+  - hex: 00 00
+- name: program with an encdat resource and no loader messages
+  expect: []
+  class: benign
+  provenance: synthetic
+  targets:
+  - yara:CYFAR_MALWARE_InternalTool2M_Loader
+  near_miss: shares the resource name and argument
+  chunks:
+  - hex: 4d 5a 90 00
+  - hex: 00 00
+  - BSJB
+  - hex: 00 00
+  - encdat
+  - hex: 00 00
+  - hex: 6e 00 6f 00 70 00 61 00 75 00 73 00 65 00
+  - hex: 00 00
+- name: incident note that quotes the loader log as UTF-16 text
+  expect: []
+  class: benign
+  provenance: synthetic
+  targets:
+  - yara:CYFAR_MALWARE_InternalTool2M_Loader
+  near_miss: shares every message, without a program file
+  chunks:
+  - hex: 65 00 6e 00 63 00 64 00 61 00 74 00
+  - hex: 00 00
+  - hex: 6e 00 6f 00 70 00 61 00 75 00 73 00 65 00
+  - hex: 00 00
+  - hex: 5b 00 53 00 54 00 55 00 42 00 5f 00 53 00 54 00 41 00 52 00 54 00 5d 00
+  - hex: 00 00
+  - hex: 5b 00 53 00 54 00 55 00 42 00 5f 00 4c 00 4f 00 41 00 44 00 45 00 44 00 5d 00
+  - hex: 00 00
+- name: 32-bit style loader with an import of _CorExeMain
+  expect:
+  - CYFAR_MALWARE_InternalTool2M_Loader
+  class: edge
+  provenance: synthetic
+  targets:
+  - yara:CYFAR_MALWARE_InternalTool2M_Loader
+  chunks:
+  - hex: 4d 5a 90 00
+  - hex: 00 00
+  - _CorExeMain
+  - hex: 00 00
+  - BSJB
+  - hex: 00 00
+  - encdat
+  - hex: 00 00
+  - hex: 6e 00 6f 00 70 00 61 00 75 00 73 00 65 00
+  - hex: 00 00
+  - hex: 5b 00 53 00 54 00 55 00 42 00 5f 00 53 00 54 00 41 00 52 00 54 00 5d 00
+  - hex: 00 00
+  - hex: 5b 00 53 00 54 00 55 00 42 00 5f 00 45 00 4e 00 54 00 52 00 59 00 5f 00 52 00 45 00 54 00 55 00 52 00 4e 00 45 00 44 00 5d 00
+  - hex: 00 00
+- name: public potato tool
+  expect: []
+  class: benign
+  provenance: synthetic
+  targets:
+  - yara:CYFAR_MALWARE_InternalTool2M_Modified_Potato
+  near_miss: shares the tool, without the changed messages
+  chunks:
+  - hex: 4d 5a 90 00
+  - hex: 00 00
+  - BSJB
+  - hex: 00 00
+  - hex: 75 00 73 00 61 00 67 00 65 00 3a 00 20 00 45 00 66 00 73 00 50 00 6f 00 74 00 61 00 74 00 6f 00 20 00 3c 00 63 00 6d 00 64 00 3e 00 20 00 5b 00 70 00 69 00 70 00 65 00 5d 00
+  - hex: 00 00
+  - hex: 5b 00 2b 00 5d 00 20 00 43 00 75 00 72 00 72 00 65 00 6e 00 74 00 20 00 75 00 73 00 65 00 72 00 3a 00 20 00
+  - hex: 00 00
+  - hex: 6e 00 6f 00 70 00 61 00 75 00 73 00 65 00
+  - hex: 00 00
+- name: only the log line in a collected system.txt
+  expect: []
+  class: benign
+  provenance: synthetic
+  targets:
+  - yara:CYFAR_MALWARE_InternalTool2M_Modified_Potato
+  near_miss: shares the two log messages
+  chunks:
+  - hex: 5b 00 50 00 52 00 49 00 56 00 45 00 53 00 43 00 5d 00 5b 00 4f 00 4b 00 5d 00 20 00 53 00 59 00 53 00 54 00 45 00 4d 00 20 00 74 00 6f 00 6b 00 65 00 6e 00 20 00 6f 00 62 00 74 00 61 00 69 00 6e 00 65 00 64 00
+  - hex: 00 00
+  - hex: 5b 00 49 00 4e 00 4a 00 45 00 43 00 54 00 5d 00 5b 00 4f 00 4b 00 5d 00 20 00 73 00 68 00 65 00 6c 00 6c 00 63 00 6f 00 64 00 65 00 20 00 69 00 6e 00 6a 00 65 00 63 00 74 00 65 00 64 00
+  - hex: 00 00
+- name: loader with another resource name and four messages
+  expect:
+  - CYFAR_MALWARE_InternalTool2M_Loader
+  class: edge
+  provenance: synthetic
+  targets:
+  - yara:CYFAR_MALWARE_InternalTool2M_Loader
+  chunks:
+  - hex: 4d 5a 90 00
+  - &id001
+    hex: 00 00
+  - BSJB
+  - *id001
+  - hex: 6e 00 6f 00 70 00 61 00 75 00 73 00 65 00
+  - *id001
+  - hex: 5b 00 53 00 54 00 55 00 42 00 5f 00 53 00 54 00 41 00 52 00 54 00 5d 00
+  - *id001
+  - hex: 5b 00 53 00 54 00 55 00 42 00 5f 00 44 00 45 00 43 00 52 00 59 00 50 00 54 00 45 00 44 00 5d 00 20 00 6c 00 65 00 6e 00 3d 00
+  - *id001
+  - hex: 5b 00 53 00 54 00 55 00 42 00 5f 00 4c 00 4f 00 41 00 44 00 45 00 44 00 5d 00
+  - *id001
+  - hex: 5b 00 41 00 4d 00 53 00 49 00 5f 00 50 00 41 00 54 00 43 00 48 00 5f 00 4f 00 4b 00 5d 00
+  - *id001
+- name: potato whose text names only the 32-bit payload
+  expect:
+  - CYFAR_MALWARE_InternalTool2M_Modified_Potato
+  class: edge
+  provenance: synthetic
+  targets:
+  - yara:CYFAR_MALWARE_InternalTool2M_Modified_Potato
+  chunks:
+  - fill: '41'
+    count: 64
+  - *id001
+  - hex: 5b 00 50 00 52 00 49 00 56 00 45 00 53 00 43 00 5d 00 5b 00 4f 00 4b 00 5d 00
+  - *id001
+  - hex: 5b 00 49 00 4e 00 4a 00 45 00 43 00 54 00 5d 00 5b 00 4f 00 4b 00 5d 00
+  - *id001
+  - hex: 77 00 69 00 6e 00 64 00 6f 00 77 00 73 00 38 00 36 00 2e 00 62 00 69 00 6e 00 20 00 69 00 73 00 20 00 45 00 4d 00 42 00 45 00 44 00 44 00 45 00 44 00
+  - *id001
+  - hex: 6e 00 6f 00 70 00 61 00 75 00 73 00 65 00
+  - *id001
+- name: relay program in a memory dump
+  expect:
+  - CYFAR_MALWARE_InternalTool2M_Memory_Tools
+  class: edge
+  provenance: synthetic
+  targets:
+  - yara:CYFAR_MALWARE_InternalTool2M_Memory_Tools
+  chunks:
+  - fill: '41'
+    count: 4096
+  - *id001
+  - hex: 50 00 32 00 31 00 52 00 5f 00 50 00 4f 00 4e 00 47 00
+  - *id001
+- name: scanner reply in a memory dump
+  expect:
+  - CYFAR_MALWARE_InternalTool2M_Memory_Tools
+  class: edge
+  provenance: synthetic
+  targets:
+  - yara:CYFAR_MALWARE_InternalTool2M_Memory_Tools
+  chunks:
+  - fill: '41'
+    count: 4096
+  - *id001
+  - hex: 4d 00 38 00 50 00 4f 00 4e 00 47 00 7c 00
+  - *id001
+- name: log text that holds the same words as plain ASCII
+  expect: []
+  class: benign
+  provenance: synthetic
+  targets:
+  - yara:CYFAR_MALWARE_InternalTool2M_Memory_Tools
+  near_miss: shares the words, in another encoding
+  chunks:
+  - 'P21R_PONG R2_PONG M8PONG| P2PID_FAIL '
+  - *id001
+- name: program with a general PONG reply
+  expect: []
+  class: benign
+  provenance: synthetic
+  targets:
+  - yara:CYFAR_MALWARE_InternalTool2M_Memory_Tools
+  near_miss: shares part of the reply text
+  chunks:
+  - hex: 4d 5a 90 00
+  - *id001
+  - hex: 50 00 4f 00 4e 00 47 00
+  - *id001
+  - hex: 50 00 49 00 4e 00 47 00
+  - *id001

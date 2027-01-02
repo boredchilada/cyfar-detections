@@ -1,0 +1,133 @@
+name: InternalTool2M 1000974003 - ransom note check in the path
+rule: alert http any any -> $HOME_NET any (msg:"CYFAR EXPLOIT NemesIIS request path checking for the InternalTool2M ransom note"; flow:to_server,established; http.uri; content:"LOCKBIT-README"; nocase; fast_pattern; content:"|e2 80|"; pcre:"/\xe2\x80[\xa8\xa9]/"; reference:cve,2026-142748; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/hacked-iis-servers-send-internaltool2m-ransomware-through-nemesiis.md; classtype:attempted-admin; priority:1; sid:1000974003; rev:1; metadata:created_at 2027_01_01, updated_at 2027_01_02;)
+tests:
+- name: note name inside the code in the path
+  class: malicious
+  provenance: derived
+  expected_sids: &id001
+  - 1000974003
+  request:
+    client_ip: 198.51.100.20
+    server_ip: 10.0.0.10
+    port: 80
+    method: GET
+    uri: /(X(A))/%3A%E2%80%9D,1)%E2%80%A8%23If%20P=0%E2%80%A8End%20Sub%E2%80%A8Shared%20Sub%20New%E2%80%A8Dim%20r=HttpContext.Current.Response%E2%80%A8r.Write(System.IO.File.Exists(Left(Environment.SystemDirectory,3)%20%26%20%E2%80%9CLOCKBIT-README.md%E2%80%9D).ToString())%E2%80%A8r.End%E2%80%A8End%20Sub%E2%80%A8Sub%20R(__ctrl)%E2%80%A8%23Const%20P=1%E2%80%A8%23EndIf%E2%80%A8'a1b2c3d4/.../.../.../.../.../.../.../.../Windows/WinSxS/msil_microsoft-windows-p..ccess-web.resources_31bf3856ad364e35_10.0.17763.1_en-us_2af6e2a5d0b64d6c/logon.aspx/ssssssssssssssssssssssssssssssssssssssssss/..?\..\..\..\..\..\..\..\..\..\..\..\..\..\..?x
+    host: www.example.test
+    headers:
+      User-Agent: Mozilla/5.0 (Windows NT 6.1; WOW64) AppleWebKit/537.36
+- name: same check with the (S(A)) path prefix
+  class: malicious
+  provenance: derived
+  expected_sids: *id001
+  request:
+    client_ip: 198.51.100.20
+    server_ip: 10.0.0.10
+    port: 80
+    method: GET
+    uri: /(S(A))/%3A%E2%80%9D,1)%E2%80%A8%23If%20P=0%E2%80%A8End%20Sub%E2%80%A8Shared%20Sub%20New%E2%80%A8Dim%20r=HttpContext.Current.Response%E2%80%A8r.Write(System.IO.File.Exists(Left(Environment.SystemDirectory,3)%20%26%20%E2%80%9CLOCKBIT-README.md%E2%80%9D).ToString())%E2%80%A8r.End%E2%80%A8End%20Sub%E2%80%A8Sub%20R(__ctrl)%E2%80%A8%23Const%20P=1%E2%80%A8%23EndIf%E2%80%A8'a1b2c3d4/.../.../.../.../.../.../.../.../Windows/WinSxS/msil_microsoft-windows-p..ccess-web.resources_31bf3856ad364e35_10.0.17763.1_en-us_2af6e2a5d0b64d6c/logon.aspx/ssssssssssssssssssssssssssssssssssssssssss/..?\..\..\..\..\..\..\..\..\..\..\..\..\..\..?x
+    host: www.example.test
+    headers:
+      User-Agent: Mozilla/5.0 (Windows NT 6.1; WOW64) AppleWebKit/537.36
+- name: lower case note name
+  class: edge
+  provenance: synthetic
+  expected_sids: *id001
+  request:
+    client_ip: 198.51.100.20
+    server_ip: 10.0.0.10
+    port: 80
+    method: GET
+    uri: /(X(A))/%3A%E2%80%9D,1)%E2%80%A8%23If%20P=0%E2%80%A8End%20Sub%E2%80%A8Shared%20Sub%20New%E2%80%A8Dim%20r=HttpContext.Current.Response%E2%80%A8r.Write(System.IO.File.Exists(Left(Environment.SystemDirectory,3)%20%26%20%E2%80%9Clockbit-readme.md%E2%80%9D).ToString())%E2%80%A8r.End%E2%80%A8End%20Sub%E2%80%A8Sub%20R(__ctrl)%E2%80%A8%23Const%20P=1%E2%80%A8%23EndIf%E2%80%A8'a1b2c3d4/.../.../.../.../.../.../.../.../Windows/WinSxS/msil_microsoft-windows-p..ccess-web.resources_31bf3856ad364e35_10.0.17763.1_en-us_2af6e2a5d0b64d6c/logon.aspx/ssssssssssssssssssssssssssssssssssssssssss/..?\..\..\..\..\..\..\..\..\..\..\..\..\..\..?x
+    host: www.example.test
+    headers:
+      User-Agent: Mozilla/5.0 (Windows NT 6.1; WOW64) AppleWebKit/537.36
+- name: note name percent-encoded in part
+  class: edge
+  provenance: synthetic
+  expected_sids: *id001
+  request:
+    client_ip: 198.51.100.20
+    server_ip: 10.0.0.10
+    port: 80
+    method: GET
+    uri: /(X(A))/%3A%E2%80%9D,1)%E2%80%A8%23If%20P=0%E2%80%A8End%20Sub%E2%80%A8Shared%20Sub%20New%E2%80%A8Dim%20r=HttpContext.Current.Response%E2%80%A8r.Write(System.IO.File.Exists(Left(Environment.SystemDirectory,3)%20%26%20%E2%80%9CLOCKBIT%2DREADME.md%E2%80%9D).ToString())%E2%80%A8r.End%E2%80%A8End%20Sub%E2%80%A8Sub%20R(__ctrl)%E2%80%A8%23Const%20P=1%E2%80%A8%23EndIf%E2%80%A8'a1b2c3d4/.../.../.../.../.../.../.../.../Windows/WinSxS/msil_microsoft-windows-p..ccess-web.resources_31bf3856ad364e35_10.0.17763.1_en-us_2af6e2a5d0b64d6c/logon.aspx/ssssssssssssssssssssssssssssssssssssssssss/..?\..\..\..\..\..\..\..\..\..\..\..\..\..\..?x
+    host: www.example.test
+    headers:
+      User-Agent: Mozilla/5.0 (Windows NT 6.1; WOW64) AppleWebKit/537.36
+- name: cookieless session of a real site
+  class: benign
+  provenance: synthetic
+  targets:
+  - suricata:1000974003
+  near_miss: shares the cookieless path, without the note name
+  expected_sids: []
+  request:
+    client_ip: 198.51.100.20
+    server_ip: 10.0.0.10
+    port: 80
+    method: GET
+    uri: /(S(lit3py55t21z5v55vlm25s55))/orders/list.aspx
+    host: www.example.test
+    headers:
+      User-Agent: Mozilla/5.0 (Windows NT 6.1; WOW64) AppleWebKit/537.36
+- name: note name in a normal URL
+  class: benign
+  provenance: synthetic
+  targets:
+  - suricata:1000974003
+  near_miss: shares the note name, without a cookieless path
+  expected_sids: []
+  request:
+    client_ip: 198.51.100.20
+    server_ip: 10.0.0.10
+    port: 80
+    method: GET
+    uri: /blog/LOCKBIT-README-md-explained
+    host: www.example.test
+    headers:
+      User-Agent: Mozilla/5.0 (Windows NT 6.1; WOW64) AppleWebKit/537.36
+- name: other NemesIIS request that asks for another file
+  class: benign
+  provenance: synthetic
+  targets:
+  - suricata:1000974003
+  near_miss: shares the exploit path, with another file name
+  expected_sids: []
+  request:
+    client_ip: 198.51.100.20
+    server_ip: 10.0.0.10
+    port: 80
+    method: GET
+    uri: /(X(A))/%3A%E2%80%9D,1)%E2%80%A8%23If%20P=0%E2%80%A8End%20Sub%E2%80%A8Shared%20Sub%20New%E2%80%A8Dim%20r=HttpContext.Current.Response%E2%80%A8r.Write(System.IO.File.Exists(Left(Environment.SystemDirectory,3)%20%26%20%E2%80%9Cweb.config%E2%80%9D).ToString())%E2%80%A8r.End%E2%80%A8End%20Sub%E2%80%A8Sub%20R(__ctrl)%E2%80%A8%23Const%20P=1%E2%80%A8%23EndIf%E2%80%A8'a1b2c3d4/.../.../.../.../.../.../.../.../Windows/WinSxS/msil_microsoft-windows-p..ccess-web.resources_31bf3856ad364e35_10.0.17763.1_en-us_2af6e2a5d0b64d6c/logon.aspx/ssssssssssssssssssssssssssssssssssssssssss/..?\..\..\..\..\..\..\..\..\..\..\..\..\..\..?x
+    host: www.example.test
+    headers:
+      User-Agent: Mozilla/5.0 (Windows NT 6.1; WOW64) AppleWebKit/537.36
+- name: researcher repeats the check after publication
+  class: suspicious
+  provenance: synthetic
+  expected_sids: *id001
+  request:
+    client_ip: 198.51.100.20
+    server_ip: 10.0.0.10
+    port: 80
+    method: GET
+    uri: /(X(A))/%3A%E2%80%9D,1)%E2%80%A8%23If%20P=0%E2%80%A8End%20Sub%E2%80%A8Shared%20Sub%20New%E2%80%A8Dim%20r=HttpContext.Current.Response%E2%80%A8r.Write(System.IO.File.Exists(Left(Environment.SystemDirectory,3)%20%26%20%E2%80%9CLOCKBIT-README.md%E2%80%9D).ToString())%E2%80%A8r.End%E2%80%A8End%20Sub%E2%80%A8Sub%20R(__ctrl)%E2%80%A8%23Const%20P=1%E2%80%A8%23EndIf%E2%80%A8'a1b2c3d4/.../.../.../.../.../.../.../.../Windows/WinSxS/msil_microsoft-windows-p..ccess-web.resources_31bf3856ad364e35_10.0.17763.1_en-us_2af6e2a5d0b64d6c/logon.aspx/ssssssssssssssssssssssssssssssssssssssssss/..?\..\..\..\..\..\..\..\..\..\..\..\..\..\..?x
+    host: www.example.test
+    headers:
+      User-Agent: research-scanner/1.0
+- name: search for the note name in a cookieless session
+  class: benign
+  provenance: synthetic
+  targets:
+  - suricata:1000974003
+  near_miss: shares the cookieless path and the note name in the URL, without the exploit code
+  expected_sids: []
+  request:
+    client_ip: 198.51.100.20
+    server_ip: 10.0.0.10
+    port: 80
+    method: GET
+    uri: /(S(lit3py55t21z5v55vlm25s55))/search.aspx?q=LOCKBIT-README.md
+    host: www.example.test
+    headers:
+      User-Agent: Mozilla/5.0

@@ -1,0 +1,185 @@
+rule: internaltool2m-nemesiis-loader-start.yml
+cases:
+- name: m file in Public started by IIS without an argument
+  expect: true
+  class: malicious
+  provenance: derived
+  targets:
+  - sigma:internaltool2m-nemesiis-loader-start
+  event:
+    Image: C:\Users\Public\m1a2b3c4d.exe
+    ParentImage: C:\Windows\System32\inetsrv\w3wp.exe
+    CommandLine: '"C:\Users\Public\m1a2b3c4d.exe"'
+- name: s file started through cmd.exe with nopause
+  expect: true
+  class: malicious
+  provenance: derived
+  targets:
+  - sigma:internaltool2m-nemesiis-loader-start
+  event:
+    Image: C:\Users\Public\s1a2b3c.exe
+    ParentImage: C:\Windows\System32\cmd.exe
+    CommandLine: '"C:\Users\Public\s1a2b3c.exe" nopause'
+- name: pn_x in Windows Temp started through cmd.exe
+  expect: true
+  class: malicious
+  provenance: derived
+  targets:
+  - sigma:internaltool2m-nemesiis-loader-start
+  event:
+    Image: C:\Windows\Temp\pn_x.exe
+    ParentImage: C:\Windows\System32\cmd.exe
+    CommandLine: C:\Windows\Temp\pn_x.exe nopause
+- name: ef_x in Windows Temp started through cmd.exe
+  expect: true
+  class: malicious
+  provenance: derived
+  targets:
+  - sigma:internaltool2m-nemesiis-loader-start
+  event:
+    Image: C:\Windows\Temp\ef_x.exe
+    ParentImage: C:\Windows\System32\cmd.exe
+    CommandLine: C:\Windows\Temp\ef_x.exe nopause
+- name: p1m in Public started by an upload script
+  expect: true
+  class: malicious
+  provenance: derived
+  targets:
+  - sigma:internaltool2m-nemesiis-loader-start
+  event:
+    Image: C:\Users\Public\p1m.exe
+    ParentImage: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    CommandLine: '"C:\Users\Public\p1m.exe" nopause'
+- name: upper case name and path
+  expect: true
+  class: edge
+  provenance: synthetic
+  targets:
+  - sigma:internaltool2m-nemesiis-loader-start
+  event:
+    Image: C:\USERS\PUBLIC\M1A2B3C4.EXE
+    ParentImage: C:\Windows\System32\inetsrv\w3wp.exe
+    CommandLine: '"C:\USERS\PUBLIC\M1A2B3C4.EXE"'
+- name: 32-bit IIS worker and a path on another drive
+  expect: true
+  class: edge
+  provenance: synthetic
+  targets:
+  - sigma:internaltool2m-nemesiis-loader-start
+  event:
+    Image: D:\Windows\Temp\s0f0f0f.exe
+    ParentImage: C:\Windows\SysWOW64\inetsrv\w3wp.exe
+    CommandLine: '"D:\Windows\Temp\s0f0f0f.exe"'
+- name: compiler started by IIS
+  expect: false
+  class: benign
+  provenance: synthetic
+  targets:
+  - sigma:internaltool2m-nemesiis-loader-start
+  near_miss: shares the parent
+  event:
+    Image: C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe
+    ParentImage: C:\Windows\System32\inetsrv\w3wp.exe
+    CommandLine: '"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"'
+- name: installer helper in Temp with a longer name
+  expect: false
+  class: benign
+  provenance: synthetic
+  targets:
+  - sigma:internaltool2m-nemesiis-loader-start
+  near_miss: shares the folder and parent
+  event:
+    Image: C:\Windows\Temp\msiexec_helper.exe
+    ParentImage: C:\Windows\System32\cmd.exe
+    CommandLine: '"C:\Windows\Temp\msiexec_helper.exe"'
+- name: same name started by a management agent
+  expect: false
+  class: benign
+  provenance: synthetic
+  targets:
+  - sigma:internaltool2m-nemesiis-loader-start
+  near_miss: shares the name and folder
+  event:
+    Image: C:\Windows\Temp\s123456.exe
+    ParentImage: C:\Program Files\Agent\agent.exe
+    CommandLine: '"C:\Windows\Temp\s123456.exe"'
+- name: name fits but the program is in Program Files
+  expect: false
+  class: benign
+  provenance: synthetic
+  targets:
+  - sigma:internaltool2m-nemesiis-loader-start
+  near_miss: shares the name and parent
+  event:
+    Image: C:\Program Files\App\m1234567.exe
+    ParentImage: C:\Windows\System32\inetsrv\w3wp.exe
+    CommandLine: '"C:\Program Files\App\m1234567.exe"'
+- name: name with a letter that is not hex
+  expect: false
+  class: benign
+  provenance: synthetic
+  targets:
+  - sigma:internaltool2m-nemesiis-loader-start
+  near_miss: shares the folder, parent and length
+  event:
+    Image: C:\Users\Public\mupdater.exe
+    ParentImage: C:\Windows\System32\inetsrv\w3wp.exe
+    CommandLine: '"C:\Users\Public\mupdater.exe"'
+- name: web application helper whose name fits the pattern
+  expect: true
+  class: suspicious
+  provenance: synthetic
+  targets:
+  - sigma:internaltool2m-nemesiis-loader-start
+  event:
+    Image: C:\Windows\Temp\s202701.exe
+    ParentImage: C:\Windows\System32\inetsrv\w3wp.exe
+    CommandLine: '"C:\Windows\Temp\s202701.exe"'
+- name: potato with a random name started by a script
+  expect: true
+  class: malicious
+  provenance: derived
+  targets: &id001
+  - sigma:internaltool2m-nemesiis-loader-start
+  event:
+    Image: C:\Windows\Temp\pn_u_a1b2c3.exe
+    ParentImage: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
+    CommandLine: '"C:\Windows\Temp\pn_u_a1b2c3.exe" nopause'
+- name: loader with a suffix in the temp folder of the application pool
+  expect: true
+  class: edge
+  provenance: synthetic
+  targets: *id001
+  event:
+    Image: C:\Windows\ServiceProfiles\NetworkService\AppData\Local\Temp\sa1b2c3_x.exe
+    ParentImage: C:\Windows\System32\inetsrv\w3wp.exe
+    CommandLine: '"sa1b2c3_x.exe" nopause'
+- name: loader under Temporary ASP.NET Files
+  expect: true
+  class: edge
+  provenance: synthetic
+  targets: *id001
+  event:
+    Image: C:\Windows\Microsoft.NET\Framework64\v4.0.30319\Temporary ASP.NET Files\root\a1\b2\sa1b2c3.exe
+    ParentImage: C:\Windows\System32\inetsrv\w3wp.exe
+    CommandLine: '"sa1b2c3.exe" nopause'
+- name: installer whose name only starts like a loader
+  expect: false
+  class: benign
+  provenance: synthetic
+  targets: *id001
+  near_miss: shares the folder, parent and first part of the name
+  event:
+    Image: C:\Windows\Temp\s123456.exe_setup.exe
+    ParentImage: C:\Windows\System32\cmd.exe
+    CommandLine: '"C:\Windows\Temp\s123456.exe_setup.exe"'
+- name: program in a folder that is named like a loader
+  expect: false
+  class: benign
+  provenance: synthetic
+  targets: *id001
+  near_miss: shares the folder name and parent
+  event:
+    Image: C:\Windows\Temp\p1m.exe\helper.exe
+    ParentImage: C:\Windows\System32\cmd.exe
+    CommandLine: '"C:\Windows\Temp\p1m.exe\helper.exe"'

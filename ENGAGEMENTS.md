@@ -26,6 +26,7 @@ Which rules came from which published engagement.
 | [NemesIIS Part 4 of 4: StageRunner, a Loader for an IIS Backdoor](https://cyfar.ca/engagements/nemesiis-part-4-of-4-stagerunner-a-loader-for-an-iis-backdoor) | [actors/nemesiis-part-4-of-4-stagerunner-a-loader-for-an-iis-backdoor.md](./actors/nemesiis-part-4-of-4-stagerunner-a-loader-for-an-iis-backdoor.md) | 5 | 3 | 4 | 1 | 13 |
 | [WordPress Theme Editor Used to Send iPhones to Exploit Kits](https://cyfar.ca/engagements/wordpress-theme-editor-used-to-send-iphones-to-exploit-kits) | [actors/wordpress-iphone-exploit-kit-loader.md](./actors/wordpress-iphone-exploit-kit-loader.md) | 3 | 1 | 2 | 0 | 6 |
 | [NemesIIS Worm Ransomware: Intact Files Until December 25th](https://cyfar.ca/engagements/nemesiis-worm-ransomware-intact-files-until-december-25th) | [actors/nemesiis-worm-ransomware-intact-files-until-december-25th.md](./actors/nemesiis-worm-ransomware-intact-files-until-december-25th.md) | 2 | 1 | 1 | 1 | 5 |
+| Hacked IIS Servers Send InternalTool2M Ransomware Through NemesIIS (not yet published) | [actors/hacked-iis-servers-send-internaltool2m-ransomware-through-nemesiis.md](./actors/hacked-iis-servers-send-internaltool2m-ransomware-through-nemesiis.md) | 3 | 3 | 1 | 1 | 8 |
 
 The TDGate report also cites Suricata SID `1000844001`, which is counted once under the earlier Ivanti Sentry report.
 

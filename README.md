@@ -28,6 +28,7 @@ Each rule traces back to a specific engagement on the blog. The report has the c
 - [NemesIIS Part 4 of 4: StageRunner, a Loader for an IIS Backdoor](./actors/nemesiis-part-4-of-4-stagerunner-a-loader-for-an-iis-backdoor.md)
 - [WordPress Theme Editor Used to Send iPhones to Exploit Kits](./actors/wordpress-iphone-exploit-kit-loader.md)
 - [NemesIIS Worm Ransomware: Intact Files Until December 25th](./actors/nemesiis-worm-ransomware-intact-files-until-december-25th.md)
+- [Hacked IIS Servers Send InternalTool2M Ransomware Through NemesIIS](./actors/hacked-iis-servers-send-internaltool2m-ransomware-through-nemesiis.md) (report not yet published)
 - [hcons: A SOCKS Proxy Kit for Windows, Linux and NetScaler](./actors/hcons-a-socks-proxy-kit-for-windows-linux-and-netscaler.md) (report not yet published)
 
 ## What's in here
@@ -378,6 +379,19 @@ Actor page: [actors/nemesiis-worm-ransomware-intact-files-until-december-25th.md
 | `sigma/nemesiis-worm-r5-ransomware-windows-launch.yml` | Sigma | 1 (script launch, scheduled tasks, `Run` value and Defender exclusions) |
 | `host/nemesiis-worm-r5-ransomware.ps1` | Host | 1 read-only Windows triage script (processes, tasks, persistence, key file, `.xmr` stubs and files to keep) |
 
+### InternalTool2M ransomware through NemesIIS
+
+Hacked IIS Servers Send InternalTool2M Ransomware Through NemesIIS (report not yet published)
+
+Actor page: [actors/hacked-iis-servers-send-internaltool2m-ransomware-through-nemesiis.md](./actors/hacked-iis-servers-send-internaltool2m-ransomware-through-nemesiis.md)
+
+| File | Type | Rules |
+|---|---|---|
+| `suricata/internaltool2m-nemesiis.rules` | Suricata | 3 (NemesIIS request that checks for the ransom note, in a header or in the path; request with the toolkit's control headers; all need TLS inspection or plain HTTP) |
+| `yara/internaltool2m-nemesiis.yar` | YARA | 3 (loaders; modified potatoes on disk or in memory; scanner, runner and relay programs in memory) |
+| `sigma/internaltool2m-nemesiis-loader-start.yml` | Sigma | 1 (loader or potato started from the IIS worker process or a shell) |
+| `host/internaltool2m-nemesiis.ps1` | Host | 1 read-only Windows triage script (ransom note, progress log, toolkit logs, loaders, key file, web shell, connections) |
+
 ### WP Rocket file manager with Dirty Wrap and Copy Fail
 
 WP Rocket Attack Delivers Dirty Wrap and Copy Fail Root Exploits (report not yet published)
@@ -401,7 +415,7 @@ Rules for WordPress malware and exploit requests that no report covers. Context 
 | `yara/misc/wordpress-php-backdoors.yar` | YARA | 6 (`wt_*` WordPress backdoor with its base64 dropper plugin and database dumper, fake Sucuri hidden-administrator plugin, Easypost SEO implant, User-Agent and cookie gated PHP backdoor, `pearcmd.php` `config-create` request body, CSS `@font-face` traversal that drops a PHP file) |
 | `semgrep/misc/wordpress-php.yml` | Semgrep | 8 (request input reaching code or command execution, backdated file times, decoded payload written into `mu-plugins` or a drop-in, hiding a fixed account from administrators, administrator created in code, off-screen SEO link block, function names split into string pieces, and `disable_functions` probing as context) |
 
-**Totals:** 110 Suricata rules, 66 YARA rules, 8 Semgrep rules, 37 Sigma rules, 28 host hunt commands. More rules land as new engagement reports publish.
+**Totals:** 113 Suricata rules, 69 YARA rules, 8 Semgrep rules, 38 Sigma rules, 29 host hunt commands. More rules land as new engagement reports publish.
 
 ## Rule naming
 

@@ -49,6 +49,11 @@ scripts:
     needs: [path-argument, root, running-processes, network-tools]
     lane: B
     status: no harness yet (a case file is part of the engagement backfill)
+  - script: internaltool2m-nemesiis.ps1
+    platform: windows
+    needs: [windows]
+    lane: PowerShell test script
+    status: no automated harness; run by hand on a Windows 10 guest on 2027-01-02, 17 cases (clean, planted signs, locked log, IIS folders, network share, folder links, large file, connections). Not run on an IIS server
   - script: ivanti-sentry-cve-2026-10520.sh
     platform: linux
     needs: [root, fixed-paths, systemd]

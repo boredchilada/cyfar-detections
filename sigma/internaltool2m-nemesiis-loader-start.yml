@@ -1,0 +1,40 @@
+title: CYFAR MALWARE InternalTool2M loader started from the IIS worker process or a shell
+id: 2f9b6c14-7d3e-4a58-9e07-c1a4d80b5e72
+status: experimental
+description: >-
+  Detects the program files that the InternalTool2M toolkit drops on an IIS server and starts from C:\Users\Public,
+  C:\Windows\Temp, Temporary ASP.NET Files or the temp folder of the application pool. The delivery that runs inside
+  w3wp.exe starts no process, so this rule does not see it. OALABS reports that the ransomware clears the event logs, so
+  forward these events off the server.
+author: Cyfar
+date: 2027-01-01
+references:
+  - https://github.com/boredchilada/cyfar-detections/blob/main/actors/hacked-iis-servers-send-internaltool2m-ransomware-through-nemesiis.md
+  - https://research.openanalysis.net/internaltool2m/ransomware/lockbit/potato/2026/12/29/internaltool2m.html
+logsource:
+  product: windows
+  category: process_creation
+detection:
+  selection_parent:
+    ParentImage|endswith:
+      - '\w3wp.exe'
+      - '\cmd.exe'
+      - '\powershell.exe'
+      - '\pwsh.exe'
+  selection_folder:
+    Image|contains:
+      - '\Users\Public\'
+      - '\Windows\Temp\'
+      - '\Temporary ASP.NET Files\'
+      - '\AppData\Local\Temp\'
+  selection_name:
+    Image|re|i: '.*\\(m[0-9a-f]{7,8}|s[0-9a-f]{6}(_[a-z])?|(efs|pn)_u_[0-9a-f]{6}|pn_x|ef_x|p1m|p2m)\.exe$'
+  condition: all of selection_*
+falsepositives:
+  - A web application or batch file that starts its own helper program from C:\Windows\Temp under a name that fits the pattern; check the file
+level: high
+tags:
+  - attack.initial-access
+  - attack.t1190
+  - attack.privilege-escalation
+  - attack.t1134.001

@@ -1,0 +1,16 @@
+# Toolkit that sends the InternalTool2M ransomware to IIS servers through NemesIIS (CVE-2026-142748)
+# https://github.com/boredchilada/cyfar-detections/blob/main/actors/hacked-iis-servers-send-internaltool2m-ransomware-through-nemesiis.md
+# All three rules need plain HTTP or TLS inspection on inbound web traffic. A sensor behind the TLS-terminating proxy also works.
+# Each rule needs a Unicode line or paragraph separator (U+2028 or U+2029) in the URL, which the exploit uses to end a line of code.
+# A match shows that the request arrived, not that it ran.
+
+# The sender asks the server whether C:\LOCKBIT-README.md exists, with the path of the note in a request header.
+alert http any any -> $HOME_NET any (msg:"CYFAR EXPLOIT NemesIIS request checking for the InternalTool2M ransom note"; flow:to_server,established; http.uri; content:"|e2 80|"; pcre:"/\xe2\x80[\xa8\xa9]/"; http.header; content:"LOCKBIT-README"; nocase; fast_pattern; reference:cve,2026-142748; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/hacked-iis-servers-send-internaltool2m-ransomware-through-nemesiis.md; classtype:attempted-admin; priority:1; sid:1000974001; rev:1; metadata:created_at 2027_01_01, updated_at 2027_01_02;)
+
+# The same question with the name of the note in the URL. A scanner asks it before a delivery, to skip a server that has the
+# note, and again after one, to confirm it.
+alert http any any -> $HOME_NET any (msg:"CYFAR EXPLOIT NemesIIS request path checking for the InternalTool2M ransom note"; flow:to_server,established; http.uri; content:"LOCKBIT-README"; nocase; fast_pattern; content:"|e2 80|"; pcre:"/\xe2\x80[\xa8\xa9]/"; reference:cve,2026-142748; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/hacked-iis-servers-send-internaltool2m-ransomware-through-nemesiis.md; classtype:attempted-admin; priority:1; sid:1000974003; rev:1; metadata:created_at 2027_01_01, updated_at 2027_01_02;)
+
+# Control headers of the toolkit: the scanner (X-M8-OP), the in-memory runner (X-M), two relay programs (X-PM, X-PH, X-PU and
+# X-RM, X-RPath) and the multi-purpose program (X-LO). X-IH- in front means that the command is meant for the next server.
+alert http any any -> $HOME_NET any (msg:"CYFAR C2 InternalTool2M toolkit commands sent to an IIS server"; flow:to_server,established; http.uri; content:"|e2 80|"; pcre:"/\xe2\x80[\xa8\xa9]/"; http.header; pcre:"/(?:^|\n)(?:X-IH-)?X-(?:M|M8-OP|PM|PH|PU|RM|RPath|LO)[ \t]*:[ \t]*[^ \t\r\n]/i"; reference:cve,2026-142748; reference:url,github.com/boredchilada/cyfar-detections/blob/main/actors/hacked-iis-servers-send-internaltool2m-ransomware-through-nemesiis.md; classtype:trojan-activity; priority:1; sid:1000974002; rev:1; metadata:created_at 2027_01_01, updated_at 2027_01_02;)
